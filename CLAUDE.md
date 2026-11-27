@@ -41,4 +41,4 @@ Any refactor that should not change the UI: compare against `reference/Naya-v8.h
 ## Project skills
 
 `.claude/skills/impeccable` (pbakaus/impeccable @ 2fc5e14), `.claude/skills/unslop`
-(heydamir/unslop @ 620163e) and `.claude/skills/apple-design` (gethamster/skills @ fe3bb14, experimental) are installed as skills only. Impeccable's auto-run hooks are not installed.
+(heydamir/unslop @ 620163e) and `.claude/skills/apple-design` (emilkowalski/skills @ 64eb3de, MIT) are installed as skills only. Impeccable's auto-run hooks are not installed.
