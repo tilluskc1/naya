@@ -61,7 +61,7 @@
 
 /* ---------- company branding ---------- */
 .rail .brand{min-height:40px}
-.bname{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.bname{display:flex;flex-direction:column;min-width:0;line-height:1.15;letter-spacing:normal}
 .bname b{font:var(--fw-semibold) var(--fs-lg)/var(--lh-md) var(--font-sans);color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .bname small{font-size:var(--fs-xs);color:var(--text-muted);font-weight:var(--fw-regular);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .blogo{width:36px;height:36px;object-fit:contain;border-radius:10px;flex:none;background:var(--bg-surface)}

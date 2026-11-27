@@ -278,7 +278,7 @@ function vTodayB() {
     ${costCard(t)}
     <section class="card"><h2 class="wtitle">${I('calendar', 'ic--sm')}Coming up</h2>${EVENTS.map(eventRow).join('')}</section>
     <section class="card"><h2 class="wtitle">${I('shield', 'ic--sm')}Statutory dues</h2>${DUES.map(eventRow).join('')}<p class="t-xs t-faint" style="margin-top:12px">Common due dates. Confirm before launch.</p></section>
-    <section class="card"><div class="wtitle"><h2 style="font:inherit;margin:0;display:flex;align-items:center;gap:8px">${I('refresh', 'ic--sm')}Changes on October</h2><a class="t-sm" href="#payroll-changes">All</a></div><div class="dl">${changedList(4)}</div></section>
+    <section class="card"><div class="wtitle"><h2 style="font:inherit;margin:0;display:flex;align-items:center;gap:8px">${I('refresh', 'ic--sm')}Changes on October</h2><a class="t-sm" href="#payroll-changes">All</a></div><dl class="dl">${changedList(4)}</dl></section>
   </div>`;
 }
 function costCard(t) {
@@ -394,7 +394,7 @@ function tabChanges() {
   ${ch.map(({ e, c }) => `<tr data-action="open-emp" data-id="${e.key}"><td><div class="who">${avatar(e.name, 'sm', tintOf(e.key))}<div><button type="button" class="rowbtn" data-action="open-emp" data-id="${e.key}"><b>${esc(e.name)}</b></button><small>${e.eid}</small></div></div></td><td class="t-sm">${esc(changeReason(e))}</td><td class="r">${e.oct ? inr(e.oct) : '—'}</td><td class="r">${inr(c.gross)}</td><td class="r"><b>${signed(c.gross - e.oct)}</b></td></tr>`).join('')}
   </tbody></table></div>`;
 }
-const tabActivity = () => `<ol class="dl" style="margin-top:12px">${S.log.map((l) => `<div><dt>${esc(l.what)}<br><span class="t-xs t-faint">${esc(l.who)}</span></dt><dd class="t-sm t-muted" style="font-weight:400;white-space:nowrap">${esc(l.at)}</dd></div>`).join('')}</ol>`;
+const tabActivity = () => `<dl class="dl" style="margin-top:12px">${S.log.map((l) => `<div><dt>${esc(l.what)}<br><span class="t-xs t-faint">${esc(l.who)}</span></dt><dd class="t-sm t-muted" style="font-weight:400;white-space:nowrap">${esc(l.at)}</dd></div>`).join('')}</dl>`;
 
 
 /* ---------- people ---------- */
@@ -465,7 +465,7 @@ function vPeople() {
       <section class="card"><h2 class="wtitle">${I('people', 'ic--sm')}By team</h2><div class="stack" style="gap:10px">${teams.map(([t, n]) => `<button type="button" class="teambar" data-action="pteam" data-id="${esc(t)}" aria-pressed="${S.pTeam === t}"><span class="teambar__l"><span>${esc(t)}</span><b class="num">${n}</b></span><span class="teambar__t"><i style="width:${Math.round(n / maxT * 100)}%"></i></span></button>`).join('')}</div></section>
       <section class="card"><h2 class="wtitle">${I('calendar', 'ic--sm')}Joining and leaving</h2>
         ${[...JOINING_SOON.map((j) => ({ date:j.date, title:j.name + ' joins', sub:j.role + ' · ' + j.city })), ...leaving.map((e) => ({ date:e.lwd, title:e.name + '’s last day', sub:e.role + ' · ' + e.city }))].sort((x, y) => x.date.localeCompare(y.date)).map(eventRow).join('')}</section>
-      ${anniv.length ? `<section class="card"><h2 class="wtitle">${I('spark', 'ic--sm')}Work anniversaries in November</h2><div class="dl">${anniv.map((e) => `<div><dt>${esc(e.name)}</dt><dd>${2026 - toD(e.start).getFullYear()} ${2026 - toD(e.start).getFullYear() === 1 ? 'year' : 'years'}</dd></div>`).join('')}</div></section>` : ''}
+      ${anniv.length ? `<section class="card"><h2 class="wtitle">${I('spark', 'ic--sm')}Work anniversaries in November</h2><dl class="dl">${anniv.map((e) => `<div><dt>${esc(e.name)}</dt><dd>${2026 - toD(e.start).getFullYear()} ${2026 - toD(e.start).getFullYear() === 1 ? 'year' : 'years'}</dd></div>`).join('')}</dl></section>` : ''}
     </aside>
   </div></div>`;
 }

@@ -91,6 +91,7 @@ a{color:var(--link)}
 .card--flush{padding:0;overflow:hidden}
 .card--secondary{background:var(--secondary);color:var(--on-secondary)}
 .card--secondary .t-muted,.card--secondary .eyebrow{color:var(--on-secondary);opacity:.78}
+.card--secondary :is(.t-h1,.t-h2,.t-h3){color:inherit}
 .card--inverse{background:var(--bg-inverse);color:var(--text-inverse)}
 .card-head{display:flex;align-items:center;gap:var(--s-3);min-width:0}
 .card-head .t-h3,.card-head .t-h2{min-width:0}
