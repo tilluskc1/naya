@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="lime" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Naya · HR and payroll · v8 (locked shell)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   NAYA DESIGN SYSTEM · TOKENS v1.0
+   Layer 1: primitives (raw values, never used directly in components)
+   Layer 2: semantic roles (the only names components may use)
+   Themes swap Layer 2 accent roles. Dark mode swaps surfaces and text.
+   ===================================================================== */
+:root{
+  /* --- primitives: lime --- */
+  --lime-50:#f8ffd6;--lime-100:#f4ffc9;--lime-300:#dfff59;--lime-600:#7d9900;--lime-800:#597000;
+  /* --- primitives: sky --- */
+  --sky-50:#eaf7fb;--sky-100:#dff2f5;--sky-300:#8acbe0;--sky-700:#28728f;--sky-900:#154356;
+  /* --- primitives: neutrals (cool green-grey) --- */
+  --n-0:#ffffff;--n-25:#fafcfb;--n-50:#f4f7f6;--n-100:#eef2f1;--n-200:#e5ecea;--n-300:#cfdad8;
+  --n-500:#7b8987;--n-600:#626d6b;--n-700:#56615f;--n-800:#1f2826;--n-950:#0a1312;
+  --outer:#d9dedd;
+  --nav-dark-bg:#0f1716;--nav-dark-ink:#dbe4e2;--nav-dark-muted:#a5b2af;--nav-dark-active:#1d2928;
+
+  /* --- semantic: surfaces --- */
+  --bg-outer:var(--outer);
+  --bg-canvas:var(--sky-50);
+  --bg-surface:var(--n-0);
+  --bg-subtle:var(--n-50);
+  --bg-sunken:var(--n-100);
+  --bg-inverse:var(--n-950);
+  /* --- semantic: text --- */
+  --text-strong:var(--n-950);
+  --text:var(--n-800);
+  --text-muted:var(--n-700);
+  --text-faint:var(--n-600);
+  --text-inverse:var(--n-0);
+  /* --- semantic: borders --- */
+  --border:var(--n-200);
+  --border-strong:var(--n-300);
+  --border-control:var(--n-500);
+  /* --- semantic: actions --- */
+  --action:var(--n-950);        /* primary button fill */
+  --on-action:var(--n-0);
+  --action-hover:#252d2c;
+  /* --- semantic: brand accent (theme-swappable) --- */
+  --accent:var(--lime-300);           /* spotlight fill: one per screen */
+  --on-accent:var(--n-950);
+  --accent-tint:var(--lime-100);
+  --accent-strong:var(--lime-600);    /* active nav, meters, selected */
+  --on-accent-strong:var(--n-950);
+  --accent-text:var(--lime-800);      /* accent words on light ground */
+  /* --- semantic: secondary (theme-swappable) --- */
+  --secondary:var(--sky-300);
+  --on-secondary:var(--n-950);
+  --border-on-secondary:rgba(10,19,18,.16);
+  --secondary-tint:var(--sky-100);
+  --secondary-text:var(--sky-700);
+  --link:var(--sky-700);
+  --mark-strong:var(--sky-900);   /* filled marks on a secondary card */
+  --focus:var(--sky-700);
+  /* --- semantic: status (word + color, never color alone) --- */
+  --success-text:#2f6b34;--success-bg:#e8f4e3;--success-mark:#3d8a44;
+  --warning-text:#7a4c06;--warning-bg:#fff1d6;--warning-mark:#d59a1c;
+  --danger-text:#a8322e;--danger-bg:#fdece8;--danger-mark:#d4483f;
+  --info-text:#1f6680;--info-bg:#e3f2f8;--info-mark:#3c94b5;
+  --neutral-text:var(--n-700);--neutral-bg:var(--n-100);--neutral-mark:var(--n-500);
+
+  /* --- type --- */
+  --font-sans:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  --font-display:'Inter Tight','Inter',ui-sans-serif,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fs-xs:12px;--lh-xs:16px;
+  --fs-sm:13px;--lh-sm:18px;
+  --fs-md:14px;--lh-md:20px;
+  --fs-lg:16px;--lh-lg:24px;
+  --fs-xl:20px;--lh-xl:28px;
+  --fs-2xl:24px;--lh-2xl:30px;
+  --fs-3xl:32px;--lh-3xl:38px;
+  --fs-display:44px;--lh-display:48px;
+  --fs-hero:60px;--lh-hero:60px;
+  --fw-light:300;--fw-regular:400;--fw-medium:500;--fw-semibold:600;
+  --track-tight:-0.02em;--track-display:-0.035em;
+
+  /* --- space (4px base) --- */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-8:32px;--s-10:40px;--s-12:48px;--s-16:64px;
+  /* --- radius --- */
+  --r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:32px;--r-full:999px;
+  /* --- elevation --- */
+  --shadow-card:0 1px 2px rgba(10,19,18,.04);
+  --shadow-pop:0 12px 32px rgba(10,19,18,.12);
+  --shadow-modal:0 24px 64px rgba(10,19,18,.22);
+  /* --- control sizes --- */
+  --ctl-sm:32px;--ctl-md:40px;--ctl-lg:48px;
+  /* --- layout --- */
+  --rail-w:92px;--agent-w:368px;--page-max:1360px;
+  /* --- motion --- */
+  --ease:cubic-bezier(.2,.7,.2,1);--dur-fast:120ms;--dur:200ms;
+}
+
+/* ---------- Themes: swap accent family only ---------- */
+[data-theme="ocean"]{
+  --mark-strong:var(--n-950);
+  --accent:#a8e6f5;--accent-tint:#e2f5fb;--accent-strong:#1f7fa3;--on-accent-strong:#ffffff;--accent-text:#1b6585;
+  --secondary:#ffd66b;--secondary-tint:#fff4d6;--secondary-text:#7a5800;--bg-canvas:#eef5fa;--link:#1b6585;--focus:#1b6585;
+}
+[data-theme="forest"]{
+  --mark-strong:var(--n-950);
+  --accent:#cdeec0;--accent-tint:#e6f5ea;--accent-strong:#0d6b55;--on-accent-strong:#ffffff;--accent-text:#0d6b55;
+  --secondary:#f1d19a;--secondary-tint:#fbf1df;--secondary-text:#7d5310;--bg-canvas:#f1f5ef;--link:#0d6b55;--focus:#0d6b55;
+}
+[data-theme="saffron"]{
+  --accent:#ffcf6e;--accent-tint:#fff3dc;--accent-strong:#b04e0c;--on-accent-strong:#ffffff;--accent-text:#9a4409;
+  --secondary:#8acbe0;--secondary-tint:#e3f3f7;--secondary-text:#28728f;--bg-canvas:#fbf7f0;
+}
+
+/* ---------- Dark mode: surfaces + text, accents kept ---------- */
+[data-mode="dark"]{
+  --bg-outer:#050808;--bg-canvas:#0d1514;--bg-surface:#141d1c;--bg-subtle:#1b2625;--bg-sunken:#0f1817;--bg-inverse:#f1f6f5;
+  --text-strong:#f1f6f5;--text:#dbe4e2;--text-muted:#a5b2af;--text-faint:#8f9c99;--text-inverse:#0a1312;
+  --border:#26322f;--border-strong:#34413e;--border-control:#6c7a77;
+  --action:#f1f6f5;--on-action:#0a1312;--action-hover:#d6dfdd;
+  --accent-tint:#26310f;--accent-text:var(--accent);
+  --secondary-tint:#12303a;--secondary-text:var(--secondary);--link:var(--secondary);--focus:var(--secondary);
+  --success-text:#8fd19a;--success-bg:#17271a;--warning-text:#f4c46c;--warning-bg:#2a2110;
+  --danger-text:#ff9e97;--danger-bg:#2c1715;--info-text:#8acbe0;--info-bg:#102630;
+  --neutral-text:#a5b2af;--neutral-bg:#1f2a29;
+  --shadow-card:none;--shadow-pop:0 12px 32px rgba(0,0,0,.5);--shadow-modal:0 24px 64px rgba(0,0,0,.6);
+}
+[data-mode="dark"][data-theme="ocean"]{--accent-tint:#123540}
+[data-mode="dark"][data-theme="forest"]{--accent-tint:#163226}
+[data-mode="dark"][data-theme="saffron"]{--accent-tint:#3a2610}
+
+/* =====================================================================
+   NAYA DESIGN SYSTEM · BASE + COMPONENTS v1.0
+   Components use semantic tokens only. No hex values below this line.
+   ===================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg-outer);color:var(--text);font:var(--fw-regular) var(--fs-md)/var(--lh-md) var(--font-sans);-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.skip{position:fixed;left:16px;top:-80px;z-index:90;background:var(--action);color:var(--on-action);padding:12px 18px;border-radius:var(--r-full);font-weight:var(--fw-semibold);text-decoration:none}
+.skip:focus{top:16px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--font-mono);font-size:.92em}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic--sm{width:16px;height:16px}
+.ic--lg{width:24px;height:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* ---------- Typography ---------- */
+.t-hero{font:var(--fw-light) var(--fs-hero)/var(--lh-hero) var(--font-display);letter-spacing:var(--track-display);color:var(--text-strong);font-variant-numeric:tabular-nums}
+.t-display{font:var(--fw-light) var(--fs-display)/var(--lh-display) var(--font-display);letter-spacing:var(--track-display);color:var(--text-strong);font-variant-numeric:tabular-nums}
+.t-h1{font:var(--fw-medium) var(--fs-3xl)/var(--lh-3xl) var(--font-display);letter-spacing:var(--track-tight);color:var(--text-strong)}
+.t-h2{font:var(--fw-medium) var(--fs-xl)/var(--lh-xl) var(--font-display);letter-spacing:-0.01em;color:var(--text-strong)}
+.t-h3{font:var(--fw-semibold) var(--fs-lg)/var(--lh-lg) var(--font-sans);color:var(--text-strong)}
+.t-body{font-size:var(--fs-md);line-height:var(--lh-md)}
+.t-sm{font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.t-xs{font-size:var(--fs-xs);line-height:var(--lh-xs)}
+.t-muted{color:var(--text-muted)}
+.t-faint{color:var(--text-faint)}
+.t-strong{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.unit{font:var(--fw-regular) var(--fs-md)/1 var(--font-sans);color:var(--text-faint);letter-spacing:0;margin-left:2px}
+.eyebrow{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--text-muted)}
+
+/* ---------- Button ---------- */
+.btn{--h:var(--ctl-md);height:var(--h);min-width:var(--h);display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding:0 var(--s-5);border-radius:var(--r-full);border:1px solid transparent;font-size:var(--fs-md);font-weight:var(--fw-medium);line-height:1;white-space:nowrap;text-decoration:none;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.btn--sm{--h:var(--ctl-sm);padding:0 var(--s-4);font-size:var(--fs-sm)}
+.btn--lg{--h:var(--ctl-lg);padding:0 var(--s-6);font-size:var(--fs-lg)}
+.btn--primary{background:var(--action);color:var(--on-action)}
+.btn--primary:hover{background:var(--action-hover)}
+.btn--accent{background:var(--accent);color:var(--on-accent)}
+.btn--accent:hover{box-shadow:inset 0 0 0 100px rgba(10,19,18,.06)}
+.btn--secondary{background:var(--bg-surface);color:var(--text-strong);border-color:var(--border-strong)}
+.btn--secondary:hover{background:var(--bg-subtle)}
+.btn--ghost{background:transparent;color:var(--text)}
+.btn--ghost:hover{background:var(--bg-subtle);color:var(--text-strong)}
+.btn--danger{background:var(--bg-surface);color:var(--danger-text);border-color:var(--border-strong)}
+.btn--danger:hover{background:var(--danger-bg)}
+.btn--icon{padding:0;width:var(--h)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;box-shadow:none}
+/* Go button: primary pill with a circled arrow (the one hero action) */
+.btn--go{--h:var(--ctl-lg);padding:0 var(--s-1) 0 var(--s-6);gap:var(--s-4);background:var(--action);color:var(--on-action);font-size:var(--fs-lg)}
+.btn--go:hover{background:var(--action-hover)}
+.btn--go .go-dot{width:40px;height:40px;border-radius:var(--r-full);background:var(--bg-surface);color:var(--text-strong);display:grid;place-items:center}
+.btn-row{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center}
+
+/* ---------- Badge ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:var(--r-full);font-size:var(--fs-xs);font-weight:var(--fw-medium);white-space:nowrap;background:var(--neutral-bg);color:var(--neutral-text)}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.badge--plain::before{display:none}
+.badge--success{background:var(--success-bg);color:var(--success-text)}
+.badge--warning{background:var(--warning-bg);color:var(--warning-text)}
+.badge--danger{background:var(--danger-bg);color:var(--danger-text)}
+.badge--info{background:var(--info-bg);color:var(--info-text)}
+.badge--accent{background:var(--accent);color:var(--on-accent)}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-full);background:var(--danger-text);color:var(--text-inverse);font-size:11px;font-weight:var(--fw-semibold);display:inline-grid;place-items:center;line-height:1}
+[data-mode="dark"] .count{color:var(--bg-surface)}
+
+/* ---------- Avatar ---------- */
+.avatar{--sz:32px;width:var(--sz);height:var(--sz);border-radius:var(--r-full);display:inline-grid;place-items:center;flex:none;font-size:calc(var(--sz)*.36);font-weight:var(--fw-semibold);background:var(--accent-tint);color:var(--accent-text);border:2px solid var(--bg-surface)}
+.avatar--sm{--sz:24px}.avatar--lg{--sz:40px}.avatar--xl{--sz:56px}
+.avatar[data-tint="1"]{background:var(--secondary-tint);color:var(--secondary-text)}
+.avatar[data-tint="2"]{background:var(--warning-bg);color:var(--warning-text)}
+.avatar[data-tint="3"]{background:var(--bg-sunken);color:var(--text-muted)}
+.avatar-stack{display:flex}.avatar-stack .avatar+.avatar{margin-left:-8px}
+
+/* ---------- Icon tile ---------- */
+.itile{width:40px;height:40px;border-radius:var(--r-sm);background:var(--bg-subtle);color:var(--text-strong);display:grid;place-items:center;flex:none}
+.itile--accent{background:var(--accent-tint);color:var(--accent-text)}
+.itile--danger{background:var(--danger-bg);color:var(--danger-text)}
+.itile--warning{background:var(--warning-bg);color:var(--warning-text)}
+.itile--info{background:var(--info-bg);color:var(--info-text)}
+
+/* ---------- Card ---------- */
+.card{background:var(--bg-surface);border-radius:var(--r-lg);padding:var(--s-6);box-shadow:var(--shadow-card);min-width:0}
+.card--flush{padding:0;overflow:hidden}
+.card--secondary{background:var(--secondary);color:var(--on-secondary)}
+.card--secondary .t-muted,.card--secondary .eyebrow{color:var(--on-secondary);opacity:.78}
+.card--inverse{background:var(--bg-inverse);color:var(--text-inverse)}
+.card-head{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.card-head .t-h3,.card-head .t-h2{min-width:0}
+.card-head__end{margin-left:auto;display:flex;align-items:center;gap:var(--s-2)}
+.card-sub{display:flex;justify-content:space-between;gap:var(--s-2);margin-top:var(--s-1);color:var(--text-muted);font-size:var(--fs-sm)}
+.divider{height:1px;background:var(--border);border:0;margin:var(--s-4) 0}
+
+/* ---------- Stat ---------- */
+.stat{display:flex;flex-direction:column;gap:var(--s-1);min-width:0}
+.stat__label{font-size:var(--fs-sm);color:var(--text-muted)}
+.stat__value{font:var(--fw-light) var(--fs-3xl)/var(--lh-3xl) var(--font-display);letter-spacing:var(--track-tight);color:var(--text-strong);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat__meta{font-size:var(--fs-xs);color:var(--text-faint)}
+.stat__meta.up{color:var(--success-text)}
+.stat-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-4)}
+.stat-row .card{padding:var(--s-5)}
+
+/* ---------- Meter (segmented bar) ---------- */
+.meter{display:flex;gap:3px;align-items:stretch;height:44px}
+.meter i{flex:1;border-radius:var(--r-full);background:var(--bg-sunken)}
+.meter i.on{background:var(--accent-strong)}
+.meter i.over{background:var(--warning-mark)}
+.meter-scale{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:var(--text-faint);margin-bottom:var(--s-2)}
+.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4);border-top:1px solid var(--border);padding-top:var(--s-4);margin-top:var(--s-5)}
+.split b{display:block;font:var(--fw-regular) var(--fs-xl)/var(--lh-xl) var(--font-display);color:var(--text-strong);font-variant-numeric:tabular-nums}
+.split span{font-size:var(--fs-xs);color:var(--text-muted)}
+
+/* ---------- Dot grid (one dot per person) ---------- */
+.dots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.dots i{aspect-ratio:1;border-radius:var(--r-full);background:var(--bg-surface)}
+.dots i.ok{background:var(--mark-strong)}
+.dots i.held{background:transparent;box-shadow:inset 0 0 0 2px var(--mark-strong)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-4);font-size:var(--fs-xs)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* ---------- Segmented control ---------- */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-full);background:var(--bg-subtle)}
+.card--secondary .seg{background:rgba(255,255,255,.35)}
+.seg button{height:32px;min-width:32px;padding:0 var(--s-3);border:0;border-radius:var(--r-full);background:transparent;font-size:var(--fs-sm);font-weight:var(--fw-medium);color:inherit}
+.seg button[aria-pressed="true"]{background:var(--bg-surface);color:var(--text-strong);box-shadow:var(--shadow-card)}
+
+/* ---------- Stepper (run stages) ---------- */
+.stepper{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:var(--s-2);list-style:none;padding:0;margin:0}
+.stepper li{display:flex;flex-direction:column;gap:var(--s-2);font-size:var(--fs-xs);color:var(--text-faint);min-width:0}
+.stepper li::before{content:'';height:6px;border-radius:var(--r-full);background:var(--bg-sunken)}
+.stepper li.done{color:var(--text-muted)}
+.stepper li.done::before{background:var(--accent-strong)}
+.stepper li.cur{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.stepper li.cur::before{background:repeating-linear-gradient(90deg,var(--accent-strong) 0 10px,var(--accent) 10px 20px)}
+.stepper b{display:block;font-weight:inherit}
+.stepper small{display:block;font-size:11px;font-weight:var(--fw-regular);color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:var(--s-1);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{height:44px;padding:0 var(--s-3);border:0;background:none;color:var(--text-muted);font-weight:var(--fw-medium);display:inline-flex;align-items:center;gap:var(--s-2);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--text-strong)}
+.tab[aria-selected="true"]{color:var(--text-strong);border-bottom-color:var(--text-strong)}
+
+/* ---------- Form controls ---------- */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field .label{font-size:var(--fs-sm);font-weight:var(--fw-medium);color:var(--text-strong)}
+.field .hint{font-size:var(--fs-xs);color:var(--text-muted)}
+.input,.select,.textarea{height:var(--ctl-md);border:1px solid var(--border-control);border-radius:var(--r-full);background:var(--bg-surface);padding:0 var(--s-4);color:var(--text-strong);min-width:0}
+.textarea{height:auto;min-height:88px;border-radius:var(--r-sm);padding:var(--s-3);resize:vertical}
+.select{appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+.input::placeholder,.textarea::placeholder{color:var(--text-faint)}
+.searchpill{height:var(--ctl-lg);border:0;border-radius:var(--r-full);background:var(--bg-surface);display:flex;align-items:center;gap:var(--s-2);padding:0 var(--s-2) 0 var(--s-4);color:var(--text-muted);min-width:240px;text-align:left}
+.searchpill:hover{box-shadow:0 0 0 2px var(--accent)}
+.kbd{font:var(--fw-medium) 11px/1 var(--font-mono);padding:5px 8px;border-radius:var(--r-xs);background:var(--bg-subtle);color:var(--text-muted);margin-left:auto}
+.choice{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3) var(--s-4);border:1px solid var(--border-strong);border-radius:var(--r-md);cursor:pointer}
+.choice:has(input:checked){border-color:var(--text-strong);box-shadow:inset 0 0 0 1px var(--text-strong)}
+.choice input{margin:3px 0 0;width:18px;height:18px;accent-color:var(--text-strong)}
+.choice b{display:block;color:var(--text-strong);font-weight:var(--fw-semibold)}
+.choice span{font-size:var(--fs-sm);color:var(--text-muted)}
+
+/* ---------- List row ---------- */
+.rows{display:flex;flex-direction:column;container:rows/inline-size}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,170px) auto;gap:var(--s-4);align-items:center;padding:var(--s-3) 0;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.row__title{font-weight:var(--fw-semibold);color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row__sub{font-size:var(--fs-sm);color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row__who{display:flex;align-items:center;gap:var(--s-2);font-size:var(--fs-sm);min-width:0}
+.row__who div{min-width:0}
+.row__who b{display:block;font-weight:var(--fw-medium);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row__who small{display:block;font-size:var(--fs-xs);color:var(--text-faint)}
+@container rows (max-width:640px){.row{grid-template-columns:40px minmax(0,1fr) auto;row-gap:2px}.row>.row__who{grid-column:2;grid-row:2}.row>.btn{grid-column:3;grid-row:1/span 2}.row__title,.row__sub{white-space:normal}}
+
+/* ---------- Data table ---------- */
+.table-wrap{overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--border);background:var(--bg-surface)}
+.table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs-md);min-width:720px}
+.table th{position:sticky;top:0;z-index:1;background:var(--bg-subtle);text-align:left;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-muted);padding:0 var(--s-4);height:40px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.table td{padding:0 var(--s-4);height:56px;border-bottom:1px solid var(--border);vertical-align:middle}
+.table tr:last-child td{border-bottom:0}
+.table .r{text-align:right;font-variant-numeric:tabular-nums}
+.table tbody tr{cursor:pointer}
+.table tbody tr:hover td{background:var(--bg-subtle)}
+.table .who{display:flex;align-items:center;gap:var(--s-3)}
+.table .who b{display:block;font-weight:var(--fw-semibold);color:var(--text-strong)}
+.table .who small{display:block;font-size:var(--fs-xs);color:var(--text-faint)}
+.table .rowbtn{all:unset;cursor:pointer;border-radius:var(--r-xs);min-height:24px;display:inline-flex;align-items:center}
+.table .rowbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.table-bar{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;margin:var(--s-4) 0}
+.table-bar .input{width:260px}
+.table-foot{display:flex;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;font-size:var(--fs-xs);color:var(--text-faint);padding:var(--s-3) var(--s-1)}
+
+/* ---------- Definition list / money lines ---------- */
+.dl{display:flex;flex-direction:column}
+.dl>div{display:flex;justify-content:space-between;gap:var(--s-4);padding:10px 0;border-top:1px solid var(--border);font-size:var(--fs-md)}
+.dl>div:first-child{border-top:0}
+.dl dt{color:var(--text-muted)}
+.dl dd{color:var(--text-strong);font-weight:var(--fw-medium);text-align:right;font-variant-numeric:tabular-nums}
+.dl .total dt,.dl .total dd{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.compare{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--s-3);align-items:center;background:var(--bg-subtle);border-radius:var(--r-md);padding:var(--s-4)}
+.compare small{display:block;font-size:var(--fs-xs);color:var(--text-muted)}
+.compare b{font-weight:var(--fw-semibold);color:var(--text-strong);font-variant-numeric:tabular-nums}
+
+/* ---------- Alert ---------- */
+.alert{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-4);border-radius:var(--r-md);background:var(--info-bg);color:var(--info-text);font-size:var(--fs-sm)}
+.alert b{color:inherit;font-weight:var(--fw-semibold)}
+.alert--warning{background:var(--warning-bg);color:var(--warning-text)}
+.alert--danger{background:var(--danger-bg);color:var(--danger-text)}
+.alert--success{background:var(--success-bg);color:var(--success-text)}
+.alert .btn{margin-left:auto;flex:none}
+
+/* ---------- Empty state ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-3);padding:var(--s-16) var(--s-6)}
+.empty .itile{width:56px;height:56px;border-radius:var(--r-md)}
+.empty p{max-width:46ch;color:var(--text-muted)}
+
+/* ---------- Overlays: drawer, modal, popover, toast ---------- */
+.scrim{position:fixed;inset:0;background:rgba(10,19,18,.36);z-index:60;animation:fade var(--dur) var(--ease)}
+.drawer{position:fixed;top:12px;right:12px;bottom:12px;width:min(520px,calc(100vw - 24px));background:var(--bg-surface);border-radius:var(--r-lg);box-shadow:var(--shadow-modal);z-index:61;display:flex;flex-direction:column;animation:slide var(--dur) var(--ease)}
+.drawer__head{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-6) var(--s-6) var(--s-4);border-bottom:1px solid var(--border)}
+.drawer__head .btn{margin-left:auto}
+.drawer__body{flex:1;overflow-y:auto;padding:var(--s-6);display:flex;flex-direction:column;gap:var(--s-6)}
+.drawer__foot{padding:var(--s-4) var(--s-6);border-top:1px solid var(--border);display:flex;gap:var(--s-2);justify-content:flex-end;flex-wrap:wrap}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 48px);overflow:auto;background:var(--bg-surface);border-radius:var(--r-lg);box-shadow:var(--shadow-modal);z-index:61;padding:var(--s-6);display:flex;flex-direction:column;gap:var(--s-5)}
+.modal--wide{width:min(760px,calc(100vw - 24px))}
+.modal__foot{display:flex;gap:var(--s-2);justify-content:flex-end;flex-wrap:wrap}
+.pop{position:absolute;z-index:50;background:var(--bg-surface);border-radius:var(--r-md);box-shadow:var(--shadow-pop);border:1px solid var(--border);padding:var(--s-2);min-width:280px}
+.pop h4{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-muted);padding:var(--s-2) var(--s-3) var(--s-1)}
+.pop .opt{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:44px;padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:none;text-align:left}
+.pop .opt:hover{background:var(--bg-subtle)}
+.pop .opt[aria-checked="true"]{font-weight:var(--fw-semibold);color:var(--text-strong)}
+.pop .opt small{display:block;font-size:var(--fs-xs);color:var(--text-faint);font-weight:var(--fw-regular)}
+.swatches{display:flex;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
+.swatch{width:40px;height:40px;border-radius:var(--r-full);border:2px solid var(--bg-surface);box-shadow:0 0 0 1px var(--border-strong);display:grid;place-items:center;padding:0;overflow:hidden}
+.swatch span{width:100%;height:100%;display:block}
+.swatch[aria-checked="true"]{box-shadow:0 0 0 2px var(--text-strong)}
+.toasts{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:var(--s-2);align-items:center;pointer-events:none}
+.toast{background:var(--bg-inverse);color:var(--text-inverse);padding:var(--s-3) var(--s-5);border-radius:var(--r-full);font-size:var(--fs-sm);font-weight:var(--fw-medium);box-shadow:var(--shadow-pop);animation:rise var(--dur) var(--ease)}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{transform:translateX(24px);opacity:0}}
+@keyframes rise{from{transform:translateY(8px);opacity:0}}
+
+/* ---------- Payslip document ---------- */
+.slip{border:1px solid var(--border);border-radius:var(--r-md);padding:var(--s-6);display:flex;flex-direction:column;gap:var(--s-5);background:var(--bg-surface)}
+.slip__head{display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap}
+.slip__cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-6)}
+.slip__net{display:flex;justify-content:space-between;align-items:baseline;background:var(--accent-tint);border-radius:var(--r-md);padding:var(--s-4) var(--s-5)}
+.slip__net b{font:var(--fw-light) var(--fs-3xl)/1 var(--font-display);color:var(--text-strong);letter-spacing:var(--track-tight)}
+
+/* =====================================================================
+   NAYA · APP SHELL + PAGE LAYOUTS
+   ===================================================================== */
+.app{min-height:100vh;min-height:100dvh;padding:12px;display:flex}
+.shell{flex:1;min-width:0;display:flex;background:var(--bg-canvas);border-radius:var(--r-xl);overflow:hidden;height:calc(100vh - 24px);height:calc(100dvh - 24px)}
+
+/* ---------- Rail (left nav) ---------- */
+.rail{width:var(--rail-w);flex:none;background:var(--bg-surface);display:flex;flex-direction:column;align-items:center;padding:var(--s-5) 0 var(--s-4);gap:var(--s-2)}
+.brand{width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:var(--fw-semibold) 20px/1 var(--font-display);letter-spacing:-.04em;text-decoration:none;margin-bottom:var(--s-4)}
+.nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;gap:var(--s-1);width:100%;padding:0 var(--s-2)}
+.nav::-webkit-scrollbar{display:none}
+.nav-sep{width:28px;height:1px;background:var(--border);margin:var(--s-2) 0;flex:none}
+.nav-item{position:relative;width:76px;min-height:60px;border-radius:var(--r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text-muted);text-decoration:none;flex:none}
+.nav-item:hover{background:var(--bg-subtle);color:var(--text-strong)}
+.nav-item .ic{width:22px;height:22px}
+.nav-item span{font-size:11px;font-weight:var(--fw-medium);line-height:1.1}
+.nav-item[aria-current="page"]{color:var(--text-strong)}
+.nav-item[aria-current="page"] .nav-ic{background:var(--accent-strong);color:var(--on-accent-strong);box-shadow:0 6px 14px -6px var(--accent-strong)}
+.nav-ic{width:44px;height:36px;border-radius:var(--r-full);display:grid;place-items:center}
+.nav-item .count{position:absolute;top:2px;right:8px}
+.nav-item.later{opacity:.72}
+.rail-foot{display:flex;flex-direction:column;align-items:center;gap:var(--s-2);padding-top:var(--s-3);border-top:1px solid var(--border);width:60px}
+.me{border:0;background:none;padding:2px;border-radius:var(--r-full)}
+.me .avatar{box-shadow:0 0 0 2px var(--accent-strong)}
+
+/* ---------- Main column ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:var(--s-4);padding:var(--s-6) var(--s-8) var(--s-4)}
+.greet{min-width:0}
+.greet h1{font:var(--fw-medium) var(--fs-3xl)/var(--lh-3xl) var(--font-display);letter-spacing:var(--track-tight);color:var(--text-strong)}
+.greet p{margin-top:2px;color:var(--text-muted);font-size:var(--fs-md)}
+.top-end{margin-left:auto;display:flex;align-items:center;gap:var(--s-2)}
+.runchip{height:var(--ctl-lg);display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:var(--r-full);background:var(--bg-surface);font-size:var(--fs-sm);white-space:nowrap}
+.runchip b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.ask-btn .ic{color:var(--accent)}
+[data-mode="dark"] .ask-btn .ic{color:var(--accent-strong)}
+.workarea{flex:1;min-height:0;display:flex}
+.page{flex:1;min-width:0;overflow-y:auto;padding:var(--s-2) var(--s-8) var(--s-10);scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;container:page/inline-size}
+.page>*{max-width:var(--page-max)}
+.stack{display:flex;flex-direction:column;gap:var(--s-5)}
+
+/* ---------- Agent panel (docked right) ---------- */
+.agent{width:var(--agent-w);flex:none;background:var(--bg-surface);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.agent[hidden]{display:none}
+.agent__head{display:flex;align-items:flex-start;gap:var(--s-3);padding:var(--s-5) var(--s-5) var(--s-4);border-bottom:1px solid var(--border)}
+.agent__head p{font-size:var(--fs-xs);color:var(--text-muted);margin-top:2px}
+.agent__head .btn{margin-left:auto}
+.agent__body{flex:1;overflow-y:auto;padding:var(--s-5);display:flex;flex-direction:column;gap:var(--s-4)}
+.agent__foot{padding:var(--s-4) var(--s-5) var(--s-5);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--s-3)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.chip{height:32px;padding:0 var(--s-3);border-radius:var(--r-full);border:1px solid var(--border-strong);background:var(--bg-surface);font-size:var(--fs-sm);color:var(--text)}
+.chip:hover{background:var(--accent-tint);border-color:var(--accent-strong)}
+.ask{display:flex;gap:var(--s-2)}
+.ask .input{flex:1}
+.msg{max-width:92%;font-size:var(--fs-md);line-height:var(--lh-md)}
+.msg--me{align-self:flex-end;background:var(--bg-subtle);border-radius:var(--r-md) var(--r-md) 6px var(--r-md);padding:var(--s-3) var(--s-4);color:var(--text-strong)}
+.msg--naya{align-self:flex-start;display:flex;flex-direction:column;gap:var(--s-2);color:var(--text)}
+.msg--naya .by{display:flex;align-items:center;gap:var(--s-2);font-size:var(--fs-xs);color:var(--text-faint)}
+.msg--naya .by i{width:20px;height:20px;border-radius:6px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:var(--fw-semibold) 11px/1 var(--font-display);font-style:normal}
+.msg ul{display:flex;flex-direction:column;gap:6px}
+.msg li{display:flex;gap:var(--s-2)}
+.msg li::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent-strong);margin-top:8px;flex:none}
+.trace{font-size:var(--fs-xs);color:var(--text-faint);display:flex;flex-direction:column;gap:2px;border-left:2px solid var(--border);padding-left:var(--s-3)}
+.proposal{border:1px solid var(--border-strong);border-radius:var(--r-md);padding:var(--s-4);display:flex;flex-direction:column;gap:var(--s-3);background:var(--bg-surface)}
+.proposal pre{white-space:pre-wrap;font:inherit;font-size:var(--fs-sm);background:var(--bg-subtle);border-radius:var(--r-sm);padding:var(--s-3);margin:0}
+
+/* ---------- Today ---------- */
+.today{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--s-5)}
+.hero{display:flex;flex-direction:column;gap:var(--s-5)}
+.hero__top{display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap}
+.hero__foot{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border)}
+.hero__foot b{display:block;color:var(--text-strong);font-weight:var(--fw-semibold)}
+.hero__foot span{font-size:var(--fs-sm);color:var(--text-muted)}
+.ready{display:flex;flex-direction:column;gap:var(--s-4)}
+.ready__grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--s-5);align-items:end}
+.ready__big{font:var(--fw-light) 56px/1 var(--font-display);letter-spacing:var(--track-display);text-align:right;font-variant-numeric:tabular-nums}
+.ready__big small{font-size:var(--fs-lg);letter-spacing:0;opacity:.8}
+.today-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--s-5);align-items:start}
+.today-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-5)}
+.event{display:grid;grid-template-columns:48px minmax(0,1fr);gap:var(--s-3);align-items:center;padding:var(--s-3) 0;border-top:1px solid var(--border)}
+.event:first-of-type{border-top:0}
+.event time{width:48px;height:52px;border-radius:var(--r-sm);background:var(--bg-subtle);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:var(--fs-xs);color:var(--text-muted)}
+.event time b{font:var(--fw-medium) var(--fs-xl)/1 var(--font-display);color:var(--text-strong)}
+.event strong{display:block;color:var(--text-strong);font-weight:var(--fw-semibold)}
+.event small{font-size:var(--fs-sm);color:var(--text-muted)}
+
+/* ---------- Payroll ---------- */
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap}
+.pagehead .meta{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);margin-top:var(--s-2);font-size:var(--fs-sm);color:var(--text-muted)}
+.pagehead .meta b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.runwork{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--s-5);align-items:start}
+.signoff{position:sticky;top:0;display:flex;flex-direction:column;gap:var(--s-4)}
+.signoff .btn{width:100%}
+.checkrow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,180px) auto;gap:var(--s-4);align-items:center;padding:var(--s-4);border-radius:var(--r-md);background:var(--bg-surface);border:1px solid var(--border)}
+.checkrow+.checkrow{margin-top:var(--s-2)}
+.checkrow.done{background:var(--bg-subtle)}
+.group-label{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-5) 0 var(--s-3);font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong)}
+.group-label:first-child{margin-top:var(--s-4)}
+.group-label span{font-weight:var(--fw-regular);color:var(--text-muted)}
+.batch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4)}
+
+@media (max-width:1199px){.greet p{display:none}}
+/* ---------- Mobile dock ---------- */
+.dock{display:none}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1280px){
+  .agent:not([hidden]){position:fixed;top:12px;right:12px;bottom:12px;border-radius:var(--r-lg);border:0;box-shadow:var(--shadow-modal);z-index:55}
+}
+@container page (max-width:960px){
+  .runwork{grid-template-columns:minmax(0,1fr)}
+  .signoff{position:static}
+  .today-3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@container page (max-width:760px){
+  .today,.today-cols{grid-template-columns:minmax(0,1fr)}
+}
+@container page (max-width:720px){
+  .stat-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container page (max-width:620px){
+  .today-3,.batch,.slip__cols{grid-template-columns:minmax(0,1fr)}
+  .row,.checkrow{grid-template-columns:40px minmax(0,1fr)}
+  .row>:nth-child(3),.checkrow>:nth-child(3){grid-column:2}
+  .row>:nth-child(4),.checkrow>:nth-child(4){grid-column:2;justify-self:start}
+  .stepper{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:var(--s-3)}
+  .t-hero{font-size:44px;line-height:48px}
+  .ready__grid{grid-template-columns:minmax(0,1fr)}
+  .ready__big{text-align:left}
+}
+@media (max-width:760px){
+  .app{padding:0}
+  .shell{border-radius:0;height:auto;min-height:100dvh;overflow:visible}
+  .rail{display:none}
+  .topbar{padding:var(--s-4);position:sticky;top:0;z-index:20;background:var(--bg-canvas)}
+  .greet h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+  .greet p,.runchip,.searchpill .lbl,.searchpill .kbd,.ask-btn .lbl{display:none}
+  .searchpill{min-width:0;width:var(--ctl-lg);padding:0;justify-content:center}
+  .ask-btn{width:var(--ctl-lg);padding:0}
+  .page{padding:var(--s-2) var(--s-4) 112px;overflow:visible}
+  .agent:not([hidden]){top:0;right:0;bottom:0;left:0;border-radius:0}
+  .dock{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:8px;right:8px;bottom:8px;z-index:40;background:var(--bg-surface);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .dock a,.dock button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:none;border-radius:var(--r-md);font-size:11px;font-weight:var(--fw-medium);color:var(--text-muted);text-decoration:none;position:relative}
+  .dock [aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+  .dock .count{position:absolute;top:4px;right:14px}
+  .drawer{top:auto;left:0;right:0;bottom:0;width:auto;max-height:92dvh;border-radius:var(--r-lg) var(--r-lg) 0 0}
+}
+
+/* =====================================================================
+   SHELL · LOCKED 27 NOV 2026
+   Locked: B · workspace sidebar, widget homepage, Naya Assist docked right
+   ===================================================================== */
+
+/* ---------- B · Workspace sidebar (Warp-like) ---------- */
+:root{--rail-w:248px}
+.shell{background:var(--bg-subtle)}
+.rail{align-items:stretch;padding:var(--s-5) var(--s-3) var(--s-4);border-right:1px solid var(--border)}
+.rail .brand{width:auto;height:auto;background:none;display:flex;gap:10px;align-items:center;padding:0 var(--s-2);font-size:var(--fs-xl);color:var(--text-strong)}
+.rail .bmark{width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:16px}
+.rail .bname{display:flex}
+.nav-sep{display:none}
+.nav-group{display:block}
+.nav{align-items:stretch;padding:0}
+.nav-item{width:auto;min-height:40px;flex-direction:row;justify-content:flex-start;gap:var(--s-3);padding:0 var(--s-2);border-radius:var(--r-sm)}
+.nav-item span:not(.nav-ic):not(.count){font-size:var(--fs-md)}
+.nav-ic{width:28px;height:28px;border-radius:8px}
+.nav-item .ic{width:18px;height:18px}
+.nav-item[aria-current="page"]{background:var(--bg-subtle)}
+.nav-item[aria-current="page"] .nav-ic{box-shadow:none}
+.nav-item .count{position:static;margin-left:auto}
+.nav-group{font-size:var(--fs-xs);color:var(--text-faint);padding:var(--s-4) var(--s-2) var(--s-1)}
+.rail-foot{flex-direction:row;width:auto;justify-content:flex-start;padding:var(--s-3) var(--s-2) 0}
+.me-name{display:block}
+.topbar{padding:var(--s-5) var(--s-8) var(--s-3)}
+.greet h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+.card{border-radius:var(--r-md);border:1px solid var(--border);box-shadow:none}
+.me-name{font-size:var(--fs-sm);text-align:left;line-height:1.2}
+.me-name b{display:block;color:var(--text-strong);font-weight:var(--fw-semibold)}
+.me-name small{color:var(--text-muted)}
+
+/* ---------- homepage pieces used by B, C, D ---------- */
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4);grid-auto-flow:dense}
+.wgrid .span2{grid-column:span 2}
+.wtitle{display:flex;align-items:center;gap:var(--s-2);font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong);margin-bottom:var(--s-3)}
+.wtitle a{margin-left:auto;font-weight:var(--fw-medium);min-height:32px;display:inline-flex;align-items:center;padding:0 var(--s-2)}
+.prow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s-3);align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.prow:first-of-type{border-top:0}
+.prow b{display:block;color:var(--text-strong);font-weight:var(--fw-semibold);font-size:var(--fs-md)}
+.prow small{font-size:var(--fs-xs);color:var(--text-muted)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{width:100%;border-radius:8px 8px 4px 4px;background:var(--secondary-tint)}
+.bars i.cur{background:var(--accent-strong)}
+.bars span{font-size:11px;color:var(--text-faint)}
+.splitbar{display:flex;height:10px;border-radius:var(--r-full);overflow:hidden;gap:3px;margin:var(--s-3) 0 var(--s-2)}
+.splitbar i:first-child{background:var(--accent-strong)}
+.splitbar i:last-child{background:var(--secondary)}
+.bignum{font:var(--fw-light) 64px/1 var(--font-display);letter-spacing:var(--track-display);color:var(--text-strong);font-variant-numeric:tabular-nums}
+
+
+@container page (max-width:1100px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wgrid .span2{grid-column:1/-1}}
+@container page (max-width:620px){.wgrid{grid-template-columns:minmax(0,1fr)}}
+.ready .card-head .t-h3{white-space:nowrap}
+.ready__why{margin-top:auto;border-top:1px solid var(--border-on-secondary)}
+.ready__why>div{border-color:var(--border-on-secondary)}
+.ready__why dt,.ready__why dd{color:var(--on-secondary)}
+.card .split b{font-size:var(--fs-lg);line-height:var(--lh-lg)}
+.card-sub{flex-wrap:wrap}
+
+/* ---------- company branding ---------- */
+.rail .brand{min-height:40px}
+.bname{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.bname b{font:var(--fw-semibold) var(--fs-lg)/var(--lh-md) var(--font-sans);color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.bname small{font-size:var(--fs-xs);color:var(--text-muted);font-weight:var(--fw-regular);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.blogo{width:36px;height:36px;object-fit:contain;border-radius:10px;flex:none;background:var(--bg-surface)}
+.blogo--wide{width:auto;max-width:208px;height:36px;border-radius:0;background:none}
+.rail .bmark{width:36px;height:36px;font-size:14px;letter-spacing:0}
+.mbrand{display:none;text-decoration:none}
+.mbrand .bmark{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:var(--fw-semibold) 15px/1 var(--font-display)}
+.mbrand .blogo--wide{max-width:96px;height:28px}
+.powered{font-size:11px;color:var(--text-faint);padding:var(--s-2) var(--s-2) 0;margin:0}
+.brand-preview{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-4);border-radius:var(--r-md);background:var(--bg-subtle)}
+.brand--preview{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand--preview .bmark{width:36px;height:36px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:var(--fw-semibold) 14px/1 var(--font-display)}
+.pop .opt .blogo,.pop .opt .bmark{width:24px;height:24px;border-radius:6px;font-size:10px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
+.pop .opt .blogo--wide{width:auto;max-width:48px}
+@media (max-width:760px){.mbrand{display:flex;align-items:center;flex:none}.greet{flex:1}.greet h1{font-size:18px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+
+/* ---------- people ---------- */
+.teambar{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:100%;cursor:pointer;padding:6px 8px;margin:-6px -8px;border-radius:var(--r-sm);min-height:24px}
+.teambar:hover{background:var(--bg-subtle)}
+.teambar:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.teambar[aria-pressed="true"]{background:var(--accent-tint)}
+.teambar__l{display:flex;justify-content:space-between;font-size:var(--fs-sm);color:var(--text)}
+.teambar__l b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.teambar__t{height:8px;border-radius:var(--r-full);background:var(--bg-sunken);overflow:hidden}
+.teambar__t i{display:block;height:100%;border-radius:var(--r-full);background:var(--accent-strong)}
+.runwork--people{grid-template-columns:minmax(0,1fr) 300px}
+.ptable{min-width:640px}
+.ptable td{white-space:nowrap;padding-top:10px;padding-bottom:10px}
+.ptable td:first-child small{white-space:nowrap}
+.seg--scroll{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;width:max-content}
+.seg--scroll::-webkit-scrollbar{display:none}
+.seg--scroll button{white-space:nowrap}
+@container page (max-width:960px){.runwork--people{grid-template-columns:minmax(0,1fr)}}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<div class="app">
+  <div class="shell">
+    <nav class="rail" aria-label="Main">
+      <a class="brand" href="#today" id="brand"></a>
+      <div class="nav" id="nav"></div>
+      <div class="rail-foot"><button type="button" class="me" id="me" data-action="menu" aria-haspopup="dialog"></button><span class="me-name" id="meName"></span></div>
+      <p class="powered">Powered by Naya</p>
+    </nav>
+    <div class="main">
+      <header class="topbar">
+        <a class="mbrand" href="#today" id="mbrand"></a>
+        <div class="greet" id="greet"></div>
+        <div class="top-end">
+          <span class="runchip" id="runchip"></span>
+          <button type="button" class="searchpill" data-action="find" aria-haspopup="dialog" aria-label="Search people, checks and pages"><svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span class="lbl">Search people, checks</span><kbd class="kbd">⌘K</kbd></button>
+          <button type="button" class="btn btn--primary btn--lg ask-btn" aria-label="Ask Naya" data-action="agent-toggle" data-agent-toggle aria-controls="agent" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5 12.9 9l5.6 2-5.6 2L11 18.5 9.1 13 3.5 11l5.6-2z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span class="lbl">Ask Naya</span></button>
+        </div>
+      </header>
+      <div class="workarea">
+        <main class="page" id="page" tabindex="-1"></main>
+        <aside class="agent" id="agent" aria-labelledby="agT" hidden></aside>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="dock" id="dock" aria-label="Main"></nav>
+<div id="overlay"></div>
+<div id="menuRoot"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script>
+/* =====================================================================
+   NAYA v8 · FICTIONAL DATA (Meridian India, November 2026 run)
+   All people, amounts and records are invented. Statutory amounts are
+   simulated with simplified rules; see STATUTORY below.
+   ===================================================================== */
+const CLOCK = { today: '2026-11-24', time: '10:30', cutoff: '2026-11-25', payday: '2026-11-30' };
+const ORG = { name: 'Meridian', ws: 'India workspace', run: 'PAY-NOV-26', month: 'November 2026', budget: 4000000 };
+
+const USERS = {
+  hr:  { id: 'hr',  name: 'Anika Sharma',  role: 'HR admin',        first: 'Anika' },
+  fin: { id: 'fin', name: 'Karan Malhotra', role: 'Finance approver', first: 'Karan' }
+};
+const MANAGERS = { neha: 'Neha Kulkarni', rahul: 'Rahul Iyer', divya: 'Divya Rao', hr: 'Anika Sharma', fin: 'Karan Malhotra' };
+
+/* 60 generated employees: [name, id, team, city, monthly gross]. Unchanged from October. */
+const GEN = [["Aditi Kulkarni","EMP-001","Engineering","Bengaluru",52500],["Rohan Menon","EMP-002","Operations","Pune",46700],["Sneha Rao","EMP-003","Finance","Bengaluru",40200],["Karthik Ghosh","EMP-004","Customer Success","Bengaluru",61400],["Pooja Mishra","EMP-005","Design","Pune",57300],["Vikram Desai","EMP-006","People Operations","Pune",37700],["Ananya Chatterjee","EMP-007","Sales","Bengaluru",52000],["Siddharth Nair","EMP-008","Engineering","Bengaluru",49800],["Neha Chawla","EMP-010","Operations","Bengaluru",64800],["Rahul Pillai","EMP-011","Finance","Bengaluru",58600],["Priya Hegde","EMP-012","Customer Success","Bengaluru",39700],["Imran Sheikh","EMP-013","Design","Bengaluru",69300],["Arnav Sinha","EMP-015","People Operations","Bengaluru",32400],["Isha Verma","EMP-016","Sales","Bengaluru",45200],["Manish Iyer","EMP-017","Engineering","Pune",59800],["Divya Patil","EMP-018","Operations","Pune",33800],["Harsh Bansal","EMP-020","Finance","Bengaluru",48300],["Meghna Bhatt","EMP-021","Customer Success","Bengaluru",29000],["Varun Sharma","EMP-023","Design","Bengaluru",56000],["Shreya Gupta","EMP-024","People Operations","Pune",60100],["Akash Naidu","EMP-025","Sales","Bengaluru",51900],["Nandini Kamath","EMP-026","Engineering","Bengaluru",64800],["Gaurav Krishnan","EMP-028","Operations","Bengaluru",40800],["Ritika Joshi","EMP-029","Finance","Pune",57100],["Abhishek Kapoor","EMP-030","Customer Success","Pune",52800],["Tara Mehta","EMP-032","Design","Pune",52200],["Kunal Agarwal","EMP-034","People Operations","Pune",46900],["Lakshmi Reddy","EMP-035","Sales","Pune",63400],["Suresh Shetty","EMP-036","Engineering","Bengaluru",67900],["Bhavna Pandey","EMP-037","Operations","Bengaluru",47700],["Yash Saxena","EMP-039","Finance","Bengaluru",55800],["Anjali Kulkarni","EMP-040","Customer Success","Bengaluru",29900],["Deepak Menon","EMP-041","Design","Pune",57400],["Swati Rao","EMP-042","People Operations","Bengaluru",55100],["Ravi Ghosh","EMP-043","Sales","Bengaluru",69900],["Kavitha Mishra","EMP-044","Engineering","Bengaluru",62600],["Omkar Desai","EMP-046","Operations","Pune",39500],["Farah Chatterjee","EMP-047","Finance","Pune",43900],["Ajay Nair","EMP-048","Customer Success","Bengaluru",56000],["Mira Chawla","EMP-049","Design","Pune",28300],["Sameer Pillai","EMP-050","People Operations","Bengaluru",47100],["Rekha Hegde","EMP-051","Sales","Pune",34500],["Pranav Sinha","EMP-053","Engineering","Bengaluru",32400],["Zoya Verma","EMP-054","Operations","Bengaluru",29800],["Naveen Iyer","EMP-055","Finance","Bengaluru",60300],["Asmita Patil","EMP-056","Customer Success","Bengaluru",32900],["Tejas Bansal","EMP-057","Design","Bengaluru",37900],["Fatima Bhatt","EMP-058","People Operations","Bengaluru",44100],["Girish Sharma","EMP-059","Sales","Pune",64600],["Shalini Gupta","EMP-060","Engineering","Bengaluru",30700],["Vivek Naidu","EMP-061","Operations","Bengaluru",46600],["Jaya Kamath","EMP-062","Finance","Bengaluru",50900],["Hrithik Krishnan","EMP-063","Customer Success","Bengaluru",65200],["Ishita Joshi","EMP-064","Design","Pune",62400],["Mohan Kapoor","EMP-065","People Operations","Bengaluru",64300],["Radhika Mehta","EMP-066","Sales","Bengaluru",39300],["Arvind Agarwal","EMP-067","Engineering","Pune",45100],["Sunita Reddy","EMP-068","Operations","Bengaluru",42700],["Kabir Shetty","EMP-069","Finance","Bengaluru",65200],["Prakash Pandey","EMP-070","Customer Success","Bengaluru",68000]];
+
+/* 12 people with something happening this month */
+const NAMED = [
+  { key:'asha',   name:'Asha Rao',      eid:'EMP-014', team:'Operations',        city:'Bengaluru', monthly:78000,  oct:78000, mgr:'neha',  bank:'6612', reimb:1000 },
+  { key:'dev',    name:'Dev Shah',      eid:'EMP-027', team:'Finance',           city:'Pune',      monthly:82000,  oct:82000, mgr:'rahul', bank:'2093', bankOld:'7310', phone:'7781' },
+  { key:'meera',  name:'Meera Das',     eid:'EMP-038', team:'Customer Success',  city:'Bengaluru', monthly:41000,  oct:41000, mgr:'divya', bank:'8830' },
+  { key:'kavya',  name:'Kavya Menon',   eid:'EMP-071', team:'Design',            city:'Bengaluru', monthly:83000,  oct:0,     mgr:'hr',    bank:'4821', joined:'2026-11-16' },
+  { key:'arjun',  name:'Arjun Nair',    eid:'EMP-072', team:'Engineering',       city:'Pune',      monthly:76000,  oct:0,     mgr:'hr',    bank:'5517', joined:'2026-11-16' },
+  { key:'tanvi',  name:'Tanvi Joshi',   eid:'EMP-019', team:'Customer Success',  city:'Bengaluru', monthly:58000,  oct:58000, mgr:'divya', bank:'3390' },
+  { key:'ishaan', name:'Ishaan Bose',   eid:'EMP-033', team:'Engineering',       city:'Pune',      monthly:118000, oct:118000,mgr:'hr',    bank:'7702' },
+  { key:'leena',  name:'Leena George',  eid:'EMP-009', team:'People Operations', city:'Bengaluru', monthly:98000,  oct:92000, mgr:'hr',    bank:'1408', change:'Salary revision REV-112, effective 1 Nov' },
+  { key:'sana',   name:'Sana Qureshi',  eid:'EMP-022', team:'Operations',        city:'Bengaluru', monthly:54000,  oct:54000, mgr:'neha',  bank:'9041' },
+  { key:'rohit',  name:'Rohit Nambiar', eid:'EMP-031', team:'Finance',           city:'Pune',      monthly:51600,  oct:55200, mgr:'rahul', bank:'5120', ot:{ hours:26, policy:20, rate:400, octHours:9 } },
+  { key:'aarav',  name:'Aarav Bhat',    eid:'EMP-045', team:'People Operations', city:'Bengaluru', monthly:47000,  oct:47000, mgr:'hr',    bank:'6630' },
+  { key:'nikhil', name:'Nikhil Rao',    eid:'EMP-052', team:'Customer Success',  city:'Bengaluru', monthly:36800,  oct:36800, mgr:'divya', bank:'2251', incentive:14000 }
+];
+/* Imran Sheikh's new bank account matches Sana's (shared-account anomaly). */
+const IMRAN_BANK = '9041';
+
+/* ---------- Checks: everything that can stop or change pay before lock ---------- */
+/* sev: critical blocks lock · review should be looked at · info explained by a record */
+const CHECKS = [
+  { id:'import', sev:'critical', kind:'Attendance import', icon:'clock', title:'Pune attendance import failed',
+    sub:'23 Pune records missing. Bengaluru is complete.', ref:'IMP-1123', owner:'hr', due:'2026-11-25', people:[],
+    what:'The 06:00 import read 49 of 72 records. The Pune biometric export file was missing from the shared folder.',
+    evidence:[['Bengaluru','49 of 49 records'],['Pune','0 of 23 records'],['Last good import','23 Nov, 06:00']],
+    options:[{ id:'retry', label:'Retry the Pune import', help:'Reads the file again. Use after IT confirms the export is in place.', effect:'import' }] },
+  { id:'asha', sev:'critical', kind:'Attendance', icon:'clock', title:'Missing clock-out on 18 Nov', person:'asha',
+    sub:'Hours can’t be confirmed without a clock-out.', ref:'ATT-1048', owner:'neha', due:'2026-11-25', people:['asha'],
+    what:'Clock-in 09:12 at the Bengaluru office. No clock-out. Asha says she left at 18:10 after a client call.',
+    evidence:[['Clock-in','09:12, biometric'],['Clock-out','No punch'],['Requested correction','18:10']],
+    options:[{ id:'accept', label:'Accept 18:10 clock-out', help:'Full day paid.', lop:0 },
+             { id:'half', label:'Mark half day unpaid', help:'Deducts ₹2,600 loss of pay.', lop:2600 }] },
+  { id:'devatt', sev:'critical', kind:'Attendance', icon:'clock', title:'Missing clock-in on 19 Nov', person:'dev',
+    sub:'Hours can’t be confirmed without a clock-in.', ref:'ATT-1061', owner:'rahul', due:'2026-11-25', people:['dev'],
+    what:'Clock-out 18:42 at the Pune office. No clock-in. The entrance reader was reported down that morning.',
+    evidence:[['Clock-in','No punch'],['Clock-out','18:42, biometric'],['Requested correction','09:05']],
+    options:[{ id:'accept', label:'Accept 09:05 clock-in', help:'Full day paid.', lop:0 },
+             { id:'lop', label:'Mark day unpaid', help:'Deducts ₹3,100 loss of pay.', lop:3100 }] },
+  { id:'meera', sev:'critical', kind:'Leave', icon:'calendar', title:'Unpaid leave waiting for a decision', person:'meera',
+    sub:'Payroll can’t tell whether to deduct a day.', ref:'LV-2207', owner:'divya', due:'2026-11-25', people:['meera'],
+    what:'Absent on 18 Nov with no punches. Leave request LV-2207 asks for 1 day of unpaid leave. Earned leave balance is 0.',
+    evidence:[['Request','Loss of pay, 1 day'],['Earned leave balance','0 days'],['Attendance','Absent']],
+    options:[{ id:'approve', label:'Approve unpaid leave', help:'Deducts ₹2,900 for 1 day.', lop:2900 },
+             { id:'reject', label:'Reject and mark absent', help:'Same deduction, recorded as unapproved absence.', lop:2900 }] },
+  { id:'kavya', sev:'critical', kind:'Onboarding', icon:'onboard', title:'New joiner’s bank account not verified', person:'kavya',
+    sub:'Salary can’t go to an unverified account.', ref:'ONB-318', owner:'hr', due:'2026-11-25', people:['kavya'],
+    what:'Kavya joined 16 Nov. Account ending 4821 was added in onboarding. The ₹1 test transfer has not been confirmed.',
+    evidence:[['Account','Ending 4821'],['Test transfer','Sent 17 Nov, not confirmed'],['Name match','Not checked']],
+    options:[{ id:'verify', label:'Mark account verified', help:'Use after the test transfer and name match are confirmed.' },
+             { id:'hold', label:'Hold Kavya’s pay', help:'Pays her in an off-cycle run once verified.', hold:'kavya' }] },
+  { id:'devbank', sev:'critical', kind:'Pay anomaly', icon:'bank', title:'Bank account changed 18 days before payday', person:'dev',
+    sub:'Account ending 7310 → 2093, changed in self-service.', ref:'BNK-0412', owner:'hr', due:'2026-11-25', people:['dev'], needsNote:true,
+    what:'Dev changed his salary account in self-service on 12 Nov. Pay is unchanged. Recent bank changes are a common fraud pattern.',
+    compare:['Account ending 7310','Account ending 2093'],
+    todo:'Call Dev on the number already on file, ending 7781. Don’t use contact details from the change request.',
+    options:[{ id:'confirm', label:'Call-back confirmed, keep new account', help:'Finance sees your note.' },
+             { id:'hold', label:'Hold Dev’s pay until confirmed', help:'Removed from the bank batch.', hold:'dev' }] },
+  { id:'dup', sev:'critical', kind:'Pay anomaly', icon:'bank', title:'Same bank account on two employees', person:'sana',
+    sub:'Sana Qureshi and Imran Sheikh, account ending 9041.', ref:'BNK-0418', owner:'hr', due:'2026-11-25', people:['sana','gEMP-013'], needsNote:true,
+    what:'Imran Sheikh added account ending 9041 on 14 Nov. Sana Qureshi has been paid into it since April 2023.',
+    compare:['1 employee on 9041','2 employees on 9041'],
+    todo:'Confirm with each employee which account is theirs before lock.',
+    options:[{ id:'fix', label:'Imran corrected to his own account', help:'Imran supplied account ending 3317.' },
+             { id:'hold', label:'Hold Imran’s pay', help:'Sana is paid as usual.', hold:'gEMP-013' }] },
+  { id:'gross', sev:'review', kind:'Pay anomaly', icon:'chart', title:'Gross pay up 38% on October', person:'nikhil',
+    sub:'One-time incentive INC-0911, ₹14,000.', ref:'INC-0911', owner:'hr', due:'2026-11-26', people:['nikhil'], needsNote:true,
+    what:'One-time incentive of ₹14,000 approved by Divya Rao on 13 Nov.', compare:['₹36,800','₹50,800'],
+    options:[{ id:'ok', label:'Reviewed, amount matches INC-0911', help:'Marked one-time. Won’t repeat in December.' }] },
+  { id:'ot', sev:'review', kind:'Pay anomaly', icon:'clock', title:'Overtime above the 20-hour policy', person:'rohit',
+    sub:'26 hours during month-end close.', ref:'OT-552', owner:'rahul', due:'2026-11-26', people:['rohit'], needsNote:true,
+    what:'26 hours logged and approved by Rahul Iyer on 19 Nov. October had 9 hours. Policy cap is 20 hours a month.',
+    compare:['9 h overtime','26 h overtime'],
+    options:[{ id:'ok', label:'Exception approved, pay 26 hours', help:'Pays ₹10,400 overtime at ₹400 an hour.' },
+             { id:'cap', label:'Pay 20 hours, carry 6 to December', help:'Reduces this month by ₹2,400.', otCap:true }] }
+];
+
+const EVENTS = [
+  { date:'2026-11-25', title:'Input cutoff', sub:'Attendance, leave and changes freeze' },
+  { date:'2026-11-30', title:'November payday', sub:'Bank batch must be released by 28 Nov' },
+  { date:'2026-12-01', title:'Riya Patil joins', sub:'Support · Pune' },
+  { date:'2026-12-04', title:'Tanvi Joshi’s last day', sub:'Final wages owned by Karan Malhotra' }
+];
+/* Statutory due dates shown as reminders. Verify against EPFO, ESIC and income-tax rules before launch. */
+const DUES = [
+  { date:'2026-12-07', title:'TDS deposit', sub:'Tax deducted in November' },
+  { date:'2026-12-15', title:'PF and ESIC', sub:'Contributions for November' },
+  { date:'2026-12-20', title:'Professional tax', sub:'Karnataka · Maharashtra' }
+];
+const PAST = [['Jun',34.2],['Jul',34.9],['Aug',35.6],['Sep',36.4],['Oct',37.3]];
+
+/* ---------- People directory (fictional) ---------- */
+const ROLES_BY_TEAM = {
+  Engineering:['Engineer I','Engineer II','Senior engineer','Staff engineer'], Operations:['Operations associate','Associate II','Operations lead'],
+  Finance:['Finance analyst','Senior analyst','Accounts lead'], 'Customer Success':['CS associate','Associate I','CS manager'],
+  Design:['Product designer','Designer','Senior designer'], 'People Operations':['HR generalist','People partner','HR lead'],
+  Sales:['Account executive','Sales associate','Senior account executive']
+};
+const PEOPLE_EXTRA = {
+  asha:{ start:'2023-03-12', role:'Associate II' }, dev:{ start:'2022-07-03', role:'Senior analyst', regime:'Old' },
+  meera:{ start:'2024-01-09', role:'Associate I' }, kavya:{ start:'2026-11-16', role:'Product designer' },
+  arjun:{ start:'2026-11-16', role:'Engineer II', regime:'Old' }, tanvi:{ start:'2022-02-14', role:'CS manager', lwd:'2026-12-04' },
+  ishaan:{ start:'2023-06-06', role:'Senior engineer', lwd:'2027-01-15' }, leena:{ start:'2021-08-01', role:'HR lead' },
+  sana:{ start:'2023-04-04', role:'Operations associate' }, rohit:{ start:'2022-09-18', role:'Finance analyst' },
+  aarav:{ start:'2024-05-02', role:'People partner' }, nikhil:{ start:'2024-11-11', role:'CS associate' }
+};
+const JOINING_SOON = [{ name:'Riya Patil', role:'Support specialist', city:'Pune', date:'2026-12-01' }];
+
+/* =====================================================================
+   NAYA v8 · APP
+   One state object, one render, event delegation on data-action.
+   The payroll engine calculates; people decide; Naya Assist reads and drafts.
+   ===================================================================== */
+(function () {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+/* ---------- format ---------- */
+const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const inr = (n) => (n < 0 ? '−₹' : '₹') + INR.format(Math.abs(Math.round(n)));
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + '₹' + INR.format(Math.abs(Math.round(n)));
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const toD = (iso) => { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const dShort = (iso) => { const d = toD(iso); return d.getDate() + ' ' + MON[d.getMonth()]; };
+const dDay = (iso) => { const d = toD(iso); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+const daysTo = (iso) => Math.round((toD(iso) - toD(CLOCK.today)) / 864e5);
+const rel = (iso) => { const n = daysTo(iso); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? 'in ' + n + ' days' : -n + ' days ago'; };
+const stamp = () => dShort(CLOCK.today) + ', ' + CLOCK.time;
+const ini = (name) => name.split(' ').map((p) => p[0]).slice(0, 2).join('');
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+
+/* ---------- icons (24px outline, stroke 1.8) ---------- */
+const ICONS = {
+  home:'<path d="M3.5 11 12 4l8.5 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M16 15h2"/>',
+  people:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 15c1.8.8 3 2.4 3.5 5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  onboard:'<circle cx="10" cy="8.5" r="3.5"/><path d="M3 20c.8-3.4 3.6-5.5 7-5.5 1.5 0 2.9.4 4 1.1M19 14v6M16 17h6"/>',
+  offboard:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+  routines:'<path d="M4 7h9M4 12h16M4 17h6"/><circle cx="16.5" cy="7" r="2.5"/><circle cx="13.5" cy="17" r="2.5"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  spark:'<path d="M11 3.5 12.9 9l5.6 2-5.6 2L11 18.5 9.1 13 3.5 11l5.6-2z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  alert:'<path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17v.01"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  chevr:'<path d="m9.5 6 6 6-6 6"/>',
+  chevd:'<path d="m6 9.5 6 6 6-6"/>',
+  bank:'<path d="M3 9.5 12 4l9 5.5M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7M3 20.5h18"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  shield:'<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  send:'<path d="M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  pause:'<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  chart:'<path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-8"/>',
+  refresh:'<path d="M20 11.5a8 8 0 1 0-2.3 5.7M20 4.5v7h-7"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.9-3.8 3.9-6 7.5-6s6.6 2.2 7.5 6"/>'
+};
+const I = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+/* ---------- component helpers (mirror the design system) ---------- */
+const btn = (label, o = {}) => {
+  const cls = ['btn', 'btn--' + (o.v || 'secondary')];
+  if (o.size) cls.push('btn--' + o.size);
+  if (o.iconOnly) cls.push('btn--icon');
+  const attrs = [`class="${cls.join(' ')}"`, `type="button"`];
+  if (o.action) attrs.push(`data-action="${o.action}"`);
+  if (o.id != null) attrs.push(`data-id="${esc(o.id)}"`);
+  if (o.disabled) attrs.push('aria-disabled="true"');
+  if (o.iconOnly) attrs.push(`aria-label="${esc(label)}"`);
+  if (o.attrs) attrs.push(o.attrs);
+  const icon = o.icon ? I(o.icon, 'ic--sm') : '';
+  return `<button ${attrs.join(' ')}>${icon}${o.iconOnly ? '' : esc(label)}</button>`;
+};
+const goBtn = (label, action, id) => `<button type="button" class="btn btn--go" data-action="${action}"${id ? ` data-id="${id}"` : ''}>${esc(label)}<span class="go-dot">${I('arrow')}</span></button>`;
+const badge = (text, tone = 'neutral', plain) => `<span class="badge badge--${tone}${plain ? ' badge--plain' : ''}">${esc(text)}</span>`;
+const avatar = (name, size = '', tint) => `<span class="avatar${size ? ' avatar--' + size : ''}"${tint != null ? ` data-tint="${tint}"` : ''} aria-hidden="true">${esc(ini(name))}</span>`;
+const tintOf = (s) => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
+
+/* ---------- people ---------- */
+const MGR_BY_TEAM = { Operations:'neha', Finance:'rahul', 'Customer Success':'divya' };
+const EMP = [
+  ...NAMED.map((p) => ({ ...p })),
+  ...GEN.map(([name, eid, team, city, g]) => ({ key:'g' + eid, name, eid, team, city, monthly:g, oct:g, mgr:MGR_BY_TEAM[team] || 'hr',
+    bank: eid === 'EMP-013' ? IMRAN_BANK : String(1000 + (parseInt(eid.slice(4), 10) * 137) % 9000) }))
+].sort((a, b) => a.name.localeCompare(b.name));
+const E = Object.fromEntries(EMP.map((e) => [e.key, e]));
+const CK = Object.fromEntries(CHECKS.map((c) => [c.id, c]));
+
+/* ---------- state ---------- */
+const KEY = 'naya-v8-locked';
+const DEFAULT_BRAND = { name:'Meridian', label:'India workspace', logo:null, wide:false };
+const fresh = () => ({ brand:{ ...DEFAULT_BRAND }, role:'hr', theme:'lime', mode:'light', stage:'inputs', version:1, dec:{}, holds:{}, approvedAt:null, releasedAt:null, paidAt:null, publishedAt:null,
+  tab:'checks', regQ:'', regF:'all', pQ:'', pF:'all', pCity:'all', pTeam:'all', pSort:{ k:'name', d:1 }, sort:{ k:'name', d:1 }, readyCity:'all', agentOpen:null, thread:[],
+  log:[{ at:'24 Nov, 06:00', who:'Naya', what:'Attendance import read 49 of 72 records. Pune file missing.' },
+       { at:'24 Nov, 06:05', who:'Naya', what:'Compared 72 people with October. 9 findings attached to run v1.' },
+       { at:'23 Nov, 18:20', who:'Anika Sharma', what:'Created run PAY-NOV-26 v1.' }] });
+let S = fresh();
+try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && saved.v === 8) S = Object.assign(fresh(), saved.s); } catch (e) { /* storage unavailable */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v:8, s:S })); } catch (e) { /* storage full or blocked: branding lasts until reload */ } };
+const me = () => USERS[S.role];
+const isHR = () => S.role === 'hr';
+const isFin = () => S.role === 'fin';
+const log = (what, who) => S.log.unshift({ at:stamp(), who:who || me().name, what });
+
+/* ---------- payroll engine (simulated statutory rules) ---------- */
+/* PF: 12% of basic up to the ₹15,000 wage ceiling. Basic = 50% of gross.
+   ESIC: 0.75% employee share when gross ≤ ₹21,000.
+   PT: Karnataka ₹200 when gross ≥ ₹25,000; Maharashtra ₹200 when gross > ₹10,000.
+   TDS: new regime slabs, ₹75,000 standard deduction, no tax up to ₹12 lakh taxable, 4% cess.
+   Simplified for the prototype. Verify every rate against official sources before production. */
+const tdsMonthly = (monthly) => {
+  const taxable = monthly * 12 - 75000;
+  if (taxable <= 1200000) return 0;
+  const slabs = [[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[Infinity,.30]];
+  let tax = 0, prev = 0;
+  for (const [cap, r] of slabs) { if (taxable > prev) tax += (Math.min(taxable, cap) - prev) * r; prev = cap; }
+  return Math.round(Math.min(tax, taxable - 1200000) * 1.04 / 12);
+};
+const decided = (id) => !!S.dec[id];
+const openChecks = (sev) => CHECKS.filter((c) => !decided(c.id) && (!sev || c.sev === sev));
+const critOpen = () => openChecks('critical');
+const importOpen = () => !decided('import');
+const checksFor = (key) => CHECKS.filter((c) => c.people.includes(key));
+function calc(e) {
+  const base = e.joined ? Math.round(e.monthly * 15 / 30) : e.monthly;
+  const incentive = e.incentive || 0;
+  let otHours = 0;
+  if (e.ot) otHours = S.dec.ot && S.dec.ot.opt === 'cap' ? e.ot.policy : e.ot.hours;
+  const ot = e.ot ? otHours * e.ot.rate : 0;
+  let lop = 0;
+  checksFor(e.key).forEach((c) => { const d = S.dec[c.id]; if (d) { const o = c.options.find((x) => x.id === d.opt); if (o && o.lop) lop += o.lop; } });
+  const gross = base + incentive + ot - lop;
+  const basic = Math.round(gross * 0.5);
+  const pf = Math.round(Math.min(basic, 15000) * 0.12);
+  const esi = gross <= 21000 ? Math.ceil(gross * 0.0075) : 0;
+  const pt = e.city === 'Bengaluru' ? (gross >= 25000 ? 200 : 0) : (gross > 10000 ? 200 : 0);
+  const tds = tdsMonthly(e.monthly);
+  const ded = pf + esi + pt + tds;
+  const net = gross - ded;
+  const reimb = e.reimb || 0;
+  const held = !!S.holds[e.key];
+  const pending = checksFor(e.key).filter((c) => !decided(c.id) && c.sev === 'critical');
+  const waitImport = importOpen() && e.city === 'Pune';
+  let status = ['Ready', 'success'];
+  if (held) status = ['Held', 'info'];
+  else if (pending.length) status = ['Needs decision', 'warning'];
+  else if (waitImport) status = ['Waiting for import', 'neutral'];
+  else if (e.joined) status = ['New joiner', 'success'];
+  return { base, incentive, ot, otHours, lop, gross, basic, pf, esi, pt, tds, ded, net, reimb, held, payout: held ? 0 : net + reimb, owed: net + reimb, status, ready: status[1] === 'success' };
+}
+function totals() {
+  const t = { gross:0, ded:0, pf:0, pt:0, tds:0, esi:0, reimb:0, payout:0, held:0, heldAmt:0, ready:0, oct:0, people:EMP.length, blr:0, pune:0 };
+  EMP.forEach((e) => { const c = calc(e); t.gross += c.gross; t.ded += c.ded; t.pf += c.pf; t.pt += c.pt; t.tds += c.tds; t.esi += c.esi; t.reimb += c.reimb; t.payout += c.payout; t.oct += e.oct;
+    if (c.held) { t.held++; t.heldAmt += c.owed; } if (c.ready) t.ready++; if (e.city === 'Pune') t.pune++; else t.blr++; });
+  return t;
+}
+
+/* ---------- run stages ---------- */
+const STAGES = [['Inputs','Attendance and leave'],['Checks','Resolve before lock'],['Lock','Freeze run v1'],['Approval','Finance signs off'],['Payment','Bank batch'],['Payslips','Publish to people']];
+function stageIndex() {
+  if (S.stage === 'inputs') return importOpen() ? 0 : critOpen().length ? 1 : 2;
+  return { locked:3, approved:4, released:4, paid:5, published:6 }[S.stage];
+}
+function stageSubs() {
+  return STAGES.map((s, i) => {
+    if (i === 0) return importOpen() ? '49 of 72 imported' : '72 of 72 imported';
+    if (i === 1) return critOpen().length ? plural(critOpen().length, 'check') + ' open' : 'All resolved';
+    if (i === 2) return S.stage === 'inputs' ? (critOpen().length ? 'Blocked' : 'Ready to lock') : 'Locked';
+    if (i === 3) return S.approvedAt ? 'Approved ' + S.approvedAt : 'Karan Malhotra';
+    if (i === 4) return S.paidAt ? 'Confirmed ' + S.paidAt : S.releasedAt ? 'Waiting for bank' : 'Due 28 Nov';
+    return S.publishedAt ? 'Published' : 'After payment';
+  });
+}
+function stepper() {
+  const cur = stageIndex(), subs = stageSubs();
+  return `<ol class="stepper" style="--n:6" aria-label="Payroll run stages">${STAGES.map((s, i) =>
+    `<li class="${i < cur ? 'done' : i === cur ? 'cur' : ''}"${i === cur ? ' aria-current="step"' : ''}><b>${s[0]}</b><small>${esc(subs[i])}</small></li>`).join('')}</ol>`;
+}
+function stageBadge() {
+  const m = { inputs: critOpen().length ? ['Checks open','warning'] : ['Ready to lock','success'], locked:['Locked · waiting for approval','info'], approved:['Approved','success'], released:['Batch released','info'], paid:['Paid','success'], published:['Payslips published','success'] }[S.stage];
+  return badge(m[0], m[1]);
+}
+/* the one next action for the current stage and role */
+function nextAction() {
+  const c = critOpen();
+  if (S.stage === 'inputs') {
+    if (c.length) return { label:'Review ' + plural(c.length, 'check'), action:'open-check', id:c[0].id, who:'hr', text:plural(c.length, 'check') + ' block lock', sub:'Each has an owner and a source record.' };
+    return { label:'Lock run v1', action:'lock', who:'hr', text:'Ready to lock', sub:openChecks('review').length ? plural(openChecks('review').length, 'review item') + ' will show on the draft for Finance.' : 'Everything is reviewed.' };
+  }
+  if (S.stage === 'locked') return { label:'Review and approve', action:'approve', who:'fin', text:'Waiting for Finance approval', sub:'Karan Malhotra approves the locked version.' };
+  if (S.stage === 'approved') return { label:'Release bank batch', action:'release', who:'fin', text:'Approved. Release the bank batch', sub:'Due by 28 Nov for a 30 Nov credit.' };
+  if (S.stage === 'released') return { label:'Record bank confirmation', action:'paid', who:'fin', text:'Waiting for the bank', sub:'Record the credit confirmation when it arrives.' };
+  if (S.stage === 'paid') return { label:'Publish payslips', action:'publish', who:'hr', text:'Paid. Publish payslips', sub:'People see their payslip in self-service.' };
+  return { label:'View register', action:'go', id:'payroll-register', who:'any', text:'November payroll is complete', sub:'Payslips published ' + S.publishedAt + '.' };
+}
+const canDo = (a) => a.who === 'any' || a.who === S.role;
+
+/* ---------- navigation ---------- */
+const NAV = [
+  { k:'today', l:'Today', i:'home' },
+  { k:'payroll', l:'Payroll', i:'wallet' },
+  { k:'people', l:'People', i:'people' },
+  { k:'time', l:'Time', i:'clock' },
+  { k:'leave', l:'Leave', i:'calendar' },
+  { sep:true },
+  { k:'onboarding', l:'Onboard', i:'onboard' },
+  { k:'offboarding', l:'Offboard', i:'offboard' },
+  { k:'routines', l:'Routines', i:'routines' }
+];
+const route = () => { const h = (location.hash || '#today').slice(1); const [k, sub] = h.split(/-(.+)/); return { k: NAV.some((n) => n.k === k) ? k : 'today', sub: sub || null }; };
+const navCount = (k) => (k === 'payroll' && S.stage === 'inputs' ? critOpen().length : 0);
+
+/* ---------- views ---------- */
+function readyCard(extra = '') {
+  const ready = EMP.filter((e) => S.readyCity === 'all' || (S.readyCity === 'blr' ? e.city === 'Bengaluru' : e.city === 'Pune'));
+  const rc = ready.map((e) => calc(e));
+  const nReady = rc.filter((c) => c.ready).length;
+  return `<section class="card card--secondary ready ${extra}" aria-labelledby="readyT">
+      <div class="card-head"><h2 class="t-h3" id="readyT">Ready to pay</h2>
+        <div class="card-head__end"><div class="seg" role="group" aria-label="Filter by office">${[['all','All'],['blr','BLR'],['pune','PUN']].map(([k, l]) => `<button type="button" data-action="ready-city" data-id="${k}" aria-pressed="${S.readyCity === k}">${l}</button>`).join('')}</div></div></div>
+      <p class="t-sm" style="max-width:40ch">${EMP.length} people · Bengaluru ${EMP.filter((e) => e.city === 'Bengaluru').length} · Pune ${EMP.filter((e) => e.city === 'Pune').length} · ${EMP.filter((e) => e.joined).length} joined in November. Each dot is one person; filled means nothing stands between them and payday.</p>
+      <div class="ready__grid">
+        <div class="dots" role="img" aria-label="${nReady} of ${ready.length} people ready">${rc.map((c) => `<i class="${c.ready ? 'ok' : c.held ? 'held' : ''}"></i>`).join('')}</div>
+        <p class="ready__big num">${nReady}<small>/${ready.length}</small></p>
+      </div>
+      ${(() => { const w = rc.filter((c) => c.status[0] === 'Waiting for import').length, d = rc.filter((c) => c.status[0] === 'Needs decision').length, h = rc.filter((c) => c.held).length;
+        return `<dl class="dl ready__why"><div><dt>Waiting for the Pune import</dt><dd>${w}</dd></div><div><dt>Need a decision</dt><dd>${d}</dd></div><div><dt>Held</dt><dd>${h}</dd></div></dl>`; })()}
+      <div class="legend"><span><i style="background:var(--mark-strong)"></i>Ready</span><span><i style="background:var(--bg-surface)"></i>Needs a decision or import</span><span><i style="box-shadow:inset 0 0 0 2px var(--mark-strong)"></i>Held</span></div>
+    </section>`;
+}
+const eventRow = (ev) => { const d = toD(ev.date); return `<div class="event"><time datetime="${ev.date}"><b>${String(d.getDate()).padStart(2, '0')}</b>${MON[d.getMonth()]}</time><div><strong>${esc(ev.title)}</strong><small>${esc(ev.sub)} · ${rel(ev.date)}</small></div></div>`; };
+const sevBadge = (c) => (decided(c.id) ? badge('Resolved', 'success') : c.sev === 'critical' ? badge('Blocks lock', 'danger') : badge('Review', 'warning'));
+const checkTile = (c) => `<span class="itile ${decided(c.id) ? 'itile--accent' : c.sev === 'critical' ? 'itile--danger' : 'itile--warning'}">${I(decided(c.id) ? 'check' : c.icon)}</span>`;
+const subject = (c) => (c.person && E[c.person] ? E[c.person].name + ' · ' : '') + c.ref;
+function checkRowCompact(c) {
+  return `<div class="row">${checkTile(c)}<div style="min-width:0"><div class="row__title">${esc(c.title)}</div><div class="row__sub">${esc(subject(c))}</div></div>
+  <div class="row__who">${avatar(MANAGERS[c.owner], 'sm', tintOf(c.owner))}<div><b>${esc(MANAGERS[c.owner])}</b><small>Due ${dShort(c.due)}</small></div></div>${btn('Review', { size:'sm', action:'open-check', id:c.id })}</div>`;
+}
+function changeReason(e) {
+  if (e.joined) return 'Joined ' + dShort(e.joined) + ', 15 of 30 days';
+  if (e.change) return e.change;
+  if (e.incentive) return 'One-time incentive INC-0911';
+  if (e.ot) return 'Overtime ' + calc(e).otHours + ' h, October ' + e.ot.octHours + ' h';
+  const c = calc(e); if (c.lop) return 'Loss of pay ' + inr(c.lop);
+  return 'Pay change';
+}
+
+
+/* ---------- homepage options B, C, D ---------- */
+const volData = (t) => [...PAST.map(([m, v]) => [m, v * 100000]), ['Nov', t.gross]];
+function volBars(t, h = 120) {
+  const v = volData(t), max = Math.max(...v.map((x) => x[1]));
+  return `<div class="bars" style="height:${h}px" role="img" aria-label="Gross pay by month, June to November">${v.map(([m, x], i) => `<div><i class="${i === v.length - 1 ? 'cur' : ''}" style="height:${Math.round(x / max * (h - 24))}px"></i><span>${m}</span></div>`).join('')}</div>`;
+}
+const nextBlock = (a) => canDo(a) ? goBtn(a.label, a.action, a.id) : `<span class="t-sm t-muted">${S.role === 'hr' ? 'Waiting for Karan Malhotra (Finance).' : 'Waiting for Anika Sharma (HR).'}</span>`;
+function runsList(t) {
+  const runs = [
+    [CLOCK.payday, 'November salary', `${t.people - t.held} people · ${inr(t.payout)}`, stageBadge()],
+    ['2026-12-15', 'Off-cycle run', t.held ? `${plural(t.held, 'held payment')} · ${inr(t.heldAmt)}` : 'Only if a payment is held', badge(t.held ? 'Scheduled' : 'Not needed', 'neutral')],
+    ['2026-12-31', 'December salary', 'Inputs open 1 Dec', badge('Upcoming', 'neutral')]];
+  return runs.map(([d, ti, s, b]) => { const x = toD(d); return `<div class="prow"><span class="itile" style="flex-direction:column;font-size:11px;line-height:1"><b style="font-size:15px">${x.getDate()}</b>${MON[x.getMonth()]}</span><div><b>${esc(ti)}</b><small>${esc(s)}</small></div>${b}</div>`; }).join('');
+}
+function vTodayB() {
+  const t = totals(), a = nextAction(), crit = critOpen(), rev = openChecks('review'), open = [...crit, ...rev];
+  const others = runsList(t).split('<div class="prow">').slice(2).map((x) => '<div class="prow">' + x).join('');
+  return `<div class="wgrid">
+    <section class="card span2 stack" style="gap:20px" aria-labelledby="runT">
+      <div class="hero__top"><h2 class="wtitle" id="runT" style="margin:0">${I('wallet', 'ic--sm')}November salary · estimated bank payout</h2>${stageBadge()}</div>
+      <div><p class="t-hero">${inr(t.payout)}</p><p class="t-muted" style="margin-top:8px">${plural(t.people - t.held, 'person', 'people')} paid on ${dDay(CLOCK.payday)}${t.held ? ` · ${plural(t.held, 'payment')} held (${inr(t.heldAmt)})` : ''}. Salary net plus reimbursements.</p></div>
+      ${stepper()}
+      <div class="hero__foot" style="margin-top:0"><div><b>${esc(a.text)}</b><span>${esc(a.sub)}</span></div>${nextBlock(a)}</div>
+      <div><p class="t-xs t-faint" style="margin-bottom:4px">Next runs</p>${others}</div>
+    </section>
+    ${readyCard()}
+    <section class="card span2" aria-labelledby="ocT"><div class="wtitle"><h2 id="ocT" style="font:inherit;margin:0;display:flex;align-items:center;gap:8px">${I('alert', 'ic--sm')}Open checks</h2>
+      ${crit.length ? badge(crit.length + ' blocking', 'danger') : ''}${rev.length ? badge(rev.length + ' to review', 'warning') : ''}<a class="t-sm" href="#payroll">All checks</a></div>
+      ${open.length ? `<div class="rows">${open.slice(0, 5).map(checkRowCompact).join('')}</div>${open.length > 5 ? `<p class="t-xs t-faint" style="margin-top:8px">${open.length - 5} more in Payroll</p>` : ''}` : `<p class="t-muted">Nothing open. Every check has a decision.</p>`}</section>
+    ${costCard(t)}
+    <section class="card"><h2 class="wtitle">${I('calendar', 'ic--sm')}Coming up</h2>${EVENTS.map(eventRow).join('')}</section>
+    <section class="card"><h2 class="wtitle">${I('shield', 'ic--sm')}Statutory dues</h2>${DUES.map(eventRow).join('')}<p class="t-xs t-faint" style="margin-top:12px">Common due dates. Confirm before launch.</p></section>
+    <section class="card"><div class="wtitle"><h2 style="font:inherit;margin:0;display:flex;align-items:center;gap:8px">${I('refresh', 'ic--sm')}Changes on October</h2><a class="t-sm" href="#payroll-changes">All</a></div><div class="dl">${changedList(4)}</div></section>
+  </div>`;
+}
+function costCard(t) {
+  const pct = t.gross / ORG.budget, bars = 24, on = Math.round(Math.min(pct, 1) * bars);
+  return `<section class="card" aria-labelledby="costT"><h2 class="wtitle" id="costT">${I('chart', 'ic--sm')}Payroll cost</h2>
+    <p class="t-display" style="font-size:32px;line-height:36px">${inr(t.gross)}<span class="unit">gross</span></p>
+    <div class="card-sub" style="margin:6px 0 16px"><span>${signed(t.gross - t.oct)} on October</span><span>${Math.round(pct * 100)}% of ${inr(ORG.budget)} budget</span></div>
+    <div class="meter" style="height:40px" role="img" aria-label="Gross pay is ${Math.round(pct * 100)} percent of the monthly budget">${Array.from({ length:bars }, (_, i) => `<i class="${i < on ? (pct > 1 ? 'over' : 'on') : ''}"></i>`).join('')}</div>
+    <div class="split"><div><b>${inr(t.pf)}</b><span>Employee PF</span></div><div><b>${inr(t.pt)}</b><span>Prof. tax</span></div><div><b>${inr(t.tds)}</b><span>TDS</span></div></div></section>`;
+}
+function changedList(n) {
+  return EMP.filter((e) => calc(e).gross !== e.oct).map((e) => ({ e, d: calc(e).gross - e.oct })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, n)
+    .map(({ e, d }) => `<div><dt>${esc(e.name)}<br><span class="t-xs t-faint">${esc(changeReason(e))}</span></dt><dd>${signed(d)}</dd></div>`).join('');
+}
+/* ---------- payroll ---------- */
+function vPayroll(sub) {
+  if (sub && ['checks','register','changes','activity'].includes(sub)) S.tab = sub;
+  const t = totals(), a = nextAction();
+  const tabs = [['checks','Checks', openChecks().length], ['register','Register'], ['changes','Changes'], ['activity','Activity']];
+  const body = { checks:tabChecks, register:tabRegister, changes:tabChanges, activity:tabActivity }[S.tab]();
+  return `<div class="stack">
+  <header class="pagehead"><div>
+    <div class="meta" style="margin-top:0"><span><b>${ORG.run}</b> · v${S.version}</span><span>${t.people} people · Bengaluru ${t.blr} · Pune ${t.pune}</span><span>Cutoff <b>${dShort(CLOCK.cutoff)}</b></span><span>Pay date <b>${dShort(CLOCK.payday)}</b></span></div></div>
+    <div class="btn-row">${stageBadge()}${btn('Ask Naya about this run', { v:'ghost', size:'sm', icon:'spark', action:'ask', id:'blocking' })}</div></header>
+  <section class="card" aria-label="Run progress">${stepper()}</section>
+  <div class="stat-row">
+    ${statCard('Bank payout', inr(t.payout), plural(t.people - t.held, 'payment') + (t.held ? ' · ' + t.held + ' held' : ''))}
+    ${statCard('Gross pay', inr(t.gross), signed(t.gross - t.oct) + ' on October', t.gross > t.oct)}
+    ${statCard('Deductions', inr(t.ded), 'PF, PT and TDS · simulated')}
+    ${statCard('Held', inr(t.heldAmt), t.held ? plural(t.held, 'person', 'people') + ' paid later' : 'Nobody held')}
+  </div>
+  <div class="runwork">
+    <section class="card" aria-label="Run workspace">
+      <div class="tabs" role="tablist" aria-label="Run workspace">${tabs.map(([k, l, n]) => `<button type="button" class="tab" role="tab" id="tab-${k}" aria-controls="tabpanel" aria-selected="${S.tab === k}" tabindex="${S.tab === k ? 0 : -1}" data-action="tab" data-id="${k}">${l}${n ? ` <span class="badge badge--plain">${n}</span>` : ''}</button>`).join('')}</div>
+      <div role="tabpanel" id="tabpanel" aria-labelledby="tab-${S.tab}">${body}</div>
+    </section>
+    ${signoff(t, a)}
+  </div></div>`;
+}
+const statCard = (l, v, m, up) => `<div class="card stat"><span class="stat__label">${l}</span><span class="stat__value">${v}</span><span class="stat__meta${up ? ' up' : ''}">${esc(m)}</span></div>`;
+function signoff(t, a) {
+  const crit = critOpen().length, rev = openChecks('review').length;
+  let alert = '';
+  if (S.stage === 'inputs') alert = crit ? `<div class="alert alert--warning">${I('alert')}<div><b>${plural(crit, 'check')} block lock.</b> Resolve them before ${dShort(CLOCK.cutoff)} cutoff.</div></div>` : `<div class="alert alert--success">${I('check')}<div><b>Ready to lock.</b> ${rev ? plural(rev, 'review item') + ' will show on the draft.' : 'Nothing open.'}</div></div>`;
+  else if (S.stage === 'locked') alert = `<div class="alert">${I('lock')}<div><b>Locked ${esc(S.lockedAt || '')}.</b> Pay can’t change without a new version.</div></div>`;
+  else if (S.stage === 'published') alert = `<div class="alert alert--success">${I('check')}<div><b>Complete.</b> Payslips published ${esc(S.publishedAt)}.</div></div>`;
+  const act = canDo(a)
+    ? (S.stage === 'inputs' && crit ? btn('Review next check', { v:'accent', size:'lg', action:'open-check', id:critOpen()[0].id }) : `<button type="button" class="btn btn--primary btn--lg" data-action="${a.action}"${a.id ? ` data-id="${a.id}"` : ''}>${esc(a.label)}</button>`)
+    : `<p class="t-sm t-muted">${a.who === 'fin' ? 'Karan Malhotra (Finance) does this step. Switch role from your profile to try it.' : 'Anika Sharma (HR) does this step. Switch role from your profile to try it.'}</p>`;
+  const unlock = S.stage === 'locked' && isHR() ? btn('Unlock and edit', { v:'ghost', size:'sm', action:'unlock' }) : '';
+  return `<aside class="card signoff" aria-labelledby="soT">
+    <h2 class="t-h3" id="soT">Sign-off</h2>${alert}
+    <dl class="dl">
+      <div><dt>Run</dt><dd>${ORG.run} · v${S.version}</dd></div>
+      <div><dt>Payable</dt><dd>${t.people - t.held} of ${t.people}</dd></div>
+      <div><dt>Held</dt><dd>${t.held ? plural(t.held, 'person', 'people') + ' · ' + inr(t.heldAmt) : 'None'}</dd></div>
+      <div class="total"><dt>Bank payout</dt><dd>${inr(t.payout)}</dd></div>
+      <div><dt>Prepared by</dt><dd>Anika Sharma, HR</dd></div>
+      <div><dt>Approver</dt><dd>Karan Malhotra, Finance</dd></div>
+    </dl>${act}${unlock}
+    <p class="t-xs t-faint">The person who prepares a run can’t approve it.</p></aside>`;
+}
+function tabChecks() {
+  const crit = CHECKS.filter((c) => c.sev === 'critical' && !decided(c.id));
+  const rev = CHECKS.filter((c) => c.sev === 'review' && !decided(c.id));
+  const done = CHECKS.filter((c) => decided(c.id));
+  const grp = (title, sub, list) => list.length ? `<p class="group-label">${title} <span>${sub}</span></p>${list.map(checkRow).join('')}` : '';
+  return grp('Blocks lock', plural(crit.length, 'check') + ' open', crit) + grp('Review before approval', 'Finance sees your note', rev) + grp('Resolved', plural(done.length, 'decision'), done) +
+    (!crit.length && !rev.length ? `<div class="alert alert--success" style="margin-top:16px">${I('check')}<div><b>All checks have a decision.</b></div></div>` : '') +
+    `<p class="t-xs t-faint" style="margin-top:16px">2 explained changes need no action: Leena George’s revision REV-112 and two joiners prorated for 15 of 30 days.</p>`;
+}
+function checkRow(c) {
+  const d = S.dec[c.id];
+  const right = d ? `<div class="row__who"><div><b>${esc(c.options.find((o) => o.id === d.opt).label)}</b><small>${esc(d.by)} · ${esc(d.at)}</small></div></div>` :
+    `<div class="row__who">${avatar(MANAGERS[c.owner], 'sm', tintOf(c.owner))}<div><b>${esc(MANAGERS[c.owner])}</b><small>Due ${dShort(c.due)}</small></div></div>`;
+  return `<div class="checkrow${d ? ' done' : ''}">${checkTile(c)}<div style="min-width:0"><div class="row__title">${esc(c.title)}</div><div class="row__sub">${esc(c.kind)} · ${esc(subject(c))}</div></div>${right}${btn(d ? 'View' : 'Review', { v:d ? 'ghost' : 'secondary', size:'sm', action:'open-check', id:c.id })}</div>`;
+}
+function regRows() {
+  const q = S.regQ.trim().toLowerCase();
+  let rows = EMP.map((e) => ({ e, c: calc(e) }));
+  if (q) rows = rows.filter(({ e }) => (e.name + ' ' + e.eid + ' ' + e.team).toLowerCase().includes(q));
+  const f = S.regF;
+  if (f === 'action') rows = rows.filter(({ c }) => c.status[0] === 'Needs decision');
+  if (f === 'held') rows = rows.filter(({ c }) => c.held);
+  if (f === 'import') rows = rows.filter(({ c }) => c.status[0] === 'Waiting for import');
+  if (f === 'changed') rows = rows.filter(({ e, c }) => c.gross !== e.oct);
+  if (f === 'blr') rows = rows.filter(({ e }) => e.city === 'Bengaluru');
+  if (f === 'pune') rows = rows.filter(({ e }) => e.city === 'Pune');
+  const { k, d } = S.sort;
+  const val = (r) => (k === 'name' ? r.e.name : k === 'status' ? r.c.status[0] : r.c[k]);
+  rows.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d; });
+  return rows;
+}
+function tabRegister() {
+  const rows = regRows();
+  const th = (k, l, r) => { const on = S.sort.k === k; return `<th class="${r ? 'r' : ''}" aria-sort="${on ? (S.sort.d > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="rowbtn" data-action="sort" data-id="${k}">${l}${on ? (S.sort.d > 0 ? ' ↑' : ' ↓') : ''}</button></th>`; };
+  const filters = [['all','All people'],['action','Needs decision'],['held','Held'],['import','Waiting for import'],['changed','Changed on October'],['blr','Bengaluru'],['pune','Pune']];
+  return `<div class="table-bar"><label class="sr" for="regQ">Search the register</label><input class="input" id="regQ" type="search" placeholder="Search name, ID or team" value="${esc(S.regQ)}" data-input="regQ" autocomplete="off">
+    <label class="sr" for="regF">Filter</label><select class="select" id="regF" data-input="regF">${filters.map(([k, l]) => `<option value="${k}"${S.regF === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <span class="t-sm t-muted" style="margin-left:auto" aria-live="polite">${rows.length} of ${EMP.length} people</span></div>
+  <div class="table-wrap"><table class="table"><caption class="sr">November pay register, run v${S.version}</caption><thead><tr>${th('name','Employee')}${th('gross','Gross',1)}${th('ded','Deductions',1)}${th('reimb','Reimb.',1)}${th('payout','Bank payout',1)}${th('status','Status')}</tr></thead>
+  <tbody>${rows.map(({ e, c }) => `<tr data-action="open-emp" data-id="${e.key}"><td><div class="who">${avatar(e.name, 'sm', tintOf(e.key))}<div><button type="button" class="rowbtn" data-action="open-emp" data-id="${e.key}"><b>${esc(e.name)}</b></button><small>${e.eid} · ${esc(e.city)}</small></div></div></td>
+    <td class="r">${inr(c.gross)}</td><td class="r">${inr(c.ded)}</td><td class="r">${c.reimb ? inr(c.reimb) : '—'}</td><td class="r"><b>${c.held ? 'Held' : inr(c.payout)}</b></td><td>${badge(c.status[0], c.status[1])}</td></tr>`).join('') ||
+    `<tr><td colspan="6"><div class="empty" style="padding:32px"><p class="t-h3">No one matches</p><p>Clear the search or pick another filter.</p></div></td></tr>`}</tbody></table></div>
+  <div class="table-foot"><span>Statutory amounts simulated with simplified rules.</span><span>Indian number format · amounts in ₹</span></div>`;
+}
+function tabChanges() {
+  const t = totals();
+  const ch = EMP.map((e) => ({ e, c: calc(e) })).filter(({ e, c }) => c.gross !== e.oct).sort((a, b) => (b.c.gross - b.e.oct) - (a.c.gross - a.e.oct));
+  return `<div class="compare" style="margin-top:16px"><div><small>October gross</small><b>${inr(t.oct + 61000)}</b></div>${I('arrow')}<div><small>November gross</small><b>${inr(t.gross)}</b></div></div>
+  <p class="t-xs t-faint" style="margin-top:8px">October includes Farhan Ali (₹61,000), who left on 31 Oct and isn’t in this run.</p>
+  <div class="table-wrap" style="margin-top:16px"><table class="table"><thead><tr><th>Employee</th><th>Reason</th><th class="r">October</th><th class="r">November</th><th class="r">Change</th></tr></thead><tbody>
+  ${ch.map(({ e, c }) => `<tr data-action="open-emp" data-id="${e.key}"><td><div class="who">${avatar(e.name, 'sm', tintOf(e.key))}<div><button type="button" class="rowbtn" data-action="open-emp" data-id="${e.key}"><b>${esc(e.name)}</b></button><small>${e.eid}</small></div></div></td><td class="t-sm">${esc(changeReason(e))}</td><td class="r">${e.oct ? inr(e.oct) : '—'}</td><td class="r">${inr(c.gross)}</td><td class="r"><b>${signed(c.gross - e.oct)}</b></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+const tabActivity = () => `<ol class="dl" style="margin-top:12px">${S.log.map((l) => `<div><dt>${esc(l.what)}<br><span class="t-xs t-faint">${esc(l.who)}</span></dt><dd class="t-sm t-muted" style="font-weight:400;white-space:nowrap">${esc(l.at)}</dd></div>`).join('')}</ol>`;
+
+
+/* ---------- people ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+EMP.forEach((e) => {
+  const n = parseInt(e.eid.slice(4), 10), x = PEOPLE_EXTRA[e.key] || {};
+  const roles = ROLES_BY_TEAM[e.team] || ['Associate'];
+  e.role = x.role || roles[n % roles.length];
+  e.start = x.start || `${2021 + (n % 5)}-${pad(1 + (n * 7) % 12)}-${pad(1 + (n * 3) % 27)}`;
+  e.lwd = x.lwd || null;
+  e.regime = x.regime || (n % 6 === 0 ? 'Old' : 'New');
+  e.pan = ['K','M','D','N','A','P','R','T'][n % 8] + String(100 + (n * 37) % 900);
+  e.uan = String(1000 + (n * 53) % 9000);
+});
+const tenure = (iso) => { const s = toD(iso), t = toD(CLOCK.today); let m = (t.getFullYear() - s.getFullYear()) * 12 + t.getMonth() - s.getMonth(); if (t.getDate() < s.getDate()) m--; if (m < 1) return 'New'; const y = Math.floor(m / 12), r = m % 12; return (y ? y + ' y ' : '') + (r ? r + ' m' : '').trim() || y + ' y'; };
+const dLong = (iso) => { const d = toD(iso); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+function empStatus(e) {
+  if (e.lwd) return ['Serving notice', 'warning'];
+  if (e.joined) return ['New joiner', 'success'];
+  return ['Active', 'neutral'];
+}
+const openFor = (key) => CHECKS.filter((c) => c.people.includes(key) && !decided(c.id));
+function peopleRows() {
+  const q = S.pQ.trim().toLowerCase();
+  let rows = EMP.slice();
+  if (q) rows = rows.filter((e) => (e.name + ' ' + e.eid + ' ' + e.team + ' ' + e.role).toLowerCase().includes(q));
+  if (S.pF === 'new') rows = rows.filter((e) => e.joined);
+  if (S.pF === 'leaving') rows = rows.filter((e) => e.lwd);
+  if (S.pF === 'attention') rows = rows.filter((e) => openFor(e.key).length);
+  if (S.pCity !== 'all') rows = rows.filter((e) => e.city === S.pCity);
+  if (S.pTeam !== 'all') rows = rows.filter((e) => e.team === S.pTeam);
+  const { k, d } = S.pSort;
+  const val = (e) => (k === 'name' ? e.name : k === 'team' ? e.team : k === 'city' ? e.city : k === 'mgr' ? MANAGERS[e.mgr] : k === 'start' ? e.start : empStatus(e)[0]);
+  return rows.sort((a, b) => val(a).localeCompare(val(b)) * d);
+}
+function vPeople() {
+  const rows = peopleRows(), all = EMP.length;
+  const blr = EMP.filter((e) => e.city === 'Bengaluru').length, leaving = EMP.filter((e) => e.lwd).sort((a, b) => a.lwd.localeCompare(b.lwd));
+  const joined = EMP.filter((e) => e.joined), attention = EMP.filter((e) => openFor(e.key).length);
+  const teams = Object.entries(EMP.reduce((m, e) => (m[e.team] = (m[e.team] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]);
+  const maxT = teams[0][1];
+  const anniv = EMP.filter((e) => toD(e.start).getMonth() === 10 && toD(e.start).getFullYear() < 2026).slice(0, 4);
+  const th = (k, l) => { const on = S.pSort.k === k; return `<th aria-sort="${on ? (S.pSort.d > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="rowbtn" data-action="psort" data-id="${k}">${l}${on ? (S.pSort.d > 0 ? ' ↑' : ' ↓') : ''}</button></th>`; };
+  const seg = [['all','All', all],['new','New', joined.length],['leaving','Leaving', leaving.length],['attention','Needs attention', attention.length]];
+  const teamOpts = ['all', ...teams.map((t) => t[0])];
+  return `<div class="stack">
+  <div class="stat-row">
+    ${statCard('Headcount', String(all), `Bengaluru ${blr} · Pune ${all - blr}`)}
+    ${statCard('Joined in November', String(joined.length), joined.map((e) => e.name.split(' ')[0]).join(', ') + ' · 16 Nov', true)}
+    ${statCard('Leaving', String(leaving.length), leaving.length ? 'Next: ' + leaving[0].name.split(' ')[0] + ', ' + dShort(leaving[0].lwd) : 'Nobody serving notice')}
+    ${statCard('Need attention', String(attention.length), attention.length ? 'Open checks before payroll lock' : 'Nothing open')}
+  </div>
+  <div class="runwork runwork--people">
+    <section class="card" aria-labelledby="dirT">
+      <h2 class="t-h3" id="dirT">Directory</h2><div class="seg seg--scroll" role="group" aria-label="Filter by status" style="margin-top:12px">${seg.map(([k, l, n]) => `<button type="button" aria-pressed="${S.pF === k}" data-action="pstat" data-id="${k}">${l} <span class="t-faint">${n}</span></button>`).join('')}</div>
+      <div class="table-bar"><label class="sr" for="pQ">Search people</label><input class="input" id="pQ" type="search" placeholder="Search name, ID, team or role" value="${esc(S.pQ)}" data-input="pQ" autocomplete="off">
+        <label class="sr" for="pCity">Office</label><select class="select" id="pCity" data-input="pCity">${[['all','All offices'],['Bengaluru','Bengaluru'],['Pune','Pune']].map(([k, l]) => `<option value="${k}"${S.pCity === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <label class="sr" for="pTeam">Team</label><select class="select" id="pTeam" data-input="pTeam">${teamOpts.map((k) => `<option value="${esc(k)}"${S.pTeam === k ? ' selected' : ''}>${k === 'all' ? 'All teams' : esc(k)}</option>`).join('')}</select>
+        <span class="t-sm t-muted" style="margin-left:auto" aria-live="polite">${rows.length} of ${all}</span></div>
+      <div class="table-wrap"><table class="table ptable"><caption class="sr">People directory</caption><thead><tr>${th('name','Person')}${th('team','Team')}${th('start','Started')}${th('status','Status')}</tr></thead>
+      <tbody>${rows.map((e) => { const st = empStatus(e), oc = openFor(e.key).length; return `<tr data-action="open-person" data-id="${e.key}"><td><div class="who">${avatar(e.name, 'sm', tintOf(e.key))}<div><button type="button" class="rowbtn" data-action="open-person" data-id="${e.key}"><b>${esc(e.name)}</b></button><small>${e.eid} · ${esc(e.role)}</small></div></div></td>
+        <td>${esc(e.team)}<br><span class="t-xs t-faint">${esc(e.city)} · ${esc(MANAGERS[e.mgr])}</span></td><td class="t-sm num">${dShort(e.start)} ${toD(e.start).getFullYear()}<br><span class="t-xs t-faint">${tenure(e.start)}</span></td>
+        <td>${badge(st[0], st[1])}${oc ? `<br><span class="t-xs" style="color:var(--warning-text)">${plural(oc, 'open check')}</span>` : ''}</td></tr>`; }).join('') ||
+        `<tr><td colspan="4"><div class="empty" style="padding:32px"><p class="t-h3">No one matches</p><p>Clear the search or change a filter.</p>${btn('Clear filters', { size:'sm', action:'pclear' })}</div></td></tr>`}</tbody></table></div>
+      <div class="table-foot"><span>Fictional people. IDs are masked in the profile.</span><span>Team column shows office · manager</span></div>
+    </section>
+    <aside class="stack" style="gap:16px">
+      <section class="card"><h2 class="wtitle">${I('people', 'ic--sm')}By team</h2><div class="stack" style="gap:10px">${teams.map(([t, n]) => `<button type="button" class="teambar" data-action="pteam" data-id="${esc(t)}" aria-pressed="${S.pTeam === t}"><span class="teambar__l"><span>${esc(t)}</span><b class="num">${n}</b></span><span class="teambar__t"><i style="width:${Math.round(n / maxT * 100)}%"></i></span></button>`).join('')}</div></section>
+      <section class="card"><h2 class="wtitle">${I('calendar', 'ic--sm')}Joining and leaving</h2>
+        ${[...JOINING_SOON.map((j) => ({ date:j.date, title:j.name + ' joins', sub:j.role + ' · ' + j.city })), ...leaving.map((e) => ({ date:e.lwd, title:e.name + '’s last day', sub:e.role + ' · ' + e.city }))].sort((x, y) => x.date.localeCompare(y.date)).map(eventRow).join('')}</section>
+      ${anniv.length ? `<section class="card"><h2 class="wtitle">${I('spark', 'ic--sm')}Work anniversaries in November</h2><div class="dl">${anniv.map((e) => `<div><dt>${esc(e.name)}</dt><dd>${2026 - toD(e.start).getFullYear()} ${2026 - toD(e.start).getFullYear() === 1 ? 'year' : 'years'}</dd></div>`).join('')}</div></section>` : ''}
+    </aside>
+  </div></div>`;
+}
+function drawerPerson(key) {
+  const e = E[key], st = empStatus(e), c = calc(e), oc = openFor(key);
+  return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
+    <header class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.role)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(st[0], st[1])}<span class="t-sm t-muted">${esc(e.team)} · ${esc(e.city)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__body">
+      ${e.lwd ? `<div class="alert alert--warning">${I('calendar')}<div><b>Last working day ${dDay(e.lwd)}.</b> Final wages are owned by Karan Malhotra, Finance.</div></div>` : ''}
+      ${oc.length ? `<section><h3 class="t-h3" style="margin-bottom:8px">Open checks</h3>${oc.map(checkRow).join('')}</section>` : ''}
+      <section><h3 class="t-h3" style="margin-bottom:4px">Job</h3><dl class="dl">
+        <div><dt>Role</dt><dd>${esc(e.role)}</dd></div><div><dt>Team</dt><dd>${esc(e.team)}</dd></div>
+        <div><dt>Manager</dt><dd>${esc(MANAGERS[e.mgr])}</dd></div><div><dt>Office</dt><dd>${esc(e.city)}</dd></div>
+        <div><dt>Started</dt><dd>${dLong(e.start)} · ${tenure(e.start)}</dd></div><div><dt>Employment</dt><dd>Full-time</dd></div></dl></section>
+      <section><h3 class="t-h3" style="margin-bottom:4px">Pay this run</h3><dl class="dl">
+        <div><dt>Monthly salary</dt><dd>${inr(e.monthly)}</dd></div><div><dt>November gross</dt><dd>${inr(c.gross)}</dd></div>
+        <div class="total"><dt>Bank payout</dt><dd>${c.held ? 'Held' : inr(c.payout)}</dd></div><div><dt>Payroll status</dt><dd>${badge(c.status[0], c.status[1])}</dd></div></dl></section>
+      <section><h3 class="t-h3" style="margin-bottom:4px">Statutory and bank</h3><dl class="dl">
+        <div><dt>PAN</dt><dd class="mono">••••• ${esc(e.pan)}</dd></div><div><dt>UAN (PF)</dt><dd class="mono">•••• ${esc(e.uan)}</dd></div>
+        <div><dt>Tax regime</dt><dd>${e.regime} regime</dd></div><div><dt>Professional tax state</dt><dd>${e.city === 'Bengaluru' ? 'Karnataka' : 'Maharashtra'}</dd></div>
+        <div><dt>Salary account</dt><dd>Ending ${esc(e.bank)}</dd></div></dl>
+        <p class="t-xs t-faint" style="margin-top:8px">Fictional identifiers, masked. Full numbers are shown only to HR with a reason logged.</p></section>
+    </div>
+    <footer class="drawer__foot">${btn('Close', { v:'ghost', action:'close' })}${btn('Open pay', { v:'primary', icon:'wallet', action:'open-emp', id:key })}</footer></div>`;
+}
+
+/* ---------- placeholder for routes not rebuilt yet ---------- */
+const LATER = { time:['Time and attendance','clock'], leave:['Leave','calendar'], onboarding:['Onboarding','onboard'], offboarding:['Offboarding','offboard'], routines:['Routines','routines'] };
+function vLater(k) {
+  const [l, i] = LATER[k];
+  return `<div class="card"><div class="empty"><span class="itile itile--accent">${I(i, 'ic--lg')}</span><h2 class="t-h2">${l} moves to v8 next</h2><p>This screen still lives in Naya v7.1. It will be rebuilt from the same parts: DataTable, Drawer, Badge, Card and Stepper.</p><div class="btn-row">${btn('Go to payroll', { v:'primary', action:'go', id:'payroll' })}${btn('Back to Today', { action:'go', id:'today' })}</div></div></div>`;
+}
+
+/* ---------- drawers ---------- */
+function drawerCheck(id) {
+  const c = CK[id], d = S.dec[id], p = c.person ? E[c.person] : null;
+  const editable = S.stage === 'inputs' && isHR() && !d;
+  const behalf = c.owner !== 'hr' ? `<p class="t-xs t-faint">Owner is ${esc(MANAGERS[c.owner])}. HR records the decision on their behalf in this prototype.</p>` : '';
+  const ev = c.compare ? `<div class="compare"><div><small>October</small><b>${esc(c.compare[0])}</b></div>${I('arrow')}<div><small>November</small><b>${esc(c.compare[1])}</b></div></div>`
+    : `<dl class="dl">${c.evidence.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const form = editable ? `<form id="decForm" class="stack" data-id="${id}" novalidate><fieldset style="border:0;padding:0;margin:0" class="stack"><legend class="t-h3" style="margin-bottom:12px">Decision</legend>
+      ${c.options.map((o, i) => `<label class="choice"><input type="radio" name="opt" value="${o.id}"${i === 0 ? ' checked' : ''}><div><b>${esc(o.label)}</b><span>${esc(o.help)}</span></div></label>`).join('')}</fieldset>
+      <div class="field"><label for="decNote">${c.needsNote ? 'Why is this right? Finance sees your note.' : 'Note (optional)'}</label><textarea class="textarea" id="decNote" name="note"${c.needsNote ? ' required aria-required="true"' : ''} placeholder="${c.needsNote ? 'For example: called on the number ending 7781, Dev confirmed the change.' : 'Add context for the record'}"></textarea><span class="hint" id="decErr" role="alert"></span></div>${behalf}</form>`
+    : d ? `<div class="alert alert--success">${I('check')}<div><b>${esc(c.options.find((o) => o.id === d.opt).label)}</b><br>${esc(d.note || 'No note')}<br><span class="t-xs">${esc(d.by)} · ${esc(d.at)}</span></div></div>`
+    : `<div class="alert">${I('lock')}<div>${S.stage !== 'inputs' ? 'The run is locked. Unlock it to change a decision.' : 'Only HR records decisions. Finance sees them on the draft.'}</div></div>`;
+  const foot = editable ? `${btn('Cancel', { v:'ghost', action:'close' })}<button type="submit" form="decForm" class="btn btn--primary">Save decision</button>`
+    : d && S.stage === 'inputs' && isHR() ? `${btn('Reopen', { v:'ghost', action:'reopen', id })}${btn('Done', { v:'primary', action:'close' })}` : btn('Close', { v:'primary', action:'close' });
+  return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
+    <header class="drawer__head">${checkTile(c)}<div style="min-width:0"><p class="eyebrow">${esc(c.kind)} · ${esc(c.ref)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(c.title)}</h2><div style="margin-top:8px">${sevBadge(c)}</div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__body">
+      <section class="stack" style="gap:12px"><h3 class="t-h3">What happened</h3><p>${esc(c.what)}</p>${ev}${c.todo ? `<div class="alert alert--warning">${I('alert')}<div><b>Before you decide.</b> ${esc(c.todo)}</div></div>` : ''}</section>
+      ${p ? `<section class="card-head" style="border:1px solid var(--border);border-radius:var(--r-md);padding:12px 16px">${avatar(p.name, 'lg', tintOf(p.key))}<div style="min-width:0"><div class="row__title">${esc(p.name)}</div><div class="row__sub">${p.eid} · ${esc(p.team)} · ${esc(p.city)}</div></div><div class="card-head__end">${btn('Open pay', { size:'sm', action:'open-emp', id:p.key })}</div></section>` : ''}
+      ${form}
+    </div>
+    <footer class="drawer__foot">${foot}</footer></div>`;
+}
+function drawerEmp(key) {
+  const e = E[key], c = calc(e), checks = checksFor(key);
+  const canHold = isHR() && S.stage === 'inputs';
+  return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
+    <header class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.team)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(c.status[0], c.status[1])}<span class="t-sm t-muted">${esc(e.city)} · bank ending ${esc(e.bank)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__body">
+      <div class="slip__net"><span class="t-muted">${c.held ? 'Held from the bank batch' : 'Bank payout'}</span><b class="num">${inr(c.held ? c.owed : c.payout)}</b></div>
+      ${c.held ? `<div class="alert alert--warning">${I('pause')}<div><b>Held.</b> ${inr(c.owed)} is owed and will be paid in an off-cycle run.</div></div>` : ''}
+      <section><h3 class="t-h3" style="margin-bottom:4px">Earnings</h3><dl class="dl">
+        <div><dt>${e.joined ? 'Salary, 15 of 30 days' : 'Monthly salary'}</dt><dd>${inr(c.base)}</dd></div>
+        ${c.incentive ? `<div><dt>One-time incentive</dt><dd>${inr(c.incentive)}</dd></div>` : ''}
+        ${c.ot ? `<div><dt>Overtime, ${c.otHours} h</dt><dd>${inr(c.ot)}</dd></div>` : ''}
+        ${c.lop ? `<div><dt>Loss of pay</dt><dd>${inr(-c.lop)}</dd></div>` : ''}
+        <div class="total"><dt>Gross</dt><dd>${inr(c.gross)}</dd></div></dl></section>
+      <section><h3 class="t-h3" style="margin-bottom:4px">Deductions</h3><dl class="dl">
+        <div><dt>Employee PF, 12% of basic</dt><dd>${inr(c.pf)}</dd></div>
+        ${c.esi ? `<div><dt>ESIC, 0.75%</dt><dd>${inr(c.esi)}</dd></div>` : ''}
+        <div><dt>Professional tax, ${e.city === 'Bengaluru' ? 'Karnataka' : 'Maharashtra'}</dt><dd>${inr(c.pt)}</dd></div>
+        <div><dt>TDS, new regime</dt><dd>${inr(c.tds)}</dd></div>
+        <div class="total"><dt>Total deductions</dt><dd>${inr(c.ded)}</dd></div>
+        ${c.reimb ? `<div><dt>Approved reimbursements</dt><dd>${inr(c.reimb)}</dd></div>` : ''}</dl>
+        <p class="t-xs t-faint" style="margin-top:8px">Simulated with simplified rules for the prototype.</p></section>
+      ${checks.length ? `<section><h3 class="t-h3" style="margin-bottom:8px">Checks on this person</h3>${checks.map(checkRow).join('')}</section>` : ''}
+    </div>
+    <footer class="drawer__foot">${btn('Preview payslip', { icon:'file', action:'slip', id:key })}${canHold ? (c.held ? btn('Release hold', { v:'primary', action:'unhold', id:key }) : btn('Hold payment', { v:'danger', icon:'pause', action:'hold', id:key })) : ''}</footer></div>`;
+}
+
+/* ---------- modals ---------- */
+const modal = (title, body, foot, wide) => `<div class="modal${wide ? ' modal--wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="card-head"><h2 class="t-h2" id="mdT" tabindex="-1">${title}</h2><div class="card-head__end">${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</div></div>${body}<div class="modal__foot">${foot}</div></div>`;
+function mLock() {
+  const t = totals(), rev = openChecks('review');
+  return modal('Lock run v' + S.version + '?', `<p>Locking freezes attendance, leave and pay changes. Finance then approves this exact version.</p>
+    <dl class="dl"><div><dt>People paid</dt><dd>${t.people - t.held}</dd></div><div><dt>Held</dt><dd>${t.held}</dd></div><div class="total"><dt>Bank payout</dt><dd>${inr(t.payout)}</dd></div></dl>
+    ${rev.length ? `<div class="alert alert--warning">${I('alert')}<div><b>${plural(rev.length, 'review item')} still open.</b> They go to Finance on the draft: ${rev.map((r) => esc(r.title)).join('; ')}.</div></div>` : ''}`,
+    btn('Cancel', { v:'ghost', action:'close' }) + btn('Lock run', { v:'primary', icon:'lock', action:'do-lock' }));
+}
+function mApprove() {
+  const t = totals(), notes = CHECKS.filter((c) => S.dec[c.id] && S.dec[c.id].note);
+  return modal('Approve November payroll', `<p>You’re approving locked run v${S.version}, prepared by Anika Sharma.</p>
+    <dl class="dl"><div><dt>Gross pay</dt><dd>${inr(t.gross)}</dd></div><div><dt>Deductions</dt><dd>${inr(t.ded)}</dd></div><div><dt>Reimbursements</dt><dd>${inr(t.reimb)}</dd></div><div><dt>Held</dt><dd>${t.held ? inr(t.heldAmt) + ' · ' + t.held : 'None'}</dd></div><div class="total"><dt>Bank payout</dt><dd>${inr(t.payout)}</dd></div></dl>
+    ${notes.length ? `<section><h3 class="t-h3" style="margin-bottom:4px">HR notes on this run</h3><dl class="dl">${notes.map((c) => `<div><dt>${esc(c.title)}</dt><dd style="font-weight:400;max-width:55%">${esc(S.dec[c.id].note)}</dd></div>`).join('')}</dl></section>` : ''}
+    ${openChecks('review').length ? `<div class="alert alert--warning">${I('alert')}<div>${plural(openChecks('review').length, 'review item')} were not reviewed by HR.</div></div>` : ''}
+    <label class="choice"><input type="checkbox" id="apOk"><div><b>I checked the totals, held payments and HR notes</b><span>Approval is recorded with your name and time.</span></div></label><span class="hint t-xs" id="apErr" role="alert" style="color:var(--danger-text)"></span>`,
+    btn('Cancel', { v:'ghost', action:'close' }) + btn('Send back to HR', { action:'reject' }) + btn('Approve run', { v:'primary', icon:'shield', action:'do-approve' }), true);
+}
+function mRelease() {
+  const t = totals();
+  return modal('Release bank batch', `<p>Creates the salary transfer file for upload to the bank portal. Held people are left out.</p>
+    <div class="batch"><div class="card stat" style="background:var(--bg-subtle)"><span class="stat__label">Transfers</span><span class="stat__value">${t.people - t.held}</span></div><div class="card stat" style="background:var(--bg-subtle)"><span class="stat__label">Amount</span><span class="stat__value" style="font-size:24px">${inr(t.payout)}</span></div><div class="card stat" style="background:var(--bg-subtle)"><span class="stat__label">Held</span><span class="stat__value">${t.held}</span></div></div>
+    <p class="t-sm t-muted">File: MERIDIAN-SAL-NOV26-v${S.version}. The prototype doesn’t create a real file or move money.</p>`,
+    btn('Cancel', { v:'ghost', action:'close' }) + btn('Release batch', { v:'primary', icon:'send', action:'do-release' }));
+}
+function mSlip(key) {
+  const e = E[key], c = calc(e);
+  return modal('Payslip preview', `<article class="slip" aria-label="Payslip for ${esc(e.name)}"><div class="slip__head"><div><p class="t-h3">${ORG.name} India Pvt Ltd</p><p class="t-sm t-muted">Payslip for November 2026 · paid ${dShort(CLOCK.payday)}</p></div><div style="text-align:right"><p class="t-strong">${esc(e.name)}</p><p class="t-sm t-muted">${e.eid} · ${esc(e.team)} · ${esc(e.city)}</p></div></div>
+    <div class="slip__cols"><section><h3 class="t-sm t-strong">Earnings</h3><dl class="dl"><div><dt>Basic</dt><dd>${inr(c.basic)}</dd></div><div><dt>Allowances</dt><dd>${inr(c.gross - c.basic)}</dd></div><div class="total"><dt>Gross</dt><dd>${inr(c.gross)}</dd></div></dl></section>
+    <section><h3 class="t-sm t-strong">Deductions</h3><dl class="dl"><div><dt>PF</dt><dd>${inr(c.pf)}</dd></div>${c.esi ? `<div><dt>ESIC</dt><dd>${inr(c.esi)}</dd></div>` : ''}<div><dt>Professional tax</dt><dd>${inr(c.pt)}</dd></div><div><dt>TDS</dt><dd>${inr(c.tds)}</dd></div><div class="total"><dt>Total</dt><dd>${inr(c.ded)}</dd></div></dl></section></div>
+    <div class="slip__net"><span class="t-strong">Net pay${c.reimb ? ' + reimbursements' : ''}</span><b class="num">${inr(c.owed)}</b></div>
+    <p class="t-xs t-faint">Fictional payslip. Bank account ending ${esc(e.bank)}. Statutory amounts simulated.</p></article>`, btn('Close', { v:'primary', action:'close' }), true);
+}
+function mSearch() {
+  return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdT" style="top:12vh;transform:translateX(-50%);gap:12px"><h2 class="sr" id="mdT">Search</h2>
+    <label class="sr" for="findQ">Search people, checks and pages</label><input class="input" id="findQ" type="search" placeholder="Search people, checks and pages" autocomplete="off" data-input="find" style="height:48px">
+    <div id="findRes" role="listbox" aria-label="Results" class="stack" style="gap:4px"></div><p class="t-xs t-faint">Enter opens the first result · Esc closes</p></div>`;
+}
+function findResults(q) {
+  q = q.trim().toLowerCase();
+  const pages = NAV.filter((n) => n.k && (!q || n.l.toLowerCase().includes(q))).map((n) => ({ t:n.l, s:'Page', a:'go', id:n.k, i:n.i }));
+  const checks = CHECKS.filter((c) => q && (c.title + ' ' + c.ref + ' ' + subject(c)).toLowerCase().includes(q)).map((c) => ({ t:c.title, s:'Check · ' + subject(c), a:'open-check', id:c.id, i:c.icon }));
+  const people = EMP.filter((e) => q && (e.name + ' ' + e.eid).toLowerCase().includes(q)).slice(0, 6).map((e) => ({ t:e.name, s:'Person · ' + e.eid + ' · ' + e.city, a:'open-person', id:e.key, i:'user' }));
+  const all = [...checks, ...people, ...pages].slice(0, 9);
+  return all.map((r, i) => `<button type="button" class="pop opt" role="option" style="position:static;box-shadow:none;border:0;padding:0 12px" data-action="${r.a}" data-id="${r.id}"${i === 0 ? ' data-first="1"' : ''}><span class="itile" style="width:32px;height:32px">${I(r.i, 'ic--sm')}</span><span><b style="font-weight:500">${esc(r.t)}</b><small>${esc(r.s)}</small></span></button>`).join('') || `<p class="t-sm t-muted" style="padding:12px">No results for “${esc(q)}”.</p>`;
+}
+
+/* ---------- company branding (white-label header) ---------- */
+const brandMark = (b, big) => b.logo
+  ? `<img class="blogo${b.wide ? ' blogo--wide' : ''}${big ? ' blogo--lg' : ''}" src="${esc(b.logo)}" alt="">`
+  : `<span class="bmark">${esc(ini(b.name || 'N'))}</span>`;
+const brandHTML = (b) => brandMark(b) + (b.logo && b.wide ? `<span class="sr">${esc(b.name)}</span>` : `<span class="bname"><b>${esc(b.name)}</b><small>${esc(b.label)}</small></span>`);
+let draft = null;
+function mBrand() {
+  const b = draft;
+  return modal('Company branding', `<p class="t-sm t-muted">Your logo and name replace Naya’s at the top of the app for everyone in this workspace. In this prototype they’re saved in this browser only.</p>
+    <div class="brand-preview" aria-label="Preview"><span class="t-xs t-faint">Preview</span><div class="brand--preview">${brandHTML(b)}</div></div>
+    <div class="field"><label for="bName">Company name</label><input class="input" id="bName" maxlength="40" value="${esc(b.name)}" data-input="bName" autocomplete="organization"><span class="hint">Shown beside a square logo, and as the logo’s text for screen readers.</span></div>
+    <div class="field"><label for="bLabel">Header line</label><input class="input" id="bLabel" maxlength="40" value="${esc(b.label)}" data-input="bLabel" placeholder="India workspace"><span class="hint">A short line under the name, such as an entity or region.</span></div>
+    <div class="field"><label for="bLogo">Logo</label><input class="input" id="bLogo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="padding-top:8px;height:auto;min-height:40px;border-radius:var(--r-sm)"><span class="hint" id="bHint">PNG, SVG, JPG or WebP, up to 500 KB. A wide logo (wordmark) is shown on its own; a square one sits next to the name.</span></div>
+    ${b.logo ? btn('Remove logo', { v:'ghost', size:'sm', icon:'x', action:'brand-nologo' }) : ''}`,
+    btn('Reset to default', { v:'ghost', action:'brand-reset' }) + btn('Cancel', { action:'close' }) + btn('Save branding', { v:'primary', action:'brand-save' }));
+}
+const refreshBrandPreview = () => { const p = $('.brand--preview'); if (p) p.innerHTML = brandHTML(draft); };
+
+/* ---------- profile menu (role, theme, mode) ---------- */
+const THEMES = [['lime','Lime and sky','#dfff59','#8acbe0'],['ocean','Ocean','#a8e6f5','#ffd66b'],['forest','Forest','#cdeec0','#0d6b55'],['saffron','Saffron','#ffcf6e','#b04e0c']];
+function menuHTML() {
+  return `<div class="pop" role="dialog" aria-label="Profile and appearance" id="menu" style="left:${innerWidth < 761 ? 12 : 100}px;bottom:${innerWidth < 761 ? 88 : 24}px;position:fixed">
+    <h4>View as</h4>${Object.values(USERS).map((u) => `<button type="button" class="opt" role="menuitemradio" aria-checked="${S.role === u.id}" data-action="role" data-id="${u.id}">${avatar(u.name, 'sm', u.id === 'fin' ? 1 : null)}<span>${esc(u.name)}<small>${esc(u.role)}</small></span>${S.role === u.id ? I('check', 'ic--sm') : ''}</button>`).join('')}
+    <hr class="divider" style="margin:8px 0"><h4>Theme</h4><div class="swatches" role="radiogroup" aria-label="Theme">${THEMES.map(([k, l, a, b]) => `<button type="button" class="swatch" role="radio" aria-checked="${S.theme === k}" aria-label="${l}" title="${l}" data-action="theme" data-id="${k}"><span style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></span></button>`).join('')}</div>
+    <h4>Mode</h4><div style="padding:4px 12px 8px"><div class="seg" role="group" aria-label="Mode">${[['light','Light'],['dark','Dark'],['system','System']].map(([k, l]) => `<button type="button" aria-pressed="${S.mode === k}" data-action="mode" data-id="${k}">${l}</button>`).join('')}</div></div>
+    <hr class="divider" style="margin:8px 0">${isHR() ? `<button type="button" class="opt" data-action="brand">${brandMark(S.brand)}<span>Company branding<small>Logo and name at the top</small></span></button>` : ''}<button type="button" class="opt" data-action="reset">${I('refresh', 'ic--sm')}<span>Reset demo data</span></button></div>`;
+}
+
+/* ---------- Naya Assist (scripted prototype) ---------- */
+const CHIPS = [['blocking','What blocks lock?'],['dev','Explain Dev’s bank change'],['remind','Draft a reminder to managers'],['diff','What changed on October?']];
+function assistAnswer(kind, text) {
+  const t = totals();
+  if (kind === 'blocking') {
+    const c = critOpen();
+    if (!c.length) return { html:`<p>Nothing blocks lock. ${openChecks('review').length ? plural(openChecks('review').length, 'review item') + ' will go to Finance on the draft.' : 'Every check has a decision.'}</p>`, trace:['Read 9 checks on run v' + S.version] };
+    return { html:`<p>${plural(c.length, 'check')} block lock before the ${dShort(CLOCK.cutoff)} cutoff:</p><ul>${c.map((x) => `<li><span><b>${esc(x.title)}</b> · ${esc(subject(x))}. Owner ${esc(MANAGERS[x.owner])}.</span></li>`).join('')}</ul><div class="btn-row">${btn('Open the first one', { size:'sm', action:'open-check', id:c[0].id })}</div>`, trace:['Read 9 checks on run v' + S.version, 'Sorted by what blocks lock'] };
+  }
+  if (kind === 'dev') return { html:`<p>Dev Shah changed his salary account from ending 7310 to 2093 in self-service on 12 Nov, 18 days before payday. His pay is unchanged at ${inr(calc(E.dev).payout)}.</p><p>A new account close to payday is a common fraud pattern, so confirm it with Dev on the number already on file, ending 7781. Don’t use contact details from the change request.</p><div class="btn-row">${btn('Open the check', { size:'sm', action:'open-check', id:'devbank' })}</div>`, trace:['Read BNK-0412 and the self-service change log','Compared with October bank details'] };
+  if (kind === 'remind') {
+    const by = {}; critOpen().filter((c) => c.owner !== 'hr').forEach((c) => { (by[c.owner] = by[c.owner] || []).push(c); });
+    const owners = Object.keys(by);
+    if (!owners.length) return { html:'<p>No manager has an open item. Nothing to send.</p>', trace:['Read open checks'] };
+    const msg = owners.map((o) => `Hi ${MANAGERS[o].split(' ')[0]}, November payroll locks at cutoff on ${dDay(CLOCK.cutoff)}. Please decide: ${by[o].map((c) => c.title.toLowerCase() + ' for ' + E[c.person].name + ' (' + c.ref + ')').join('; ')}. Thanks, Anika`).join('\n\n');
+    return { html:`<p>I drafted one message per manager. Nothing is sent until you choose to.</p><div class="proposal"><b class="t-sm">${plural(owners.length, 'message')} · Slack or email</b><pre id="draftMsg">${esc(msg)}</pre><div class="btn-row">${btn('Copy text', { size:'sm', icon:'copy', action:'copy-draft' })}${btn('Log as sent', { v:'primary', size:'sm', action:'log-remind' })}</div><p class="t-xs t-faint">The prototype doesn’t send messages. Log as sent records that you sent them yourself.</p></div>`, trace:['Read open checks owned by managers','Grouped by owner'] };
+  }
+  if (kind === 'diff') {
+    const ch = EMP.filter((e) => calc(e).gross !== e.oct);
+    return { html:`<p>Gross pay is ${inr(t.gross)}, ${signed(t.gross - t.oct)} on the same people in October. ${plural(ch.length, 'person', 'people')} changed:</p><ul>${ch.slice(0, 6).map((e) => `<li><span><b>${esc(e.name)}</b> ${signed(calc(e).gross - e.oct)} · ${esc(changeReason(e))}</span></li>`).join('')}</ul><div class="btn-row">${btn('Open changes', { size:'sm', action:'go', id:'payroll-changes' })}</div>`, trace:['Compared 72 people with October'] };
+  }
+  const q = (text || '').toLowerCase();
+  const p = EMP.find((e) => q.includes(e.name.toLowerCase().split(' ')[0].toLowerCase()) && q.length > 2);
+  if (p) { const c = calc(p); return { html:`<p><b>${esc(p.name)}</b> (${p.eid}, ${esc(p.city)}): gross ${inr(c.gross)}, deductions ${inr(c.ded)}, bank payout ${c.held ? 'held' : inr(c.payout)}. Status: ${esc(c.status[0])}.</p><div class="btn-row">${btn('Open pay', { size:'sm', action:'open-emp', id:p.key })}</div>`, trace:['Read ' + p.eid + ' on run v' + S.version] }; }
+  return { html:'<p>In this prototype I can answer about this run: what blocks lock, a person’s pay, changes on October, or draft reminders. Try a name, like “Asha”.</p>', trace:[] };
+}
+function agentHTML() {
+  if (!S.thread.length) { const c = critOpen().length, r = openChecks('review').length; S.thread.push({ who:'naya', trace:['Read run v' + S.version + ' · 72 people · 9 checks'], html:`<p>${c ? `<b>${plural(c, 'check')} block lock</b>${r ? ` and ${r} need review` : ''}. Cutoff is ${rel(CLOCK.cutoff)}, ${dDay(CLOCK.cutoff)}.` : 'Nothing blocks lock.'}</p><div class="btn-row">${btn('Show what blocks lock', { size:'sm', action:'ask', id:'blocking' })}</div>` }); }
+  return `<div class="agent__head"><span class="itile itile--accent">${I('spark')}</span><div><h2 class="t-h3" id="agT" tabindex="-1">Naya Assist</h2><p>Reads and drafts. People approve.</p></div>${btn('Close Naya Assist', { v:'ghost', iconOnly:true, icon:'x', action:'agent-close' })}</div>
+  <div class="agent__body" id="thread" aria-live="polite">${S.thread.map((m) => m.who === 'me' ? `<div class="msg msg--me">${esc(m.text)}</div>` :
+    `<div class="msg msg--naya"><span class="by"><i>N</i>Naya</span>${m.trace && m.trace.length ? `<div class="trace">${m.trace.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${m.html}</div>`).join('')}</div>
+  <div class="agent__foot"><div class="chips">${CHIPS.map(([k, l]) => `<button type="button" class="chip" data-action="ask" data-id="${k}">${l}</button>`).join('')}</div>
+    <form class="ask" id="askForm"><label class="sr" for="askIn">Ask Naya</label><input class="input" id="askIn" placeholder="Ask about this run" autocomplete="off"><button class="btn btn--primary btn--icon" type="submit" aria-label="Send">${I('send', 'ic--sm')}</button></form></div>`;
+}
+
+/* ---------- render ---------- */
+let lastRoute = '';
+function applyLook() {
+  const root = document.documentElement;
+  root.dataset.theme = S.theme;
+  const dark = S.mode === 'dark' || (S.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.dataset.mode = dark ? 'dark' : 'light';
+}
+function render() {
+  applyLook();
+  if (S.agentOpen === null) S.agentOpen = innerWidth >= 1600;
+  const r = route();
+  $('#nav').innerHTML = '<span class="nav-group">Workspace</span>' + NAV.map((n) => n.sep ? '<span class="nav-sep" aria-hidden="true"></span><span class="nav-group">Lifecycle</span>' :
+    `<a class="nav-item${LATER[n.k] ? ' later' : ''}" href="#${n.k}"${r.k === n.k ? ' aria-current="page"' : ''}><span class="nav-ic">${I(n.i)}</span><span>${n.l}</span>${navCount(n.k) ? `<span class="count" aria-label="${navCount(n.k)} open">${navCount(n.k)}</span>` : ''}</a>`).join('');
+  $('#brand').innerHTML = brandHTML(S.brand);
+  $('#brand').setAttribute('aria-label', S.brand.name + ', Today');
+  $('#mbrand').innerHTML = brandMark(S.brand);
+  $('#mbrand').setAttribute('aria-label', S.brand.name + ', Today');
+  document.title = S.brand.name + ' · Naya';
+  $('#me').innerHTML = avatar(me().name, 'lg', S.role === 'fin' ? 1 : null);
+  $('#meName').innerHTML = `<b>${esc(me().name)}</b><small>${esc(me().role)}</small>`;
+  void 0; // = NAV.filter((n) => n.k).map((n) => `<a href="#${n.k}"${r.k === n.k ? ' aria-current="page"' : ''}>${n.l}${navCount(n.k) ? ` <span class="count">${navCount(n.k)}</span>` : ''}</a>`).join('');
+
+  $('#me').setAttribute('aria-label', 'Profile and appearance, signed in as ' + me().name);
+  const titles = { today:['Hi, ' + me().first + '!', 'Here’s where November payroll stands.'], people:['People', 'One record per person · Meridian India'], payroll:['November payroll', 'Inputs, checks, lock, Finance approval, payment and payslips.'] };
+  const [h, p] = titles[r.k] || [LATER[r.k][0], 'Coming in the next v8 pass.'];
+  $('#greet').innerHTML = `<h1 id="h1" tabindex="-1">${esc(h)}</h1><p>${esc(p)}</p>`;
+  $('#runchip').innerHTML = `${I('calendar', 'ic--sm')}<span>Cutoff <b>${dShort(CLOCK.cutoff)}</b> · ${rel(CLOCK.cutoff)}</span>`;
+  const page = $('#page');
+  const st = page.scrollTop;
+  page.innerHTML = r.k === 'today' ? vTodayB() : r.k === 'people' ? vPeople() : r.k === 'payroll' ? vPayroll(r.sub) : vLater(r.k);
+  const key = r.k + (r.sub || '');
+  if (key !== lastRoute) { page.scrollTop = 0; if (lastRoute) $('#h1').focus({ preventScroll:true }); lastRoute = key; } else page.scrollTop = st;
+  const ag = $('#agent');
+  ag.hidden = !S.agentOpen;
+  if (S.agentOpen) { ag.innerHTML = agentHTML(); const th = $('#thread'); th.scrollTop = th.scrollHeight; }
+  document.querySelectorAll('[data-agent-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(S.agentOpen)));
+  const dk = [['today','Today','home'],['payroll','Payroll','wallet'],['people','People','people']];
+  $('#dock').innerHTML = dk.map(([k, l, i]) => `<a href="#${k}"${r.k === k ? ' aria-current="page"' : ''}>${I(i)}${l}${navCount(k) ? `<span class="count">${navCount(k)}</span>` : ''}</a>`).join('') +
+    `<button type="button" data-action="agent-toggle" data-agent-toggle aria-expanded="${S.agentOpen}">${I('spark')}Ask</button><button type="button" data-action="menu" aria-haspopup="dialog">${I('menu')}More</button>`;
+  save();
+}
+
+/* ---------- overlays: one at a time, focus trapped, Esc closes ---------- */
+let returnFocus = null;
+function openOverlay(html) {
+  closeOverlay(true);
+  returnFocus = document.activeElement;
+  const root = $('#overlay');
+  root.innerHTML = `<div class="scrim" data-action="close"></div>${html}`;
+  const t = root.querySelector('#findQ') || root.querySelector('[tabindex="-1"]') || root.querySelector('button');
+  t && t.focus();
+}
+function closeOverlay(silent) {
+  const root = $('#overlay'); if (!root.innerHTML) return;
+  root.innerHTML = '';
+  if (!silent && returnFocus && document.contains(returnFocus)) returnFocus.focus();
+}
+const refreshOverlay = (fn, id) => { if ($('#overlay').innerHTML) { $('#overlay').innerHTML = `<div class="scrim" data-action="close"></div>${fn(id)}`; const f = $('#overlay [tabindex="-1"]'); f && f.focus(); } };
+function toast(msg) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3200);
+}
+let menuOpen = false;
+function toggleMenu(force) {
+  menuOpen = force ?? !menuOpen;
+  $('#menuRoot').innerHTML = menuOpen ? menuHTML() : '';
+  if (menuOpen) { const f = $('#menu button'); f && f.focus(); }
+}
+
+/* ---------- actions ---------- */
+const A = {
+  go: (id) => { closeOverlay(true); toggleMenu(false); location.hash = '#' + id; },
+  'open-check': (id) => { toggleMenu(false); openOverlay(drawerCheck(id)); },
+  'open-emp': (id) => { toggleMenu(false); openOverlay(drawerEmp(id)); },
+  close: () => closeOverlay(),
+  tab: (id) => { S.tab = id; if (route().k !== 'payroll' || route().sub) history.replaceState(null, '', '#payroll'); render(); const t = $('#tab-' + id); t && t.focus(); },
+  sort: (id) => { S.sort = { k:id, d: S.sort.k === id ? -S.sort.d : 1 }; render(); },
+  'open-person': (id) => { toggleMenu(false); openOverlay(drawerPerson(id)); },
+  pstat: (id) => { S.pF = id; render(); },
+  pteam: (id) => { S.pTeam = S.pTeam === id ? 'all' : id; render(); },
+  psort: (id) => { S.pSort = { k:id, d: S.pSort.k === id ? -S.pSort.d : 1 }; render(); },
+  pclear: () => { S.pQ = ''; S.pF = 'all'; S.pCity = 'all'; S.pTeam = 'all'; render(); },
+  'ready-city': (id) => { S.readyCity = id; render(); },
+  reopen: (id) => { const d = S.dec[id], o = d && CK[id].options.find((x) => x.id === d.opt); if (o && o.hold) delete S.holds[o.hold]; delete S.dec[id]; log('Reopened ' + CK[id].ref + '.'); render(); refreshOverlay(drawerCheck, id); },
+  hold: (id) => { S.holds[id] = true; log('Held ' + E[id].name + '’s pay from the bank batch.'); render(); refreshOverlay(drawerEmp, id); toast('Payment held. Paid later in an off-cycle run.'); },
+  unhold: (id) => { delete S.holds[id]; log('Released hold on ' + E[id].name + '’s pay.'); render(); refreshOverlay(drawerEmp, id); toast('Hold released'); },
+  slip: (id) => openOverlay(mSlip(id)),
+  lock: () => openOverlay(mLock()),
+  'do-lock': () => { S.stage = 'locked'; S.lockedAt = stamp(); log('Locked run v' + S.version + '. Sent to Finance for approval.'); closeOverlay(); render(); toast('Run locked. Karan Malhotra can approve.'); },
+  unlock: () => { S.stage = 'inputs'; S.version += 1; log('Unlocked run. Editing as v' + S.version + '.'); render(); toast('Unlocked as v' + S.version); },
+  approve: () => openOverlay(mApprove()),
+  'do-approve': () => { if (!$('#apOk').checked) { $('#apErr').textContent = 'Tick the box to confirm you checked the run.'; $('#apOk').focus(); return; } S.stage = 'approved'; S.approvedAt = stamp(); log('Approved run v' + S.version + '.'); closeOverlay(); render(); toast('Approved. Release the bank batch next.'); },
+  reject: () => { S.stage = 'inputs'; S.version += 1; log('Sent run back to HR. Now v' + S.version + '.'); closeOverlay(); render(); toast('Sent back to HR'); },
+  release: () => openOverlay(mRelease()),
+  'do-release': () => { S.stage = 'released'; S.releasedAt = stamp(); log('Released bank batch MERIDIAN-SAL-NOV26-v' + S.version + '.'); closeOverlay(); render(); toast('Batch released. Record the bank confirmation when it arrives.'); },
+  paid: () => { S.stage = 'paid'; S.paidAt = stamp(); log('Recorded bank confirmation for all transfers.'); render(); toast('Payment confirmed'); },
+  publish: () => { S.stage = 'published'; S.publishedAt = stamp(); log('Published ' + (totals().people) + ' payslips to self-service.'); render(); toast('Payslips published'); },
+  ask: (id) => { S.agentOpen = true; const chip = CHIPS.find((c) => c[0] === id); S.thread.push({ who:'me', text: chip ? chip[1] : id }, { who:'naya', ...assistAnswer(id) }); render(); },
+  'agent-toggle': () => { S.agentOpen = !S.agentOpen; render(); if (S.agentOpen) $('#askIn').focus(); },
+  'agent-close': () => { S.agentOpen = false; render(); const b = $('.ask-btn'); b && b.focus(); },
+  'copy-draft': () => { const t = $('#draftMsg'); if (!t) return; navigator.clipboard.writeText(t.textContent).then(() => toast('Copied'), () => toast('Copy blocked. Select the text instead.')); },
+  'log-remind': () => { log('Logged manager reminders as sent by Anika Sharma.'); S.thread.push({ who:'naya', html:'<p>Logged. I’ll show the reminder on each check’s activity.</p>', trace:[] }); render(); },
+  find: () => { toggleMenu(false); openOverlay(mSearch()); $('#findRes').innerHTML = findResults(''); },
+  menu: () => toggleMenu(),
+  role: (id) => { S.role = id; log('Switched view to ' + USERS[id].name + '.', 'Prototype'); toggleMenu(false); render(); toast('Viewing as ' + USERS[id].name); },
+  theme: (id) => { S.theme = id; render(); toggleMenu(true); },
+  mode: (id) => { S.mode = id; render(); toggleMenu(true); },
+  brand: () => { toggleMenu(false); draft = { ...S.brand }; openOverlay(mBrand()); },
+  'brand-nologo': () => { draft.logo = null; draft.wide = false; refreshOverlay(mBrand); },
+  'brand-reset': () => { draft = { ...DEFAULT_BRAND }; refreshOverlay(mBrand); },
+  'brand-save': () => { draft.name = (draft.name || '').trim(); if (!draft.name) { $('#bHint').textContent = 'Add a company name.'; $('#bName').focus(); return; }
+    S.brand = { ...draft, label:(draft.label || '').trim() }; try { save(); } catch (e) {} log('Updated company branding.'); closeOverlay(); render(); toast('Branding saved'); },
+  reset: () => { const keep = { theme:S.theme, mode:S.mode, brand:S.brand }; S = Object.assign(fresh(), keep); toggleMenu(false); render(); toast('Demo data reset'); }
+};
+
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-action]');
+  if (menuOpen && !ev.target.closest('#menu') && !ev.target.closest('[data-action="menu"]')) toggleMenu(false);
+  if (!el) return;
+  if (el.getAttribute('aria-disabled') === 'true') return;
+  const fn = A[el.dataset.action];
+  if (fn) { ev.preventDefault(); ev.stopPropagation(); fn(el.dataset.id, el); }
+});
+document.addEventListener('input', (ev) => {
+  const k = ev.target.dataset.input;
+  if (k === 'bName' || k === 'bLabel') { draft[k === 'bName' ? 'name' : 'label'] = ev.target.value; refreshBrandPreview(); return; }
+  if (['regQ','regF','pQ','pCity','pTeam'].includes(k)) { S[k] = ev.target.value; const pos = ev.target.selectionStart; render(); const el = $('#' + k); if (el) { el.focus(); if (k === 'regQ' || k === 'pQ') el.setSelectionRange(pos, pos); } }
+  if (k === 'find') $('#findRes').innerHTML = findResults(ev.target.value);
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'bLogo' || !ev.target.files[0]) return;
+  const f = ev.target.files[0], hint = $('#bHint');
+  if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(f.type)) { hint.textContent = 'Use a PNG, SVG, JPG or WebP file.'; return; }
+  if (f.size > 500 * 1024) { hint.textContent = 'That file is ' + Math.round(f.size / 1024) + ' KB. Use one under 500 KB.'; return; }
+  const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => { draft.logo = r.result; draft.wide = img.naturalWidth / Math.max(img.naturalHeight, 1) > 1.6; refreshOverlay(mBrand); const h = $('#bHint'); if (h) h.textContent = draft.wide ? 'Wide logo detected: it’s shown on its own, without the name.' : 'Square logo: it sits next to the name.'; };
+    img.onerror = () => { hint.textContent = 'That image couldn’t be read. Try another file.'; }; img.src = r.result; };
+  r.readAsDataURL(f);
+});
+document.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  if (ev.target.id === 'askForm') { const v = $('#askIn').value.trim(); if (!v) return; S.thread.push({ who:'me', text:v }, { who:'naya', ...assistAnswer('free', v) }); render(); $('#askIn').focus(); }
+  if (ev.target.id === 'decForm') {
+    const id = ev.target.dataset.id, c = CK[id], fd = new FormData(ev.target), opt = fd.get('opt'), note = (fd.get('note') || '').trim();
+    if (c.needsNote && !note) { $('#decErr').textContent = 'Add a note. Finance reads it before approving.'; $('#decNote').focus(); return; }
+    S.dec[id] = { opt, note, by: me().name + (c.owner !== 'hr' ? ' for ' + MANAGERS[c.owner] : ''), at: stamp() };
+    const o = c.options.find((x) => x.id === opt);
+    if (o.hold) S.holds[o.hold] = true;
+    log(c.ref + ': ' + o.label + (note ? '. Note: ' + note : '.'));
+    closeOverlay(); render();
+    const nx = critOpen()[0];
+    toast(nx ? 'Saved. ' + plural(critOpen().length, 'check') + ' left before lock.' : 'Saved. Nothing blocks lock.');
+  }
+});
+document.addEventListener('keydown', (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); A.find(); return; }
+  if (ev.key === 'Escape') { if (menuOpen) { toggleMenu(false); $('#me').focus(); } else closeOverlay(); return; }
+  if (ev.key === 'Enter' && ev.target.id === 'findQ') { const f = $('#findRes [data-first]'); f && f.click(); return; }
+  if (ev.target.getAttribute && ev.target.getAttribute('role') === 'tab' && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
+    const tabs = [...document.querySelectorAll('[role="tab"]')], i = tabs.indexOf(ev.target), n = tabs[(i + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+    A.tab(n.dataset.id); return;
+  }
+  if (ev.key === 'Tab') { /* keep focus inside an open dialog */
+    const dlg = $('#overlay [role="dialog"]') || (menuOpen && $('#menu')); if (!dlg) return;
+    const f = [...dlg.querySelectorAll('button,input,textarea,select,a[href],[tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return; const first = f[0], last = f[f.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); } else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+  }
+});
+addEventListener('hashchange', () => { closeOverlay(true); render(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S.mode === 'system' && applyLook());
+render();
+})();
+
+</script>
+</body>
+</html>

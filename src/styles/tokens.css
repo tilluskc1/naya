@@ -1,0 +1,126 @@
+/* =====================================================================
+   NAYA DESIGN SYSTEM · TOKENS v1.0
+   Layer 1: primitives (raw values, never used directly in components)
+   Layer 2: semantic roles (the only names components may use)
+   Themes swap Layer 2 accent roles. Dark mode swaps surfaces and text.
+   ===================================================================== */
+:root{
+  /* --- primitives: lime --- */
+  --lime-50:#f8ffd6;--lime-100:#f4ffc9;--lime-300:#dfff59;--lime-600:#7d9900;--lime-800:#597000;
+  /* --- primitives: sky --- */
+  --sky-50:#eaf7fb;--sky-100:#dff2f5;--sky-300:#8acbe0;--sky-700:#28728f;--sky-900:#154356;
+  /* --- primitives: neutrals (cool green-grey) --- */
+  --n-0:#ffffff;--n-25:#fafcfb;--n-50:#f4f7f6;--n-100:#eef2f1;--n-200:#e5ecea;--n-300:#cfdad8;
+  --n-500:#7b8987;--n-600:#626d6b;--n-700:#56615f;--n-800:#1f2826;--n-950:#0a1312;
+  --outer:#d9dedd;
+  --nav-dark-bg:#0f1716;--nav-dark-ink:#dbe4e2;--nav-dark-muted:#a5b2af;--nav-dark-active:#1d2928;
+
+  /* --- semantic: surfaces --- */
+  --bg-outer:var(--outer);
+  --bg-canvas:var(--sky-50);
+  --bg-surface:var(--n-0);
+  --bg-subtle:var(--n-50);
+  --bg-sunken:var(--n-100);
+  --bg-inverse:var(--n-950);
+  /* --- semantic: text --- */
+  --text-strong:var(--n-950);
+  --text:var(--n-800);
+  --text-muted:var(--n-700);
+  --text-faint:var(--n-600);
+  --text-inverse:var(--n-0);
+  /* --- semantic: borders --- */
+  --border:var(--n-200);
+  --border-strong:var(--n-300);
+  --border-control:var(--n-500);
+  /* --- semantic: actions --- */
+  --action:var(--n-950);        /* primary button fill */
+  --on-action:var(--n-0);
+  --action-hover:#252d2c;
+  /* --- semantic: brand accent (theme-swappable) --- */
+  --accent:var(--lime-300);           /* spotlight fill: one per screen */
+  --on-accent:var(--n-950);
+  --accent-tint:var(--lime-100);
+  --accent-strong:var(--lime-600);    /* active nav, meters, selected */
+  --on-accent-strong:var(--n-950);
+  --accent-text:var(--lime-800);      /* accent words on light ground */
+  /* --- semantic: secondary (theme-swappable) --- */
+  --secondary:var(--sky-300);
+  --on-secondary:var(--n-950);
+  --border-on-secondary:rgba(10,19,18,.16);
+  --secondary-tint:var(--sky-100);
+  --secondary-text:var(--sky-700);
+  --link:var(--sky-700);
+  --mark-strong:var(--sky-900);   /* filled marks on a secondary card */
+  --focus:var(--sky-700);
+  /* --- semantic: status (word + color, never color alone) --- */
+  --success-text:#2f6b34;--success-bg:#e8f4e3;--success-mark:#3d8a44;
+  --warning-text:#7a4c06;--warning-bg:#fff1d6;--warning-mark:#d59a1c;
+  --danger-text:#a8322e;--danger-bg:#fdece8;--danger-mark:#d4483f;
+  --info-text:#1f6680;--info-bg:#e3f2f8;--info-mark:#3c94b5;
+  --neutral-text:var(--n-700);--neutral-bg:var(--n-100);--neutral-mark:var(--n-500);
+
+  /* --- type --- */
+  --font-sans:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  --font-display:'Inter Tight','Inter',ui-sans-serif,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fs-xs:12px;--lh-xs:16px;
+  --fs-sm:13px;--lh-sm:18px;
+  --fs-md:14px;--lh-md:20px;
+  --fs-lg:16px;--lh-lg:24px;
+  --fs-xl:20px;--lh-xl:28px;
+  --fs-2xl:24px;--lh-2xl:30px;
+  --fs-3xl:32px;--lh-3xl:38px;
+  --fs-display:44px;--lh-display:48px;
+  --fs-hero:60px;--lh-hero:60px;
+  --fw-light:300;--fw-regular:400;--fw-medium:500;--fw-semibold:600;
+  --track-tight:-0.02em;--track-display:-0.035em;
+
+  /* --- space (4px base) --- */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-8:32px;--s-10:40px;--s-12:48px;--s-16:64px;
+  /* --- radius --- */
+  --r-xs:8px;--r-sm:12px;--r-md:18px;--r-lg:24px;--r-xl:32px;--r-full:999px;
+  /* --- elevation --- */
+  --shadow-card:0 1px 2px rgba(10,19,18,.04);
+  --shadow-pop:0 12px 32px rgba(10,19,18,.12);
+  --shadow-modal:0 24px 64px rgba(10,19,18,.22);
+  /* --- control sizes --- */
+  --ctl-sm:32px;--ctl-md:40px;--ctl-lg:48px;
+  /* --- layout --- */
+  --rail-w:92px;--agent-w:368px;--page-max:1360px;
+  /* --- motion --- */
+  --ease:cubic-bezier(.2,.7,.2,1);--dur-fast:120ms;--dur:200ms;
+}
+
+/* ---------- Themes: swap accent family only ---------- */
+[data-theme="ocean"]{
+  --mark-strong:var(--n-950);
+  --accent:#a8e6f5;--accent-tint:#e2f5fb;--accent-strong:#1f7fa3;--on-accent-strong:#ffffff;--accent-text:#1b6585;
+  --secondary:#ffd66b;--secondary-tint:#fff4d6;--secondary-text:#7a5800;--bg-canvas:#eef5fa;--link:#1b6585;--focus:#1b6585;
+}
+[data-theme="forest"]{
+  --mark-strong:var(--n-950);
+  --accent:#cdeec0;--accent-tint:#e6f5ea;--accent-strong:#0d6b55;--on-accent-strong:#ffffff;--accent-text:#0d6b55;
+  --secondary:#f1d19a;--secondary-tint:#fbf1df;--secondary-text:#7d5310;--bg-canvas:#f1f5ef;--link:#0d6b55;--focus:#0d6b55;
+}
+[data-theme="saffron"]{
+  --accent:#ffcf6e;--accent-tint:#fff3dc;--accent-strong:#b04e0c;--on-accent-strong:#ffffff;--accent-text:#9a4409;
+  --secondary:#8acbe0;--secondary-tint:#e3f3f7;--secondary-text:#28728f;--bg-canvas:#fbf7f0;
+}
+
+/* ---------- Dark mode: surfaces + text, accents kept ---------- */
+[data-mode="dark"]{
+  --bg-outer:#050808;--bg-canvas:#0d1514;--bg-surface:#141d1c;--bg-subtle:#1b2625;--bg-sunken:#0f1817;--bg-inverse:#f1f6f5;
+  --text-strong:#f1f6f5;--text:#dbe4e2;--text-muted:#a5b2af;--text-faint:#8f9c99;--text-inverse:#0a1312;
+  --border:#26322f;--border-strong:#34413e;--border-control:#6c7a77;
+  --action:#f1f6f5;--on-action:#0a1312;--action-hover:#d6dfdd;
+  --accent-tint:#26310f;--accent-text:var(--accent);
+  --secondary-tint:#12303a;--secondary-text:var(--secondary);--link:var(--secondary);--focus:var(--secondary);
+  --success-text:#8fd19a;--success-bg:#17271a;--warning-text:#f4c46c;--warning-bg:#2a2110;
+  --danger-text:#ff9e97;--danger-bg:#2c1715;--info-text:#8acbe0;--info-bg:#102630;
+  --neutral-text:#a5b2af;--neutral-bg:#1f2a29;
+  --shadow-card:none;--shadow-pop:0 12px 32px rgba(0,0,0,.5);--shadow-modal:0 24px 64px rgba(0,0,0,.6);
+}
+[data-mode="dark"][data-theme="ocean"]{--accent-tint:#123540}
+[data-mode="dark"][data-theme="forest"]{--accent-tint:#163226}
+[data-mode="dark"][data-theme="saffron"]{--accent-tint:#3a2610}
+
