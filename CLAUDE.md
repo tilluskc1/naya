@@ -16,6 +16,13 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 No build step. Open `index.html` directly or serve the folder statically.
 Stylesheet order and script order matter: `data.js` must load before `app.js`.
 
+## Locked: design system v1.0 (27 Nov 2026)
+
+`src/styles/tokens.css` and `src/styles/components.css` are locked.
+Do not add, rename or change tokens or component styles without explicit approval from the owner.
+Accessibility fixes that keep the look (contrast, semantics) are allowed; note them in the commit.
+Page layouts (`layout.css`, `shell.css`) and the Today composition are NOT locked; they are being reworked (see `mocks/`).
+
 ## Design system rules (from the v8 file, keep them)
 
 - Components use semantic tokens only. No hex values outside `tokens.css`.

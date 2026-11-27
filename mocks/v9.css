@@ -1,0 +1,62 @@
+/* =====================================================================
+   NAYA · TODAY v9 PROPOSAL (mock only, not in the live prototype)
+   Uses existing semantic tokens only. Overrides layout/shell, never tokens.
+   1. Run stages in the title area, no greeting
+   2. Dot grid is the one hero; payout drops to a supporting figure
+   3. Lime (--accent) only on the next-action button
+   ===================================================================== */
+
+/* ---------- 1. stage bar in the title area ---------- */
+.greet .stagebar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-4);margin-top:var(--s-2);font-size:var(--fs-sm);color:var(--text-muted)}
+.stagebar li{display:inline-flex;align-items:center;gap:var(--s-2);white-space:nowrap}
+.stagebar li+li::before{content:"";width:16px;height:1px;background:var(--border-strong);margin-right:var(--s-2)}
+.stagebar .sb-dot{width:16px;height:16px;border-radius:var(--r-full);box-shadow:inset 0 0 0 1.5px var(--border-control);display:grid;place-items:center;flex:none}
+.stagebar .sb-dot .ic{width:12px;height:12px;stroke-width:2.4}
+.stagebar li.done{color:var(--text)}
+.stagebar li.done .sb-dot{background:var(--text-strong);color:var(--bg-surface);box-shadow:none}
+.stagebar li.cur{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.stagebar li.cur .sb-dot{box-shadow:inset 0 0 0 5px var(--text-strong)}
+.stagebar li.cur small{font-weight:var(--fw-regular);color:var(--text-muted);margin-left:var(--s-1)}
+
+/* ---------- 2. hierarchy: dot grid leads ---------- */
+.v9-hero .dots{grid-template-columns:repeat(24,minmax(0,1fr));gap:6px}
+.v9-hero .ready__grid{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);align-items:center}
+.v9-run{gap:var(--s-4)}
+.v9-amount{font:var(--fw-light) var(--fs-3xl)/var(--lh-3xl) var(--font-display);letter-spacing:var(--track-tight);color:var(--text-strong)}
+.v9-next{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-3);margin-top:auto;padding-top:var(--s-4);border-top:1px solid var(--border)}
+.v9-next b{display:block;color:var(--text-strong);font-weight:var(--fw-semibold)}
+.v9-next span{font-size:var(--fs-sm);color:var(--text-muted)}
+.v9-dues{margin-top:var(--s-3);border-top:1px solid var(--border)}
+@container page (max-width:620px){.v9-hero .dots{grid-template-columns:repeat(12,minmax(0,1fr))}.v9-hero .ready__grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- 3. one accent: lime only on the next action ---------- */
+.v9-next .btn--go{background:var(--accent);color:var(--on-accent)}
+.v9-next .btn--go:hover{background:var(--accent-tint)}
+.v9-next .btn--go .go-dot{background:var(--action);color:var(--on-action)}
+.nav-item[aria-current="page"] .nav-ic{background:var(--action);color:var(--on-action)}
+.me .avatar{box-shadow:0 0 0 2px var(--border-strong)}
+.rail .bmark,.mbrand .bmark{background:var(--bg-inverse);color:var(--text-inverse)}
+.ask-btn .ic,[data-mode="dark"] .ask-btn .ic{color:inherit}
+.me .avatar{background:var(--bg-sunken);color:var(--text-strong)}
+
+/* stage bar carries the cutoff, so the separate chip goes on Today */
+.topbar:has(.stagebar) .runchip{display:none}
+.topbar:has(.stagebar) .greet{flex:1}
+.stagebar li+li::before{width:12px}
+.v9-title{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap}
+.v9-cutoff{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--text-muted);align-self:center}
+.greet .stagebar{gap:var(--s-1) var(--s-3)}
+.stagebar .sb-count{display:none;font-weight:var(--fw-regular);color:var(--text-muted)}
+@media (max-width:760px){
+  .stagebar li:not(.cur){display:none}
+  .stagebar .sb-count{display:inline}
+  .v9-cutoff{display:none}
+}
+
+/* dark mode: empty dots must stay light on the sky card (v8 bug: they turned dark) */
+[data-mode="dark"] .card--secondary .dots i:not(.ok):not(.held){background:var(--text-strong)}
+[data-mode="dark"] .card--secondary .legend span:nth-child(2) i{background:var(--text-strong)!important}
+
+/* mobile: action first, no lime in the dock */
+@container page (max-width:620px){.v9-run{order:-1}}
+@media (max-width:760px){.dock [aria-current="page"]{background:var(--bg-sunken);color:var(--text-strong)}}
