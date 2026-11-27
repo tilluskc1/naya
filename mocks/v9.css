@@ -60,3 +60,10 @@
 /* mobile: action first, no lime in the dock */
 @container page (max-width:620px){.v9-run{order:-1}}
 @media (max-width:760px){.dock [aria-current="page"]{background:var(--bg-sunken);color:var(--text-strong)}}
+
+/* v9.1: no Ready to pay card; payout card spans two columns */
+.v9-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-8);align-items:start}
+.v9-cols .v9-next{margin-top:0}
+@container page (max-width:620px){.v9-cols{grid-template-columns:minmax(0,1fr);gap:var(--s-4)}}
+.event .v9-amt{margin-left:auto;align-self:center;color:var(--text-strong);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums}
+.event:has(.v9-amt){grid-template-columns:48px minmax(0,1fr) auto}
