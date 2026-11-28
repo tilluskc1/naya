@@ -1,0 +1,27 @@
+/* Naya base: reset, type defaults, icons, focus, appearance controls. Uses tokens.css roles only. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface-2);color:var(--text);font:var(--fw-regular) var(--fs-md)/var(--lh-md) var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic--sm{width:1rem;height:1rem}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation-duration:1ms!important}}
+
+/* appearance controls (Settings → Appearance) */
+.ap-row{display:grid;gap:var(--s-2);padding:var(--s-2) 0}
+.ap-label{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-muted)}
+.ap-seg{display:flex;flex-wrap:wrap;gap:var(--s-1);padding:3px;border-radius:var(--r-pill);background:var(--surface-3);width:max-content;max-width:100%}
+.ap-seg button{height:2rem;padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm)}
+.ap-seg button[aria-pressed="true"]{background:var(--surface);color:var(--text-strong);font-weight:var(--fw-semibold);box-shadow:var(--e-1)}
+.ap-note{margin-top:var(--s-2);font-size:var(--fs-2xs);color:var(--text-muted);max-width:32ch}
+
+/* popover: solid plate in every look */
+.pop{position:fixed;z-index:50;background:var(--surface);color:var(--text);border-radius:var(--r-lg);box-shadow:var(--e-pop);padding:var(--s-4) var(--s-5) var(--s-3);border:1px solid var(--line);min-width:18rem;max-width:calc(100vw - 2rem)}
+.pop h2{font-size:var(--fs-h3);font-weight:var(--fw-semibold);color:var(--text-strong);margin-bottom:var(--s-1)}

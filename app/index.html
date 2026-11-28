@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naya · Today</title>
-<link rel="stylesheet" href="glass.css">
+<script src="appearance.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="today.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,7 +30,7 @@
     <a class="nav" href="#" aria-label="People"><svg class="ic"><use href="#i-people"/></svg></a>
     <a class="nav" href="#" aria-label="Payroll run"><svg class="ic"><use href="#i-card"/></svg></a>
     <a class="nav" href="#" aria-label="More"><svg class="ic"><use href="#i-grid"/></svg></a>
-    <button class="rail__me" type="button" aria-label="Profile and settings, signed in as Aarav Rao">AR</button>
+    <button class="rail__me" id="me" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="appearance" aria-label="Appearance settings, signed in as Aarav Rao">AR</button>
   </nav>
 
   <main class="main">
@@ -126,5 +129,23 @@
     </div>
   </main>
 </div>
+
+<div class="pop" id="appearance" role="dialog" aria-labelledby="apT" hidden style="left:5.25rem;bottom:1rem">
+  <h2 id="apT">Appearance</h2>
+  <div id="apPanel"></div>
+</div>
+<script>
+(function () {
+  var me = document.getElementById('me'), pop = document.getElementById('appearance');
+  NayaAppearance.mount(document.getElementById('apPanel'));
+  function toggle(open) {
+    pop.hidden = !open; me.setAttribute('aria-expanded', open);
+    if (open) { var b = pop.querySelector('button'); if (b) b.focus(); } else { me.focus(); }
+  }
+  me.addEventListener('click', function () { toggle(pop.hidden); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) toggle(false); });
+  document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target) && e.target !== me) toggle(false); });
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naya Foundations</title>
+<script src="appearance.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<style>
+/* page-only layout; every colour comes from tokens.css roles */
+body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4),env(safe-area-inset-left,0px)) var(--s-16) max(var(--s-4),env(safe-area-inset-right,0px))}
+.wrap{max-width:72rem;margin:0 auto;display:grid;gap:var(--s-6)}
+.hero h1{color:var(--canvas-ink);font:var(--fw-bold) var(--fs-hero)/var(--lh-hero) var(--font-display);letter-spacing:var(--track-hero)}
+.hero h1 span{display:block;color:var(--canvas-accent);font-weight:var(--fw-light);font-size:var(--fs-hero-2);letter-spacing:var(--track-hero-2)}
+.hero p{margin-top:var(--s-3);color:var(--canvas-ink-soft);max-width:60ch}
+.sheet{background:var(--surface);color:var(--text);border-radius:var(--r-2xl);padding:var(--s-7);box-shadow:var(--e-2);border:1px solid var(--line)}
+.sheet h2{font:var(--fw-semibold) var(--fs-h2)/var(--lh-h2) var(--font-display);color:var(--text-strong)}
+.sheet > p{margin-top:var(--s-1);color:var(--text-muted);max-width:70ch}
+.grid{display:grid;gap:var(--s-4);margin-top:var(--s-5)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
+.ramp{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;margin-top:var(--s-2);border-radius:var(--r-sm);overflow:hidden}
+.ramp i{height:2.25rem}
+.lbl{font-size:var(--fs-2xs);color:var(--text-muted)}
+.mono{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--text-muted)}
+.sw{display:flex;align-items:center;gap:var(--s-3)}
+.sw i{width:2.5rem;height:2.5rem;border-radius:var(--r-sm);border:1px solid var(--line);flex:none}
+.sw b{display:block;font-size:var(--fs-sm);color:var(--text-strong);font-weight:var(--fw-semibold)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:1.625rem;padding:0 var(--s-3);border-radius:var(--r-pill);font-size:var(--fs-2xs);font-weight:var(--fw-semibold)}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-success{background:var(--success-bg);color:var(--success-ink)}.b-warning{background:var(--warning-bg);color:var(--warning-ink)}
+.b-danger{background:var(--danger-bg);color:var(--danger-ink)}.b-info{background:var(--info-bg);color:var(--info-ink)}.b-neutral{background:var(--neutral-bg);color:var(--neutral-ink)}
+.type div{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:var(--s-4);align-items:baseline;padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.type div:first-child{border-top:0}
+.type p{color:var(--text-strong);overflow-wrap:anywhere}
+.space{display:grid;gap:var(--s-2)}
+.space div{display:grid;grid-template-columns:4rem 6rem minmax(0,1fr);gap:var(--s-3);align-items:center}
+.space i{display:block;height:0.75rem;background:var(--accent);border-radius:2px}
+.box{height:5rem;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:var(--fs-2xs);color:var(--text-muted)}
+.stage{background:var(--canvas);background-size:100% 64rem;background-position:0 -22rem;border-radius:var(--r-2xl);padding:var(--s-6);display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
+.s-container,.s-frost,.s-strong,.s-feature{border-radius:var(--r-xl);padding:var(--s-5);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
+.s-container{background:var(--container-bg);border:1px solid var(--container-edge);color:var(--container-ink);box-shadow:var(--panel-shadow)}
+.s-frost{background:var(--frost-bg);border:1px solid var(--frost-edge);color:var(--text-strong);box-shadow:var(--frost-sheen),var(--card-shadow)}
+.s-strong{background:var(--frost-strong-bg);border:1px solid var(--frost-edge);color:var(--text-strong);box-shadow:var(--frost-sheen),var(--card-shadow)}
+.s-feature{background:var(--feature-bg);border:1px solid var(--feature-edge);color:var(--feature-ink)}
+.stage b{display:block;font-weight:var(--fw-semibold)}
+.stage small{display:block;margin-top:var(--s-1);font-size:var(--fs-2xs);opacity:.85}
+.chart{display:flex;align-items:flex-end;gap:2px;height:7rem;padding:var(--s-3) 0 0;border-bottom:1px solid var(--chart-axis)}
+.chart i{flex:1;border-radius:4px 4px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-4);margin-top:var(--s-3);font-size:var(--fs-2xs);color:var(--chart-ink-soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.seq{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:var(--s-3);border-radius:var(--r-xs);overflow:hidden}
+.seq i{height:1.75rem}
+.rules li{padding:var(--s-2) 0;border-top:1px solid var(--line);color:var(--text)}
+.rules li:first-child{border-top:0}
+.rules b{color:var(--text-strong)}
+#apPanel{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-6)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <h1>Foundations<span>Naya design system v2.0</span></h1>
+    <p>Every colour, size and surface Naya uses, in the look you pick below. Glass is the default; Flat is the same system with solid surfaces.</p>
+  </header>
+
+  <section class="sheet" aria-labelledby="apT">
+    <h2 id="apT">Appearance</h2>
+    <p>The same controls people get in Settings → Appearance. Everything on this page follows them.</p>
+    <div id="apPanel" style="margin-top:var(--s-4)"></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="surfT">
+    <h2 id="surfT">Surfaces</h2>
+    <p>Five roles. Data never sits on glass: tables, charts, drawers, menus and payslips use the solid plate in every look.</p>
+    <div class="stage" style="margin-top:var(--s-5)">
+      <div class="s-container"><b>Container</b><small>Holds cards. Run panel.</small></div>
+      <div class="s-frost"><b>Frost card</b><small>The focus card.</small></div>
+      <div class="s-strong"><b>Quiet card</b><small>Approvals, side cards.</small></div>
+      <div class="s-feature"><b>Feature</b><small>One per page. Week strip.</small></div>
+      <div class="sheet" style="padding:var(--s-5);box-shadow:none"><b style="color:var(--text-strong)">Solid plate</b><small style="color:var(--text-muted)">Tables, charts, drawers, menus.</small></div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="colT">
+    <h2 id="colT">Colour</h2>
+    <p>Each theme swaps one hue ramp. Neutrals, status and chart colours stay the same in every theme.</p>
+    <div class="grid g2">
+      <div><span class="lbl">Theme ramp (current theme), 50 to 950</span><div class="ramp" aria-hidden="true"><i style="background:var(--c-50)"></i><i style="background:var(--c-100)"></i><i style="background:var(--c-200)"></i><i style="background:var(--c-300)"></i><i style="background:var(--c-400)"></i><i style="background:var(--c-500)"></i><i style="background:var(--c-600)"></i><i style="background:var(--c-700)"></i><i style="background:var(--c-800)"></i><i style="background:var(--c-900)"></i><i style="background:var(--c-950)"></i></div></div>
+      <div><span class="lbl">Neutral ramp, 0 to 950</span><div class="ramp" aria-hidden="true"><i style="background:var(--n-0)"></i><i style="background:var(--n-50)"></i><i style="background:var(--n-100)"></i><i style="background:var(--n-200)"></i><i style="background:var(--n-300)"></i><i style="background:var(--n-400)"></i><i style="background:var(--n-500)"></i><i style="background:var(--n-600)"></i><i style="background:var(--n-700)"></i><i style="background:var(--n-800)"></i><i style="background:var(--n-950)"></i></div></div>
+    </div>
+    <div class="grid g4">
+      <div class="sw"><i style="background:var(--text-strong)"></i><div><b>Text strong</b><span class="mono">--text-strong</span></div></div>
+      <div class="sw"><i style="background:var(--text)"></i><div><b>Text</b><span class="mono">--text</span></div></div>
+      <div class="sw"><i style="background:var(--text-muted)"></i><div><b>Text muted</b><span class="mono">--text-muted</span></div></div>
+      <div class="sw"><i style="background:var(--accent)"></i><div><b>Accent</b><span class="mono">--accent</span></div></div>
+      <div class="sw"><i style="background:var(--action)"></i><div><b>Action</b><span class="mono">--action</span></div></div>
+      <div class="sw"><i style="background:var(--mark)"></i><div><b>Naya mark</b><span class="mono">--mark</span></div></div>
+      <div class="sw"><i style="background:var(--diff)"></i><div><b>Difference</b><span class="mono">--diff</span></div></div>
+      <div class="sw"><i style="background:var(--line-strong)"></i><div><b>Line</b><span class="mono">--line-strong</span></div></div>
+    </div>
+    <div style="margin-top:var(--s-5);display:flex;flex-wrap:wrap;gap:var(--s-2)">
+      <span class="badge b-success">Ready</span><span class="badge b-warning">Check</span><span class="badge b-danger">Blocked</span><span class="badge b-info">Waiting on Finance</span><span class="badge b-neutral">Not started</span>
+    </div>
+    <p class="lbl" style="margin-top:var(--s-2)">Status is always a word plus a colour, never colour alone.</p>
+  </section>
+
+  <section class="sheet" aria-labelledby="chT">
+    <h2 id="chT">Charts</h2>
+    <p>Eight categorical colours in a fixed order, checked for colour-blind separation in light and dark. Use the first three for scatter plots and maps. In light mode, slots 2 to 5 need direct labels or a table view.</p>
+    <div class="chart" role="img" aria-label="Sample bars in the eight chart colours">
+      <i style="height:62%;background:var(--chart-1)"></i><i style="height:48%;background:var(--chart-2)"></i><i style="height:80%;background:var(--chart-3)"></i><i style="height:35%;background:var(--chart-4)"></i><i style="height:57%;background:var(--chart-5)"></i><i style="height:70%;background:var(--chart-6)"></i><i style="height:42%;background:var(--chart-7)"></i><i style="height:26%;background:var(--chart-8)"></i>
+    </div>
+    <div class="legend"><span><i style="background:var(--chart-1)"></i>Engineering</span><span><i style="background:var(--chart-2)"></i>Operations</span><span><i style="background:var(--chart-3)"></i>Finance</span><span><i style="background:var(--chart-4)"></i>Sales</span><span><i style="background:var(--chart-5)"></i>Support</span><span><i style="background:var(--chart-6)"></i>Design</span><span><i style="background:var(--chart-7)"></i>People</span><span><i style="background:var(--chart-8)"></i>Other</span></div>
+    <p class="lbl" style="margin-top:var(--s-5)">Sequential (magnitude), one hue, light to dark</p>
+    <div class="seq" aria-hidden="true"><i style="background:var(--seq-100)"></i><i style="background:var(--seq-200)"></i><i style="background:var(--seq-300)"></i><i style="background:var(--seq-400)"></i><i style="background:var(--seq-500)"></i><i style="background:var(--seq-600)"></i><i style="background:var(--seq-700)"></i></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="tyT">
+    <h2 id="tyT">Type</h2>
+    <p>The device's system font: SF Pro on Apple devices, Segoe UI on Windows, Roboto on Android. Sizes are in rem, so Settings → Text size scales everything.</p>
+    <div class="type" style="margin-top:var(--s-4)">
+      <div><span class="mono">hero 42 bold</span><p style="font:var(--fw-bold) var(--fs-hero)/var(--lh-hero) var(--font-display);letter-spacing:var(--track-hero)">Today</p></div>
+      <div><span class="mono">hero-2 48 light</span><p style="font:var(--fw-light) var(--fs-hero-2)/var(--lh-hero-2) var(--font-display);letter-spacing:var(--track-hero-2);color:var(--accent-text)">Mon, 23 Nov</p></div>
+      <div><span class="mono">display 34 bold</span><p style="font:var(--fw-bold) var(--fs-display)/var(--lh-display) var(--font-display);letter-spacing:var(--track-hero)">Kavya Menon’s pay is blocked</p></div>
+      <div><span class="mono">h1 28 semibold</span><p style="font:var(--fw-semibold) var(--fs-h1)/var(--lh-h1) var(--font-display)">November payroll</p></div>
+      <div><span class="mono">h2 22 semibold</span><p style="font:var(--fw-semibold) var(--fs-h2)/var(--lh-h2) var(--font-display)">Approvals</p></div>
+      <div><span class="mono">h3 17 semibold</span><p style="font:var(--fw-semibold) var(--fs-h3)/var(--lh-h3) var(--font)">68 of 72 ready</p></div>
+      <div><span class="mono">lg 16</span><p style="font-size:var(--fs-lg)">The name on her bank account doesn’t match her PAN.</p></div>
+      <div><span class="mono">md 15 body</span><p style="font-size:var(--fs-md)">Remind Rohit about Pooja by Tue 6 pm.</p></div>
+      <div><span class="mono">sm 14</span><p style="font-size:var(--fs-sm)">You approve, then Rohit Sen, Finance</p></div>
+      <div><span class="mono">xs 13</span><p style="font-size:var(--fs-xs)">Naya never releases pay on its own.</p></div>
+      <div><span class="mono">2xs 12</span><p style="font-size:var(--fs-2xs)">Bank account holder</p></div>
+      <div><span class="mono">mono 12</span><p style="font:var(--fw-regular) var(--fs-2xs) var(--font-mono)">PAY-NOV-26 · ₹48,60,000</p></div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="spT">
+    <h2 id="spT">Space, radius, elevation</h2>
+    <p>A 4px grid. Radius grows with size: fields 14, cards 24, panels 28, buttons and chips are pills.</p>
+    <div class="grid g2">
+      <div class="space">
+        <div><span class="mono">--s-1</span><span class="lbl">4px</span><i style="width:0.25rem"></i></div>
+        <div><span class="mono">--s-2</span><span class="lbl">8px</span><i style="width:0.5rem"></i></div>
+        <div><span class="mono">--s-3</span><span class="lbl">12px</span><i style="width:0.75rem"></i></div>
+        <div><span class="mono">--s-4</span><span class="lbl">16px</span><i style="width:1rem"></i></div>
+        <div><span class="mono">--s-6</span><span class="lbl">24px</span><i style="width:1.5rem"></i></div>
+        <div><span class="mono">--s-8</span><span class="lbl">32px</span><i style="width:2rem"></i></div>
+        <div><span class="mono">--s-12</span><span class="lbl">48px</span><i style="width:3rem"></i></div>
+        <div><span class="mono">--s-16</span><span class="lbl">64px</span><i style="width:4rem"></i></div>
+      </div>
+      <div class="grid g4" style="margin-top:0">
+        <div class="box" style="border-radius:var(--r-xs)">xs 6</div><div class="box" style="border-radius:var(--r-sm)">sm 10</div>
+        <div class="box" style="border-radius:var(--r-md)">md 14</div><div class="box" style="border-radius:var(--r-xl)">xl 24</div>
+        <div class="box" style="border-radius:var(--r-2xl)">2xl 28</div><div class="box" style="border-radius:var(--r-pill)">pill</div>
+        <div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-1)">e-1</div><div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-2)">e-2</div>
+        <div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-3)">e-3</div><div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-pop)">pop</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="ruT">
+    <h2 id="ruT">Rules</h2>
+    <ul class="rules" style="margin-top:var(--s-3)">
+      <li><b>Components use role tokens only.</b> No hex values outside tokens.css.</li>
+      <li><b>Data sits on solid plates.</b> Glass is for frames and summary cards, never behind tables, charts or forms.</li>
+      <li><b>One feature card per page.</b> The rest of the page stays quiet.</li>
+      <li><b>Status is a word plus a colour.</b> Chart status colours are never reused as series.</li>
+      <li><b>Glass falls back to opaque</b> when the browser can't blur or the person asks for reduced transparency.</li>
+      <li><b>Check every change</b> in Glass and Flat, light and dark, four themes, desktop and 390px. Accessibility checks must stay clean.</li>
+    </ul>
+  </section>
+</main>
+<script>NayaAppearance.mount(document.getElementById('apPanel'));</script>
+</body>
+</html>

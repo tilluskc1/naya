@@ -5,11 +5,18 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 
 ## New base: `app/` (28 Nov 2026)
 
-`app/index.html` + `app/glass.css` is the new starting point: the owner's Glass mockup of Today,
-rebuilt 1:1 in HTML/CSS (night blue on desktop, dusty blue on phones, system font).
-Only the home page (Today) exists. Do not mix in the v8 prototype (`src/`, `index.html`): no v8 data,
-layout or shell. Build other pages only when the owner asks. Flat and other colour themes come later
-as token overrides on top of `app/glass.css`.
+`app/` is the starting point. Do not mix in the v8 prototype (`src/`, root `index.html`): no v8 data, layout or shell.
+- `app/tokens.css` – design foundations v2.0 (locked once the owner approves): primitives + semantic roles.
+  Axes on `<html>`: `data-look` glass (default) | flat, `data-mode` light | dark, `data-theme` blue (default) | steel | green | graphite,
+  `data-transparency` auto | reduced. Text size = html font-size; everything in rem.
+- `app/appearance.js` – Settings → Appearance (look, mode incl. System, theme, text size, transparency). Load in `<head>`.
+- `app/base.css` – reset, icons, focus, appearance controls, popover.
+- `app/index.html` + `app/today.css` – Today, the owner's Glass mockup 1:1. Home page only.
+- `app/foundations.html` – living reference of every token in the current look.
+Rules: components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
+solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated
+fixed-order set in tokens.css. Check every change across 2 looks × 2 modes × 4 themes × (1440, 390) + reduced transparency;
+axe must stay clean. Build other pages only when the owner asks.
 
 ## Layout (v8 prototype, legacy)
 
