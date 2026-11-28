@@ -88,8 +88,8 @@ const CK = Object.fromEntries(CHECKS.map((c) => [c.id, c]));
 
 /* ---------- state ---------- */
 const KEY = 'naya-v8-locked';
-const DEFAULT_BRAND = { name:'Meridian', label:'India workspace', logo:null, wide:false };
-const fresh = () => ({ brand:{ ...DEFAULT_BRAND }, role:'hr', theme:'lime', mode:'light', stage:'inputs', version:1, dec:{}, holds:{}, approvedAt:null, releasedAt:null, paidAt:null, publishedAt:null,
+const DEFAULT_BRAND = { name:'Meridian', label:'India workspace', logo:null, wide:false, look:'glass' };
+const fresh = () => ({ brand:{ ...DEFAULT_BRAND }, role:'hr', theme:'lime', mode:'light', look:null, stage:'inputs', version:1, dec:{}, holds:{}, approvedAt:null, releasedAt:null, paidAt:null, publishedAt:null,
   tab:'checks', regQ:'', regF:'all', pQ:'', pF:'all', pCity:'all', pTeam:'all', pSort:{ k:'name', d:1 }, sort:{ k:'name', d:1 }, readyCity:'all', agentOpen:null, thread:[],
   log:[{ at:'24 Nov, 06:00', who:'Naya', what:'Attendance import read 49 of 72 records. Pune file missing.' },
        { at:'24 Nov, 06:05', who:'Naya', what:'Compared 72 people with October. 9 findings attached to run v1.' },
@@ -472,7 +472,7 @@ function vPeople() {
 function drawerPerson(key) {
   const e = E[key], st = empStatus(e), c = calc(e), oc = openFor(key);
   return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
-    <header class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.role)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(st[0], st[1])}<span class="t-sm t-muted">${esc(e.team)} · ${esc(e.city)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.role)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(st[0], st[1])}<span class="t-sm t-muted">${esc(e.team)} · ${esc(e.city)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</div>
     <div class="drawer__body">
       ${e.lwd ? `<div class="alert alert--warning">${I('calendar')}<div><b>Last working day ${dDay(e.lwd)}.</b> Final wages are owned by Karan Malhotra, Finance.</div></div>` : ''}
       ${oc.length ? `<section><h3 class="t-h3" style="margin-bottom:8px">Open checks</h3>${oc.map(checkRow).join('')}</section>` : ''}
@@ -514,7 +514,7 @@ function drawerCheck(id) {
   const foot = editable ? `${btn('Cancel', { v:'ghost', action:'close' })}<button type="submit" form="decForm" class="btn btn--primary">Save decision</button>`
     : d && S.stage === 'inputs' && isHR() ? `${btn('Reopen', { v:'ghost', action:'reopen', id })}${btn('Done', { v:'primary', action:'close' })}` : btn('Close', { v:'primary', action:'close' });
   return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
-    <header class="drawer__head">${checkTile(c)}<div style="min-width:0"><p class="eyebrow">${esc(c.kind)} · ${esc(c.ref)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(c.title)}</h2><div style="margin-top:8px">${sevBadge(c)}</div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__head">${checkTile(c)}<div style="min-width:0"><p class="eyebrow">${esc(c.kind)} · ${esc(c.ref)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(c.title)}</h2><div style="margin-top:8px">${sevBadge(c)}</div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</div>
     <div class="drawer__body">
       <section class="stack" style="gap:12px"><h3 class="t-h3">What happened</h3><p>${esc(c.what)}</p>${ev}${c.todo ? `<div class="alert alert--warning">${I('alert')}<div><b>Before you decide.</b> ${esc(c.todo)}</div></div>` : ''}</section>
       ${p ? `<section class="card-head" style="border:1px solid var(--border);border-radius:var(--r-md);padding:12px 16px">${avatar(p.name, 'lg', tintOf(p.key))}<div style="min-width:0"><div class="row__title">${esc(p.name)}</div><div class="row__sub">${p.eid} · ${esc(p.team)} · ${esc(p.city)}</div></div><div class="card-head__end">${btn('Open pay', { size:'sm', action:'open-emp', id:p.key })}</div></section>` : ''}
@@ -526,7 +526,7 @@ function drawerEmp(key) {
   const e = E[key], c = calc(e), checks = checksFor(key);
   const canHold = isHR() && S.stage === 'inputs';
   return `<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwT">
-    <header class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.team)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(c.status[0], c.status[1])}<span class="t-sm t-muted">${esc(e.city)} · bank ending ${esc(e.bank)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</header>
+    <div class="drawer__head">${avatar(e.name, 'xl', tintOf(e.key))}<div style="min-width:0"><p class="eyebrow">${e.eid} · ${esc(e.team)}</p><h2 class="t-h2" id="dwT" tabindex="-1">${esc(e.name)}</h2><div style="margin-top:8px" class="btn-row">${badge(c.status[0], c.status[1])}<span class="t-sm t-muted">${esc(e.city)} · bank ending ${esc(e.bank)}</span></div></div>${btn('Close', { v:'ghost', iconOnly:true, icon:'x', action:'close' })}</div>
     <div class="drawer__body">
       <div class="slip__net"><span class="t-muted">${c.held ? 'Held from the bank batch' : 'Bank payout'}</span><b class="num">${inr(c.held ? c.owed : c.payout)}</b></div>
       ${c.held ? `<div class="alert alert--warning">${I('pause')}<div><b>Held.</b> ${inr(c.owed)} is owed and will be paid in an off-cycle run.</div></div>` : ''}
@@ -609,7 +609,8 @@ function mBrand() {
     <div class="field"><label for="bName">Company name</label><input class="input" id="bName" maxlength="40" value="${esc(b.name)}" data-input="bName" autocomplete="organization"><span class="hint">Shown beside a square logo, and as the logo’s text for screen readers.</span></div>
     <div class="field"><label for="bLabel">Header line</label><input class="input" id="bLabel" maxlength="40" value="${esc(b.label)}" data-input="bLabel" placeholder="India workspace"><span class="hint">A short line under the name, such as an entity or region.</span></div>
     <div class="field"><label for="bLogo">Logo</label><input class="input" id="bLogo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="padding-top:8px;height:auto;min-height:40px;border-radius:var(--r-sm)"><span class="hint" id="bHint">PNG, SVG, JPG or WebP, up to 500 KB. A wide logo (wordmark) is shown on its own; a square one sits next to the name.</span></div>
-    ${b.logo ? btn('Remove logo', { v:'ghost', size:'sm', icon:'x', action:'brand-nologo' }) : ''}`,
+    ${b.logo ? btn('Remove logo', { v:'ghost', size:'sm', icon:'x', action:'brand-nologo' }) : ''}
+    <div class="field"><span class="t-sm t-strong" id="bLookL">Default look for everyone</span><div class="seg" role="group" aria-labelledby="bLookL" style="align-self:flex-start">${LOOKS.map(([k, l]) => `<button type="button" aria-pressed="${(b.look || 'glass') === k}" data-action="brand-look" data-id="${k}">${l}</button>`).join('')}</div><span class="hint">People can still pick their own look in their profile menu.</span></div>`,
     btn('Reset to default', { v:'ghost', action:'brand-reset' }) + btn('Cancel', { action:'close' }) + btn('Save branding', { v:'primary', action:'brand-save' }));
 }
 const refreshBrandPreview = () => { const p = $('.brand--preview'); if (p) p.innerHTML = brandHTML(draft); };
@@ -618,9 +619,11 @@ const refreshBrandPreview = () => { const p = $('.brand--preview'); if (p) p.inn
 const THEMES = [['lime','Lime and sky','#dfff59','#8acbe0'],['ocean','Ocean','#a8e6f5','#ffd66b'],['forest','Forest','#cdeec0','#0d6b55'],['saffron','Saffron','#ffcf6e','#b04e0c']];
 function menuHTML() {
   return `<div class="pop" role="dialog" aria-label="Profile and appearance" id="menu" style="left:${innerWidth < 761 ? 12 : 100}px;bottom:${innerWidth < 761 ? 88 : 24}px;position:fixed">
-    <h4>View as</h4>${Object.values(USERS).map((u) => `<button type="button" class="opt" role="menuitemradio" aria-checked="${S.role === u.id}" data-action="role" data-id="${u.id}">${avatar(u.name, 'sm', u.id === 'fin' ? 1 : null)}<span>${esc(u.name)}<small>${esc(u.role)}</small></span>${S.role === u.id ? I('check', 'ic--sm') : ''}</button>`).join('')}
-    <hr class="divider" style="margin:8px 0"><h4>Theme</h4><div class="swatches" role="radiogroup" aria-label="Theme">${THEMES.map(([k, l, a, b]) => `<button type="button" class="swatch" role="radio" aria-checked="${S.theme === k}" aria-label="${l}" title="${l}" data-action="theme" data-id="${k}"><span style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></span></button>`).join('')}</div>
-    <h4>Mode</h4><div style="padding:4px 12px 8px"><div class="seg" role="group" aria-label="Mode">${[['light','Light'],['dark','Dark'],['system','System']].map(([k, l]) => `<button type="button" aria-pressed="${S.mode === k}" data-action="mode" data-id="${k}">${l}</button>`).join('')}</div></div>
+    <p class="pop__label">View as</p>${Object.values(USERS).map((u) => `<button type="button" class="opt" aria-pressed="${S.role === u.id}" data-action="role" data-id="${u.id}">${avatar(u.name, 'sm', u.id === 'fin' ? 1 : null)}<span>${esc(u.name)}<small>${esc(u.role)}</small></span>${S.role === u.id ? I('check', 'ic--sm') : ''}</button>`).join('')}
+    <hr class="divider" style="margin:8px 0"><p class="pop__label">Theme</p><div class="swatches" role="radiogroup" aria-label="Theme">${THEMES.map(([k, l, a, b]) => `<button type="button" class="swatch" role="radio" aria-checked="${S.theme === k}" aria-label="${l}" title="${l}" data-action="theme" data-id="${k}"><span style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></span></button>`).join('')}</div>
+    <p class="pop__label">Mode</p><div style="padding:4px 12px 8px"><div class="seg" role="group" aria-label="Mode">${[['light','Light'],['dark','Dark'],['system','System']].map(([k, l]) => `<button type="button" aria-pressed="${S.mode === k}" data-action="mode" data-id="${k}">${l}</button>`).join('')}</div></div>
+    <p class="pop__label">Look</p><div style="padding:4px 12px 4px"><div class="seg" role="group" aria-label="Look">${[['default','Company default'], ...LOOKS].map(([k, l]) => `<button type="button" aria-pressed="${(S.look || 'default') === k}" data-action="look" data-id="${k}">${l}</button>`).join('')}</div></div>
+    <p class="t-xs t-muted" style="padding:0 12px 8px">${esc(S.brand.name)} default: ${LOOKS.find((x) => x[0] === companyLook())[1]}.${(S.look || companyLook()) === 'glass' && glassBlocked() ? ' Glass is off on this device (reduced transparency or no blur support).' : ''}</p>
     <hr class="divider" style="margin:8px 0">${isHR() ? `<button type="button" class="opt" data-action="brand">${brandMark(S.brand)}<span>Company branding<small>Logo and name at the top</small></span></button>` : ''}<button type="button" class="opt" data-action="reset">${I('refresh', 'ic--sm')}<span>Reset demo data</span></button></div>`;
 }
 
@@ -661,9 +664,16 @@ function agentHTML() {
 
 /* ---------- render ---------- */
 let lastRoute = '';
+/* Look: the company sets the default (S.brand.look), each person may override (S.look).
+   Glass needs backdrop-filter and is skipped when the user asks for reduced transparency. */
+const LOOKS = [['glass','Glass'],['flat','Flat']];
+const companyLook = () => S.brand.look || 'glass';
+const glassBlocked = () => !(window.CSS && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) || matchMedia('(prefers-reduced-transparency: reduce)').matches;
+const effectiveLook = () => { const want = S.look || companyLook(); return want === 'glass' && glassBlocked() ? 'flat' : want; };
 function applyLook() {
   const root = document.documentElement;
   root.dataset.theme = S.theme;
+  root.dataset.look = effectiveLook();
   const dark = S.mode === 'dark' || (S.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.mode = dark ? 'dark' : 'light';
 }
@@ -767,12 +777,14 @@ const A = {
   role: (id) => { S.role = id; log('Switched view to ' + USERS[id].name + '.', 'Prototype'); toggleMenu(false); render(); toast('Viewing as ' + USERS[id].name); },
   theme: (id) => { S.theme = id; render(); toggleMenu(true); },
   mode: (id) => { S.mode = id; render(); toggleMenu(true); },
+  look: (id) => { S.look = id === 'default' ? null : id; render(); toggleMenu(true); },
+  'brand-look': (id) => { draft.look = id; refreshOverlay(mBrand); },
   brand: () => { toggleMenu(false); draft = { ...S.brand }; openOverlay(mBrand()); },
   'brand-nologo': () => { draft.logo = null; draft.wide = false; refreshOverlay(mBrand); },
   'brand-reset': () => { draft = { ...DEFAULT_BRAND }; refreshOverlay(mBrand); },
   'brand-save': () => { draft.name = (draft.name || '').trim(); if (!draft.name) { $('#bHint').textContent = 'Add a company name.'; $('#bName').focus(); return; }
     S.brand = { ...draft, label:(draft.label || '').trim() }; try { save(); } catch (e) {} log('Updated company branding.'); closeOverlay(); render(); toast('Branding saved'); },
-  reset: () => { const keep = { theme:S.theme, mode:S.mode, brand:S.brand }; S = Object.assign(fresh(), keep); toggleMenu(false); render(); toast('Demo data reset'); }
+  reset: () => { const keep = { theme:S.theme, mode:S.mode, look:S.look, brand:S.brand }; S = Object.assign(fresh(), keep); toggleMenu(false); render(); toast('Demo data reset'); }
 };
 
 document.addEventListener('click', (ev) => {
@@ -831,6 +843,7 @@ document.addEventListener('keydown', (ev) => {
 });
 addEventListener('hashchange', () => { closeOverlay(true); render(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S.mode === 'system' && applyLook());
+matchMedia('(prefers-reduced-transparency: reduce)').addEventListener('change', applyLook);
 render();
 })();
 

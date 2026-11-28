@@ -16,12 +16,23 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 No build step. Open `index.html` directly or serve the folder statically.
 Stylesheet order and script order matter: `data.js` must load before `app.js`.
 
-## Locked: design system v1.0 (27 Nov 2026)
+## Locked: design system v1.1 (28 Nov 2026)
 
 `src/styles/tokens.css` and `src/styles/components.css` are locked.
 Do not add, rename or change tokens or component styles without explicit approval from the owner.
 Accessibility fixes that keep the look (contrast, semantics) are allowed; note them in the commit.
 Page layouts (`layout.css`, `shell.css`) and the Today composition are NOT locked; they are being reworked (see `mocks/`).
+
+v1.1 adds a third appearance axis, Look, next to accent theme (`data-theme`) and mode (`data-mode`):
+- `data-look="flat"` | `"glass"` on `<html>`, set by `applyLook()` in app.js.
+- The company sets the default (`S.brand.look`, default `glass`, in Company branding); each person can override it
+  in the profile menu (`S.look`, `null` = company default). Glass is free on every plan.
+- Glass falls back to Flat automatically when the browser lacks `backdrop-filter` or the user asks for reduced transparency.
+- Only surfaces that use `--bg-glass` turn translucent: cards, rail, agent panel, search and run chips.
+  Tables, drawers, modals, menus, inputs, payslips and the mobile dock stay on solid `--bg-surface` in every look,
+  so dense text always sits on a solid plate.
+- New tokens: `--bg-glass`, `--glass-blur`, `--glass-edge`, `--bg-shell`. Flat renders exactly as v1.0.
+- Check every change in 2 looks × 2 modes (light, dark) at desktop and 390px; axe must stay clean.
 
 ## Design system rules (from the v8 file, keep them)
 

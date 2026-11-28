@@ -5,7 +5,7 @@
 .shell{flex:1;min-width:0;display:flex;background:var(--bg-canvas);border-radius:var(--r-xl);overflow:hidden;height:calc(100vh - 24px);height:calc(100dvh - 24px)}
 
 /* ---------- Rail (left nav) ---------- */
-.rail{width:var(--rail-w);flex:none;background:var(--bg-surface);display:flex;flex-direction:column;align-items:center;padding:var(--s-5) 0 var(--s-4);gap:var(--s-2)}
+.rail{width:var(--rail-w);flex:none;background:var(--bg-glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);display:flex;flex-direction:column;align-items:center;padding:var(--s-5) 0 var(--s-4);gap:var(--s-2)}
 .brand{width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:var(--fw-semibold) 20px/1 var(--font-display);letter-spacing:-.04em;text-decoration:none;margin-bottom:var(--s-4)}
 .nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;gap:var(--s-1);width:100%;padding:0 var(--s-2)}
 .nav::-webkit-scrollbar{display:none}
@@ -30,7 +30,7 @@
 .greet h1{font:var(--fw-medium) var(--fs-3xl)/var(--lh-3xl) var(--font-display);letter-spacing:var(--track-tight);color:var(--text-strong)}
 .greet p{margin-top:2px;color:var(--text-muted);font-size:var(--fs-md)}
 .top-end{margin-left:auto;display:flex;align-items:center;gap:var(--s-2)}
-.runchip{height:var(--ctl-lg);display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:var(--r-full);background:var(--bg-surface);font-size:var(--fs-sm);white-space:nowrap}
+.runchip{height:var(--ctl-lg);display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border-radius:var(--r-full);background:var(--bg-glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);font-size:var(--fs-sm);white-space:nowrap}
 .runchip b{color:var(--text-strong);font-weight:var(--fw-semibold)}
 .ask-btn .ic{color:var(--accent)}
 [data-mode="dark"] .ask-btn .ic{color:var(--accent-strong)}
@@ -40,7 +40,7 @@
 .stack{display:flex;flex-direction:column;gap:var(--s-5)}
 
 /* ---------- Agent panel (docked right) ---------- */
-.agent{width:var(--agent-w);flex:none;background:var(--bg-surface);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.agent{width:var(--agent-w);flex:none;background:var(--bg-glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
 .agent[hidden]{display:none}
 .agent__head{display:flex;align-items:flex-start;gap:var(--s-3);padding:var(--s-5) var(--s-5) var(--s-4);border-bottom:1px solid var(--border)}
 .agent__head p{font-size:var(--fs-xs);color:var(--text-muted);margin-top:2px}

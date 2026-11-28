@@ -5,7 +5,7 @@
 
 /* ---------- B · Workspace sidebar (Warp-like) ---------- */
 :root{--rail-w:248px}
-.shell{background:var(--bg-subtle)}
+.shell{background:var(--bg-shell)}
 .rail{align-items:stretch;padding:var(--s-5) var(--s-3) var(--s-4);border-right:1px solid var(--border)}
 .rail .brand{width:auto;height:auto;background:none;display:flex;gap:10px;align-items:center;padding:0 var(--s-2);font-size:var(--fs-xl);color:var(--text-strong)}
 .rail .bmark{width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:16px}

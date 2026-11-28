@@ -22,6 +22,11 @@
   --bg-subtle:var(--n-50);
   --bg-sunken:var(--n-100);
   --bg-inverse:var(--n-950);
+  /* --- semantic: look (v1.1). Flat = solid surface; Glass overrides below --- */
+  --bg-glass:var(--n-0);
+  --bg-shell:var(--n-50);
+  --glass-blur:none;
+  --glass-edge:transparent;
   /* --- semantic: text --- */
   --text-strong:var(--n-950);
   --text:var(--n-800);
@@ -109,7 +114,7 @@
 
 /* ---------- Dark mode: surfaces + text, accents kept ---------- */
 [data-mode="dark"]{
-  --bg-outer:#050808;--bg-canvas:#0d1514;--bg-surface:#141d1c;--bg-subtle:#1b2625;--bg-sunken:#0f1817;--bg-inverse:#f1f6f5;
+  --bg-outer:#050808;--bg-canvas:#0d1514;--bg-surface:#141d1c;--bg-glass:#141d1c;--bg-shell:#1b2625;--bg-subtle:#1b2625;--bg-sunken:#0f1817;--bg-inverse:#f1f6f5;
   --text-strong:#f1f6f5;--text:#dbe4e2;--text-muted:#a5b2af;--text-faint:#8f9c99;--text-inverse:#0a1312;
   --border:#26322f;--border-strong:#34413e;--border-control:#6c7a77;
   --action:#f1f6f5;--on-action:#0a1312;--action-hover:#d6dfdd;
@@ -124,3 +129,29 @@
 [data-mode="dark"][data-theme="forest"]{--accent-tint:#163226}
 [data-mode="dark"][data-theme="saffron"]{--accent-tint:#3a2610}
 
+
+/* ---------- Look: Glass (design system v1.1) ----------
+   Only elements that use --bg-glass become translucent: cards, rail, agent panel,
+   search and run chips, mobile dock. Tables, drawers, modals, menus, inputs and
+   payslips keep solid --bg-surface plates in every look.
+   The app switches to Flat when the browser has no backdrop-filter or the user
+   asks for reduced transparency (see effectiveLook in app.js). */
+[data-look="glass"]{
+  --bg-outer:#b7c3d8;
+  --bg-canvas:linear-gradient(180deg,#e3eaf3 0%,#b4c6de 38%,#8fa7cc 100%);
+  --bg-shell:var(--bg-canvas);
+  --bg-glass:rgba(255,255,255,.58);
+  --glass-blur:blur(24px) saturate(160%);
+  --glass-edge:rgba(255,255,255,.75);
+  --shadow-card:0 10px 30px rgba(28,45,90,.10);
+}
+[data-look="glass"][data-mode="dark"]{
+  --bg-outer:#03060f;
+  --bg-canvas:linear-gradient(180deg,#050a1c 0%,#0b1640 50%,#1d2d6b 100%);
+  --bg-shell:var(--bg-canvas);
+  --bg-surface:#111a38;--bg-subtle:#18244a;--bg-sunken:#0d1530;
+  --bg-glass:rgba(24,36,82,.42);
+  --glass-edge:rgba(255,255,255,.10);
+  --border:#24315c;--border-strong:#33427a;
+  --shadow-card:0 10px 30px rgba(0,0,0,.35);
+}
