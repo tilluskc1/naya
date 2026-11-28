@@ -1,5 +1,6 @@
 /* Naya base: reset, type defaults, icons, focus, appearance controls. Uses tokens.css roles only. */
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--surface-2);color:var(--text);font:var(--fw-regular) var(--fs-md)/var(--lh-md) var(--font);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0}

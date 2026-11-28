@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naya Component Library</title>
+<script src="appearance.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="components.css">
+<style>
+/* catalog page layout only */
+body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
+.lib-band{background:var(--canvas);padding:var(--s-8) max(var(--s-4),env(safe-area-inset-left,0px)) var(--s-8) max(var(--s-4),env(safe-area-inset-right,0px));margin-bottom:var(--s-6)}
+.lib-band .lib-hero{max-width:78rem;margin:0 auto}
+.lib{padding:0 max(var(--s-4),env(safe-area-inset-left,0px)) 0 max(var(--s-4),env(safe-area-inset-right,0px))}
+.lib{max-width:78rem;margin:0 auto;display:grid;gap:var(--s-6);grid-template-columns:minmax(0,1fr)}
+.sec,.demo,.stage{grid-template-columns:minmax(0,1fr)}
+.demo > *,.cols2 > *{min-width:0}
+.lib-hero h1{color:var(--canvas-ink);font:var(--fw-bold) var(--fs-hero)/var(--lh-hero) var(--font-display);letter-spacing:var(--track-hero)}
+.lib-hero h1 span{display:block;color:var(--canvas-accent);font-weight:var(--fw-light);font-size:var(--fs-hero-2);letter-spacing:var(--track-hero-2)}
+.lib-hero p{margin-top:var(--s-3);color:var(--canvas-ink-soft);max-width:62ch}
+.lib-toc{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-4)}
+.lib-toc a{height:2rem;display:inline-flex;align-items:center;padding:0 var(--s-3);border-radius:var(--r-pill);background:var(--chip-bg);border:1px solid var(--chip-edge);color:var(--chip-ink);font-size:var(--fs-xs);text-decoration:none}
+.sec{display:grid;gap:var(--s-4)}
+.sec > h2{color:var(--text-strong);font:var(--fw-semibold) var(--fs-h1)/var(--lh-h1) var(--font-display)}
+.sec > p{color:var(--text-muted);max-width:68ch;margin-top:calc(-1 * var(--s-2))}
+.demo{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--s-6);display:grid;gap:var(--s-5)}
+.demo h3{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-muted)}
+.cols2{display:grid;gap:var(--s-5);grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr))}
+.stage{background:var(--canvas);background-size:100% 64rem;background-position:0 -18rem;border-radius:var(--r-2xl);padding:var(--s-6);display:grid;gap:var(--s-4)}
+.stage--hero{background-position:0 -20rem}
+#apPanel{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-6)}
+.sec[id]{scroll-margin-top:var(--s-6)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9M7 13.5l5-5 5 5M5 4h14"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M9.5 4.5v15M14.5 4.5v15"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.8 7-5.8s6.2 2.2 7 5.8"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 15c1.8.8 3 2.4 3.5 5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M7 15h3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+</svg>
+
+<div class="lib-band">
+  <header class="lib-hero">
+    <h1>Component library<span>Naya v1.0 · HR and payroll</span></h1>
+    <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
+    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#hris">HR patterns</a></nav>
+  </header>
+</div>
+<main class="lib">
+
+  <section class="sec" id="appearance" aria-labelledby="h-ap">
+    <h2 id="h-ap">Appearance</h2>
+    <div class="demo"><div id="apPanel"></div></div>
+  </section>
+
+  <!-- ============ ACTIONS ============ -->
+  <section class="sec" id="actions" aria-labelledby="h-act">
+    <h2 id="h-act">Actions</h2>
+    <p>One primary action per view. Labels say exactly what happens.</p>
+    <div class="demo">
+      <h3>Buttons</h3>
+      <div class="n-btn-group">
+        <button type="button" class="n-btn n-btn--primary">Approve run</button>
+        <button type="button" class="n-btn n-btn--secondary">Save draft</button>
+        <button type="button" class="n-btn n-btn--ghost">Cancel</button>
+        <button type="button" class="n-btn n-btn--accent">Ask Naya</button>
+        <button type="button" class="n-btn n-btn--danger">Hold pay</button>
+        <button type="button" class="n-btn n-btn--secondary" disabled>Release batch</button>
+        <button type="button" class="n-btn n-btn--primary" data-busy="Generating…">Generate payslips</button>
+      </div>
+      <h3>Sizes and icons</h3>
+      <div class="n-btn-group" style="align-items:center">
+        <button type="button" class="n-btn n-btn--primary n-btn--lg">Fix Kavya <span class="n-sub">· 2 min</span></button>
+        <button type="button" class="n-btn n-btn--secondary"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-plus"/></svg>Add employee</button>
+        <button type="button" class="n-btn n-btn--secondary n-btn--sm"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg>Download</button>
+        <button type="button" class="n-btn n-btn--ghost n-btn--icon" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
+        <div class="n-menu-wrap">
+          <button type="button" class="n-btn n-btn--secondary" aria-haspopup="menu" aria-expanded="false" aria-controls="m-run">Run actions<svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="n-menu" role="menu" id="m-run" hidden style="left:0;top:calc(100% + 4px)">
+            <button type="button" role="menuitem">Lock run v1</button>
+            <button type="button" role="menuitem">Download bank file</button>
+            <button type="button" role="menuitem">View activity</button>
+            <hr>
+            <button type="button" role="menuitem" class="n-danger">Discard draft</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FORMS ============ -->
+  <section class="sec" id="forms" aria-labelledby="h-forms">
+    <h2 id="h-forms">Forms</h2>
+    <p>Labels above fields, hints under them, errors that say what to fix. Fields sit on solid surfaces in every look.</p>
+    <div class="demo">
+      <form class="n-form" onsubmit="event.preventDefault()">
+        <div class="n-field"><label class="n-label" for="f-name">Full name as on PAN<span class="n-req" aria-hidden="true">*</span></label><input class="n-input" id="f-name" value="Kavya R Menon" autocomplete="name" required><span class="n-hint">Must match the bank account holder.</span></div>
+        <div class="n-field"><label class="n-label" for="f-pan">PAN</label><input class="n-input n-mono" id="f-pan" value="ABCPM1234" aria-invalid="true" aria-describedby="f-pan-err"><span class="n-error" id="f-pan-err"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-alert"/></svg>PAN has 10 characters. This one has 9.</span></div>
+        <div class="n-field"><label class="n-label" for="f-ctc">Monthly gross</label><div class="n-affix"><span aria-hidden="true">₹</span><input class="n-input n-num" id="f-ctc" inputmode="numeric" value="52,500"></div></div>
+        <div class="n-field"><label class="n-label" for="f-dept">Department</label><div class="n-select"><select id="f-dept"><option>Engineering</option><option>Operations</option><option selected>Finance</option><option>Customer Success</option></select><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-d"/></svg></div></div>
+        <div class="n-field"><label class="n-label" for="f-regime">Tax regime <span class="n-opt">(chosen per employee)</span></label><div class="n-select"><select id="f-regime"><option>Not chosen yet</option><option>New regime</option><option>Old regime</option></select><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-d"/></svg></div><span class="n-hint">Naya never picks this silently.</span></div>
+        <div class="n-field"><label class="n-label" for="f-uan">UAN</label><input class="n-input" id="f-uan" value="100 9876 5432" disabled><span class="n-hint">Read from the PF portal. Locked.</span></div>
+        <div class="n-field n-combo" style="grid-column:1/-1" data-options='[{"label":"Rohit Sen","sub":"Finance · approver"},{"label":"Pooja Nair","sub":"Engineering · Bengaluru"},{"label":"Arjun Rao","sub":"Operations · Pune"},{"label":"Sneha Das","sub":"Operations · Pune"},{"label":"Kavya Menon","sub":"Customer Success · joined 16 Nov"},{"label":"Neha Kulkarni","sub":"Operations manager"}]'>
+          <label class="n-label" for="f-backup">Backup approver</label>
+          <input class="n-input" id="f-backup" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="f-backup-list" placeholder="Search a person" autocomplete="off">
+          <ul class="n-listbox" role="listbox" id="f-backup-list" hidden></ul>
+          <span class="n-hint">Takes over if Rohit hasn't approved within 4 hours.</span>
+        </div>
+        <div class="n-field" style="grid-column:1/-1"><label class="n-label" for="f-note">Note for Finance</label><textarea class="n-textarea" id="f-note">Kavya's bank name differs by initials only. Employee confirmed with a cancelled cheque on 22 Nov.</textarea></div>
+      </form>
+      <div class="cols2">
+        <fieldset class="n-fieldset"><legend>PF for this employee</legend>
+          <label class="n-check"><input type="radio" name="pf" checked><span>Enrolled<small>12% of basic, capped at ₹15,000 wage</small></span></label>
+          <label class="n-check"><input type="radio" name="pf"><span>Not enrolled<small>Needs a Form 11 declaration on file</small></span></label>
+        </fieldset>
+        <div class="n-stack" style="gap:var(--s-3)">
+          <label class="n-check"><input type="checkbox" checked><span>Send payslips by email</span></label>
+          <label class="n-check"><input type="checkbox"><span>Include reimbursements in the bank file</span></label>
+          <label class="n-switch"><input type="checkbox" role="switch" checked>Remind managers about missing check-outs</label>
+          <div class="n-seg" data-single role="group" aria-label="Pay frequency"><button type="button" aria-pressed="true">Monthly</button><button type="button" aria-pressed="false">Semi-monthly</button><button type="button" aria-pressed="false">Weekly</button></div>
+        </div>
+      </div>
+      <div class="cols2">
+        <div class="n-field n-daterange-wrap"><span class="n-label" id="dr-l">Attendance period</span>
+          <div class="n-daterange" role="group" aria-labelledby="dr-l"><label class="sr" for="dr-a">From</label><input class="n-input" type="date" id="dr-a" value="2026-11-01"><span class="n-muted" aria-hidden="true">to</span><label class="sr" for="dr-b">To</label><input class="n-input" type="date" id="dr-b" value="2026-11-23"></div>
+          <div class="n-presets" role="group" aria-label="Quick ranges"><button type="button" class="n-filter" data-preset="7" aria-pressed="false">Last 7 days</button><button type="button" class="n-filter" data-preset="30" aria-pressed="false">Last 30 days</button><button type="button" class="n-filter" data-preset="0" aria-pressed="true">Month to date</button></div>
+        </div>
+        <label class="n-drop"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><b>Upload PF registration</b><span>Drop a photo or PDF, or choose a file. Naya reads the number and shows it back for you to confirm.</span><input type="file" class="sr" accept="image/*,application/pdf"><span data-file class="n-hint"></span></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATUS ============ -->
+  <section class="sec" id="status" aria-labelledby="h-st">
+    <h2 id="h-st">Status and feedback</h2>
+    <p>Status is always a word plus a colour. Alerts say what happened and what to do.</p>
+    <div class="demo">
+      <div class="n-row"><span class="n-badge n-badge--success">Ready</span><span class="n-badge n-badge--warning">Check</span><span class="n-badge n-badge--danger">Blocked</span><span class="n-badge n-badge--info">Waiting on Finance</span><span class="n-badge">Not started</span><span class="n-badge n-badge--plain">PAY-NOV-26 · v1</span></div>
+      <div class="n-row"><span class="n-tag">Bengaluru <button type="button" data-remove aria-label="Remove Bengaluru"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="n-tag">Engineering <button type="button" data-remove aria-label="Remove Engineering"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-x"/></svg></button></span><span class="n-tag">Joined this month <button type="button" data-remove aria-label="Remove Joined this month"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="n-avatars" role="img" aria-label="Approvers: Aarav Rao, Rohit Sen, Neha Kulkarni"><span class="n-avatar" aria-hidden="true">AR</span><span class="n-avatar" data-tint="2" aria-hidden="true">RS</span><span class="n-avatar" data-tint="3" aria-hidden="true">NK</span></span>
+        <span class="n-tip"><button type="button" class="n-btn n-btn--ghost n-btn--icon n-btn--sm" aria-describedby="tip-pt"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-info"/></svg><span class="sr">About professional tax</span></button><span role="tooltip" id="tip-pt">Karnataka ₹200 when gross is ₹25,000 or more</span></span>
+        <span class="n-muted" style="font-size:var(--fs-sm)">Search anywhere <span class="n-kbd">⌘</span> <span class="n-kbd">K</span></span>
+      </div>
+      <div class="cols2">
+        <div class="n-stack">
+          <div class="n-progress"><div class="n-progress__top"><span>People ready</span><b class="n-num">68 of 72</b></div><div class="n-bar" role="progressbar" aria-label="People ready" aria-valuenow="68" aria-valuemin="0" aria-valuemax="72"><i style="width:94%"></i></div></div>
+          <div class="n-progress"><div class="n-progress__top"><span>Monthly budget used</span><b class="n-num">94% of ₹40,00,000</b></div><div class="n-bar n-bar--warning" role="progressbar" aria-label="Monthly budget used" aria-valuenow="94" aria-valuemin="0" aria-valuemax="100"><i style="width:94%"></i></div></div>
+          <ol class="n-stepper" style="--n:5" aria-label="Payroll run stages"><li class="is-done"><b>Inputs</b>72 of 72</li><li class="is-current" aria-current="step"><b>Checks</b>4 open</li><li><b>Approval</b>0 of 2</li><li><b>Payment</b>Wed 25</li><li><b>Payslips</b>Thu 26</li></ol>
+        </div>
+        <dl class="n-dl"><div><dt>Run</dt><dd>PAY-NOV-26 · v1</dd></div><div><dt>People paid</dt><dd>72</dd></div><div><dt>Gross</dt><dd>₹52,40,000</dd></div><div><dt>Deductions</dt><dd>₹3,80,000</dd></div><div class="n-total"><dt>Net payable</dt><dd>₹48,60,000</dd></div></dl>
+      </div>
+      <div class="n-stack" style="gap:var(--s-3)">
+        <div class="n-alert" role="status"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-info"/></svg><div><b>Attendance imported.</b> <span>72 of 72 records from HR Cloud, 06:00 today.</span></div></div>
+        <div class="n-alert n-alert--success" role="status"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-ok"/></svg><div><b>Payslips published.</b> <span>People can see them in self-service.</span></div></div>
+        <div class="n-alert n-alert--warning" role="status"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-alert"/></svg><div><b>2 missing check-outs.</b> <span>Paid as present; their manager confirms later.</span></div><button type="button" class="n-btn n-btn--secondary n-btn--sm">Remind managers</button></div>
+        <div class="n-alert n-alert--danger" role="alert"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Bank file rejected.</b> <span>HDFC needs the IFSC column in uppercase. Fix the format and download again.</span></div></div>
+        <p class="n-note"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Pay, bank and PAN are visible only to people with payroll access.</b> Bank details go only to your bank.</span></p>
+      </div>
+      <div class="cols2">
+        <div class="n-empty"><span class="n-empty__icon"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg></span><h3>Nothing blocks the run</h3><p>Every check has a decision. Approvals open when you lock run v1.</p><button type="button" class="n-btn n-btn--primary">Lock run v1</button></div>
+        <div class="n-stack" aria-busy="true" aria-label="Loading people"><span class="n-skel" style="width:60%"></span><span class="n-skel" style="width:90%"></span><span class="n-skel" style="width:75%"></span><span class="n-skel" style="width:40%"></span><span class="n-row"><span class="n-spinner" role="status" aria-label="Loading"></span><span class="n-muted">Loading people…</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NAVIGATION ============ -->
+  <section class="sec" id="nav" aria-labelledby="h-nav">
+    <h2 id="h-nav">Navigation</h2>
+    <div class="demo">
+      <nav class="n-crumbs" aria-label="Breadcrumb"><ol><li><a href="#nav">People</a></li><li><a href="#nav">Customer Success</a></li><li><span aria-current="page">Kavya Menon</span></li></ol></nav>
+      <div>
+        <div class="n-tabs" role="tablist" aria-label="Run sections">
+          <button type="button" role="tab" id="t1" aria-selected="true" aria-controls="p1" tabindex="0">Open items <span class="n-count">4</span></button>
+          <button type="button" role="tab" id="t2" aria-selected="false" aria-controls="p2" tabindex="-1">Register</button>
+          <button type="button" role="tab" id="t3" aria-selected="false" aria-controls="p3" tabindex="-1">Changes</button>
+          <button type="button" role="tab" id="t4" aria-selected="false" aria-controls="p4" tabindex="-1">Activity</button>
+        </div>
+        <div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0"><p class="n-muted">4 items: Kavya's bank name, Pooja's reimbursement, Arjun and Sneha's check-outs.</p></div>
+        <div role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden><p class="n-muted">72 people, gross ₹52,40,000.</p></div>
+        <div role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden><p class="n-muted">6 pay changes since October.</p></div>
+        <div role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0" hidden><p class="n-muted">12 events since the run was created.</p></div>
+      </div>
+      <div class="n-row">
+        <nav class="n-pager" aria-label="Pages, example"><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="Previous page" disabled><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-l"/></svg></button><button type="button" class="n-btn n-btn--ghost n-btn--sm" aria-current="page">1</button><button type="button" class="n-btn n-btn--ghost n-btn--sm">2</button><button type="button" class="n-btn n-btn--ghost n-btn--sm">3</button><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="Next page"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-r"/></svg></button></nav>
+        <span class="n-spacer"></span>
+        <button type="button" class="n-btn n-btn--secondary" data-palette><svg class="ic ic--sm" aria-hidden="true"><use href="#i-search"/></svg>Search people, checks and pages <span class="n-kbd">⌘K</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OVERLAYS ============ -->
+  <section class="sec" id="overlays" aria-labelledby="h-ov">
+    <h2 id="h-ov">Overlays</h2>
+    <p>Dialogs confirm decisions. Drawers show detail without leaving the page; on phones they become bottom sheets.</p>
+    <div class="demo">
+      <div class="n-btn-group">
+        <button type="button" class="n-btn n-btn--primary" data-open="dlg-lock">Lock run v1</button>
+        <button type="button" class="n-btn n-btn--secondary" data-open="drw-person">Open Kavya's record</button>
+        <button type="button" class="n-btn n-btn--secondary" data-toast="Reminder sent to Rohit Sen" data-undo="Undo">Remind Rohit</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA GRID ============ -->
+  <section class="sec" id="grid" aria-labelledby="h-grid">
+    <h2 id="h-grid">Data grid</h2>
+    <p>Search, status filters, sorting, selection with bulk actions, column choice, compact rows, paging and totals. Pay is hidden unless the viewer has payroll access.</p>
+    <div class="n-plate n-plate--flush" id="people-grid"></div>
+  </section>
+
+  <!-- ============ LISTS ============ -->
+  <section class="sec" id="lists" aria-labelledby="h-lists">
+    <h2 id="h-lists">Lists and cards</h2>
+    <div class="cols2">
+      <div class="demo"><h3>People list</h3>
+        <ul class="n-list">
+          <li><span class="n-avatar" aria-hidden="true">KM</span><span><b>Kavya Menon</b><small>Customer Success · joined 16 Nov</small></span><span class="n-badge n-badge--warning">Check</span></li>
+          <li><span class="n-avatar" data-tint="2" aria-hidden="true">PN</span><span><b>Pooja Nair</b><small>Engineering · reimbursement pending</small></span><span class="n-badge n-badge--info">Waiting on Rohit</span></li>
+          <li><span class="n-avatar" data-tint="3" aria-hidden="true">AR</span><span><b>Arjun Rao</b><small>Operations · no check-out 20 Nov</small></span><span class="n-badge n-badge--warning">Check</span></li>
+        </ul>
+      </div>
+      <div class="demo"><h3>Documents</h3>
+        <ul class="n-list">
+          <li><span class="n-file" aria-hidden="true">PDF</span><span><b>Offer letter, Kavya Menon</b><small>Read by Naya · pay confirmed 18 Nov</small></span><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="Download offer letter"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg></button></li>
+          <li><span class="n-file" aria-hidden="true">JPG</span><span><b>Cancelled cheque</b><small>Uploaded by Kavya · 22 Nov</small></span><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="Download cancelled cheque"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg></button></li>
+          <li><span class="n-file" aria-hidden="true">TXT</span><span><b>HDFC bank file, November</b><small>Draft · not released</small></span><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="Download bank file"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg></button></li>
+        </ul>
+      </div>
+      <div class="demo"><h3>Notifications</h3>
+        <ul class="n-list n-notif">
+          <li class="is-unread"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span><b>Rohit opened the draft</b><small>10 min ago</small></span><span class="n-badge n-badge--plain">Approvals</span></li>
+          <li class="is-unread"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span><b>Kavya's bank name needs a check</b><small>1 h ago</small></span><span class="n-badge n-badge--plain">Bank</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span><b>Attendance imported</b><small>06:00</small></span><span class="n-badge n-badge--plain">Time</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="n-cards">
+      <article class="n-pcard"><div class="n-person"><span class="n-avatar n-avatar--lg" aria-hidden="true">KM</span><span><b>Kavya Menon</b><small>Support specialist · Bengaluru</small></span></div><dl class="n-dl"><div><dt>Joined</dt><dd>16 Nov 2026</dd></div><div><dt>Manager</dt><dd>Neha Kulkarni</dd></div><div><dt>Status</dt><dd><span class="n-badge n-badge--warning">Check</span></dd></div></dl></article>
+      <article class="n-pcard"><div class="n-person"><span class="n-avatar n-avatar--lg" data-tint="2" aria-hidden="true">PN</span><span><b>Pooja Nair</b><small>Engineer · Bengaluru</small></span></div><dl class="n-dl"><div><dt>Joined</dt><dd>3 Mar 2024</dd></div><div><dt>Manager</dt><dd>Rahul Iyer</dd></div><div><dt>Status</dt><dd><span class="n-badge n-badge--info">Waiting on Rohit</span></dd></div></dl></article>
+      <article class="n-pcard"><div class="n-person"><span class="n-avatar n-avatar--lg" data-tint="3" aria-hidden="true">AR</span><span><b>Arjun Rao</b><small>Operations lead · Pune</small></span></div><dl class="n-dl"><div><dt>Joined</dt><dd>12 Jul 2022</dd></div><div><dt>Manager</dt><dd>Neha Kulkarni</dd></div><div><dt>Status</dt><dd><span class="n-badge n-badge--warning">Check</span></dd></div></dl></article>
+      <article class="n-pcard"><div class="n-person"><span class="n-avatar n-avatar--lg" data-tint="1" aria-hidden="true">SD</span><span><b>Sneha Das</b><small>Operations · Pune</small></span></div><dl class="n-dl"><div><dt>Joined</dt><dd>1 Feb 2025</dd></div><div><dt>Manager</dt><dd>Neha Kulkarni</dd></div><div><dt>Status</dt><dd><span class="n-badge n-badge--success">Ready</span></dd></div></dl></article>
+    </div>
+  </section>
+
+  <!-- ============ CHARTS ============ -->
+  <section class="sec" id="charts" aria-labelledby="h-ch">
+    <h2 id="h-ch">Charts and reports</h2>
+    <p>Every chart has a hover and keyboard tooltip, a legend when there is more than one series, and a table view. Charts sit on solid plates.</p>
+    <div class="demo">
+      <div class="n-row">
+        <div class="n-field n-daterange-wrap" style="flex:1 1 26rem"><span class="n-label" id="rp-l">Report period</span>
+          <div class="n-daterange" role="group" aria-labelledby="rp-l"><label class="sr" for="rp-a">From</label><input class="n-input" type="date" id="rp-a" value="2026-06-01"><span class="n-muted" aria-hidden="true">to</span><label class="sr" for="rp-b">To</label><input class="n-input" type="date" id="rp-b" value="2026-11-30"></div>
+        </div>
+        <div class="n-field"><label class="n-label" for="rp-loc">Location</label><div class="n-select"><select id="rp-loc"><option>All locations</option><option>Bengaluru</option><option>Pune</option></select><svg class="ic ic--sm" aria-hidden="true"><use href="#i-chev-d"/></svg></div></div>
+        <button type="button" class="n-btn n-btn--secondary" style="align-self:flex-end" data-toast="Report exported to Excel"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+      </div>
+    </div>
+    <div class="n-grid">
+      <div class="n-kpi"><span class="n-kpi__label">Net payable, November</span><span class="n-kpi__value">₹48.6 L</span><span class="n-kpi__delta is-up"><b>+₹1.1 L</b> vs October</span></div>
+      <div class="n-kpi"><span class="n-kpi__label">Headcount</span><span class="n-kpi__value">72</span><span class="n-kpi__delta is-up"><b>+2</b> vs October</span></div>
+      <div class="n-kpi"><span class="n-kpi__label">Attrition, last 12 months</span><span class="n-kpi__value">8.3%</span><span class="n-kpi__delta is-down"><b>+1.2 pts</b> vs last year</span></div>
+      <div class="n-kpi"><span class="n-kpi__label">Statutory due this month</span><span class="n-kpi__value">₹1.5 L</span><span class="n-kpi__delta"><b>3 dues</b> by 20 Dec</span></div>
+    </div>
+    <div class="stage" aria-label="Summary tiles on glass">
+      <div class="n-grid">
+        <div class="n-kpi n-kpi--glass"><span class="n-kpi__label">People ready</span><span class="n-kpi__value">68 of 72</span><span class="n-kpi__delta"><b>4 left</b> before Tue 6 pm</span></div>
+        <div class="n-kpi n-kpi--glass"><span class="n-kpi__label">Approvals</span><span class="n-kpi__value">0 of 2</span><span class="n-kpi__delta"><b>You</b> then Rohit Sen</span></div>
+        <div class="n-kpi n-kpi--glass"><span class="n-kpi__label">Payday</span><span class="n-kpi__value">Wed 25</span><span class="n-kpi__delta"><b>2 days</b> from today</span></div>
+      </div>
+    </div>
+    <div class="cols2">
+      <figure class="n-chart" id="ch-cost" style="margin:0"><div class="n-chart__head"><div><h3>Payroll cost by month</h3><p>Gross pay, ₹ lakh</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+      <figure class="n-chart" id="ch-mix" style="margin:0"><div class="n-chart__head"><div><h3>Cost breakdown</h3><p>Net pay and deductions, ₹ lakh</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+      <figure class="n-chart" id="ch-head" style="margin:0"><div class="n-chart__head"><div><h3>Joiners and leavers</h3><p>People per month</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+      <figure class="n-chart" id="ch-ot" style="margin:0"><div class="n-chart__head"><div><h3>Overtime by team</h3><p>Hours in November</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+      <figure class="n-chart" id="ch-att" style="margin:0"><div class="n-chart__head"><div><h3>Attendance, November</h3><p>Share of people present each working day</p></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+    </div>
+  </section>
+
+  <!-- ============ NAYA SURFACES ============ -->
+  <section class="sec" id="surfaces" aria-labelledby="h-sf">
+    <h2 id="h-sf">Naya surfaces</h2>
+    <p>The seven screens Naya shows when a decision needs one: evidence card, sheet (the data grid above), chart (above), document, timeline, form and signature. Plus Ask Naya.</p>
+    <div class="stage stage--hero">
+      <article class="n-evidence" aria-labelledby="ev-t">
+        <div class="n-evidence__top"><span>Needs a check · 1 of 4</span><span class="n-avatar n-avatar--lg" aria-hidden="true">KM</span></div>
+        <h3 id="ev-t">Kavya Menon’s bank name differs from her PAN</h3>
+        <p>Only the initials differ, so this is a check, not a block. Pay as usual or hold: you decide.</p>
+        <dl class="n-compare"><div><dt>Bank account holder</dt><dd><mark>K</mark> MENON</dd></div><div><dt>Name on PAN</dt><dd><mark>KAVYA R</mark> MENON</dd></div></dl>
+        <div class="n-sources" style="margin-top:var(--s-4)"><a class="n-source" href="#surfaces"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-file"/></svg>Bank proof, 17 Nov</a><a class="n-source" href="#surfaces"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-file"/></svg>PAN card, 16 Nov</a></div>
+        <div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-toast="Marked as paid as usual. Logged.">Pay as usual</button><button type="button" class="n-btn n-btn--secondary n-btn--lg" data-toast="Kavya's pay held. Logged for Finance.">Hold pay</button><span class="n-muted">Due Tue 6 pm</span></div>
+      </article>
+      <div class="n-composer"><span class="n-mark" aria-hidden="true">N</span><label class="sr" for="ask-in">Ask Naya</label><input id="ask-in" placeholder="Ask Naya..." autocomplete="off"><button type="button" class="n-btn n-btn--ghost n-btn--icon" aria-label="Speak"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button><button type="button" class="n-btn n-btn--primary n-btn--icon" aria-label="Send"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+    </div>
+    <div class="cols2">
+      <div class="demo"><h3>Ask Naya</h3>
+        <div class="n-thread">
+          <p class="n-msg n-msg--me">Why is Pooja's pay lower this month?</p>
+          <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><p>Pooja's net pay is ₹4,210 lower because her travel reimbursement of ₹4,210 is still waiting for Rohit's approval. Her salary hasn't changed.</p><div class="n-sources"><a class="n-source" href="#surfaces">Reimbursement EXP-221</a><a class="n-source" href="#surfaces">October payslip</a></div><div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Reminder drafted for Rohit Sen">Remind Rohit</button><button type="button" class="n-btn n-btn--ghost n-btn--sm">Show the calculation</button></div></div></div>
+        </div>
+      </div>
+      <div class="demo"><h3>Form: setup by questions</h3>
+        <form class="n-question" onsubmit="event.preventDefault()">
+          <div class="n-question__chapter"><span class="n-badge n-badge--plain">Chapter 5 of 9</span>PF and ESI</div>
+          <div class="n-bar" role="progressbar" aria-label="Setup progress" aria-valuenow="5" aria-valuemin="0" aria-valuemax="9"><i style="width:55%"></i></div>
+          <fieldset class="n-fieldset"><legend><h3 style="font:inherit">Is Meridian India registered for ESI?</h3></legend>
+            <label class="n-choice"><input type="radio" name="esi" checked><span><b>Yes, registered</b><small>We'll read the ESI code from your registration document next.</small></span></label>
+            <label class="n-choice"><input type="radio" name="esi"><span><b>No, not registered</b><small>Naya won't deduct ESI. You can change this later.</small></span></label>
+          </fieldset>
+          <div class="n-confirm"><span class="n-hint">You said earlier</span><p style="color:var(--text-strong);font-weight:var(--fw-semibold)">PF: registered, code KA/BNG/0012345</p></div>
+          <div class="n-btn-group"><button type="button" class="n-btn n-btn--ghost">Back</button><button type="submit" class="n-btn n-btn--primary">Confirm and continue</button></div>
+        </form>
+      </div>
+      <div class="demo"><h3>Timeline: approvals and activity</h3>
+        <ol class="n-timeline">
+          <li class="is-done"><span class="n-tl-dot"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-check"/></svg></span><div><b>Draft prepared</b><small>Naya · from 72 attendance records</small></div><span class="n-r">Mon 23, 06:05</span></li>
+          <li class="is-current" aria-current="step"><span class="n-tl-dot">1</span><div><b>You approve</b><small>Payroll admin · backup Neha Kulkarni</small></div><span class="n-r">Due Tue 6 pm</span></li>
+          <li><span class="n-tl-dot">2</span><div><b>Rohit Sen approves</b><small>Finance · opens after you</small></div><span class="n-r">Due Tue 6 pm</span></li>
+          <li><span class="n-tl-dot">3</span><div><b>Finance releases the bank file</b><small>Separate from preparer and approver</small></div><span class="n-r">Wed 25</span></li>
+        </ol>
+      </div>
+      <div class="demo" data-sign><h3>Signature: approve the run</h3>
+        <div class="n-sign">
+          <dl class="n-dl"><div><dt>Run</dt><dd>PAY-NOV-26 · v1</dd></div><div><dt>People</dt><dd>72</dd></div><div class="n-total"><dt>Net payable</dt><dd>₹48,60,000</dd></div></dl>
+          <p class="n-sign__who"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-user"/></svg><span>Signing as <b>Aarav Rao</b>, payroll admin. You didn't prepare this run.</span></p>
+          <label class="n-check"><input type="checkbox"><span>I've reviewed the 4 open items and the change from October.<small>If the run changes after you approve, you'll approve again.</small></span></label>
+          <div class="n-btn-group"><button type="button" class="n-btn n-btn--primary" data-approve>Approve run v1</button><button type="button" class="n-btn n-btn--secondary">Send back with a note</button></div>
+        </div>
+      </div>
+    </div>
+    <article class="n-doc" aria-labelledby="slip-t">
+      <header class="n-doc__head"><div><h3 id="slip-t">Payslip · November 2026</h3><p class="n-muted">Meridian India Pvt Ltd · Bengaluru</p></div><div style="text-align:right"><b style="color:var(--text-strong)">Kavya Menon</b><p class="n-muted n-mono">EMP-073 · PAN ABCPM1234K</p></div></header>
+      <div class="n-doc__cols">
+        <div><h4>Earnings</h4><dl class="n-dl"><div><dt>Basic</dt><dd>₹13,125</dd></div><div><dt>HRA</dt><dd>₹6,563</dd></div><div><dt>Special allowance</dt><dd>₹6,562</dd></div><div class="n-total"><dt>Gross (15 of 30 days)</dt><dd>₹26,250</dd></div></dl></div>
+        <div><h4>Deductions</h4><dl class="n-dl"><div><dt>PF (employee)</dt><dd>₹1,575</dd></div><div><dt>Professional tax</dt><dd>₹200</dd></div><div><dt>TDS</dt><dd>₹0</dd></div><div class="n-total"><dt>Total</dt><dd>₹1,775</dd></div></dl></div>
+      </div>
+      <div class="n-net"><span class="n-muted">Net pay, credited Wed 25 Nov</span><b>₹24,475</b></div>
+      <p class="n-doc__foot">Amounts are fictional and use simplified statutory rules. Generated by Naya; approved by Aarav Rao and Rohit Sen.</p>
+      <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Payslip downloaded"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-download"/></svg>Download PDF</button></div>
+    </article>
+  </section>
+
+  <!-- ============ HR PATTERNS ============ -->
+  <section class="sec" id="hris" aria-labelledby="h-hr">
+    <h2 id="h-hr">HR patterns</h2>
+    <div class="demo">
+      <div class="n-profile"><span class="n-avatar n-avatar--xl" aria-hidden="true">KM</span><div><h3>Kavya Menon</h3><p>Support specialist · Customer Success · Bengaluru · reports to Neha Kulkarni</p></div><div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary">Message</button><button type="button" class="n-btn n-btn--primary">Edit record</button></div></div>
+      <h3>Leave balance</h3>
+      <div class="n-balance"><div><b>12</b><span>Earned leave, days</span></div><div><b>6</b><span>Sick leave, days</span></div><div><b>2</b><span>Casual leave, days</span></div><div><b>1</b><span>Optional holiday</span></div></div>
+    </div>
+  </section>
+</main>
+
+<!-- overlays -->
+<div class="n-dialog" id="dlg-lock" role="dialog" aria-modal="true" aria-labelledby="dlg-lock-t" hidden>
+  <div class="n-dialog__head"><h2 id="dlg-lock-t">Lock run v1?</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="n-dialog__body"><p>Locking freezes pay for 72 people at ₹48,60,000 and sends the run to Rohit Sen for approval. You can unlock it, but that creates v2 and both approvals start again.</p><div class="n-alert n-alert--warning"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-alert"/></svg><div><b>4 items are still open.</b> They go to Finance on the draft.</div></div></div>
+  <div class="n-dialog__foot"><button type="button" class="n-btn n-btn--ghost" data-close>Cancel</button><button type="button" class="n-btn n-btn--primary" data-close data-toast="Run v1 locked. Rohit Sen can approve.">Lock run v1</button></div>
+</div>
+<div class="n-drawer" id="drw-person" role="dialog" aria-modal="true" aria-labelledby="drw-t" hidden>
+  <div class="n-drawer__head"><span class="n-avatar n-avatar--lg" aria-hidden="true">KM</span><div><h2 id="drw-t">Kavya Menon</h2><p class="n-muted">EMP-073 · Customer Success</p></div><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="n-drawer__body">
+    <dl class="n-dl"><div><dt>Joined</dt><dd>16 Nov 2026</dd></div><div><dt>Days paid</dt><dd>15 of 30</dd></div><div><dt>Gross</dt><dd>₹26,250</dd></div><div><dt>Net</dt><dd>₹24,475</dd></div><div><dt>Bank</dt><dd>HDFC ••••4821</dd></div></dl>
+    <div class="n-alert n-alert--warning"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Bank name check.</b> Initials differ from PAN.</div></div>
+  </div>
+  <div class="n-drawer__foot"><button type="button" class="n-btn n-btn--ghost" data-close>Close</button><button type="button" class="n-btn n-btn--primary" data-close data-toast="Kavya marked as checked">Mark as checked</button></div>
+</div>
+<div class="n-palette" id="n-palette" role="dialog" aria-modal="true" aria-label="Search" hidden data-items='[{"label":"Kavya Menon","kind":"Person","icon":"user"},{"label":"Pooja Nair","kind":"Person","icon":"user"},{"label":"Rohit Sen","kind":"Person","icon":"user"},{"label":"Bank name check, Kavya","kind":"Check","icon":"alert"},{"label":"Missing check-outs, 20 Nov","kind":"Check","icon":"alert"},{"label":"November payroll run","kind":"Page","icon":"card"},{"label":"Approvals","kind":"Page","icon":"lock"},{"label":"People","kind":"Page","icon":"people"},{"label":"Settings: Appearance","kind":"Page","icon":"search"}]'>
+  <label class="sr" for="pal-in">Search people, checks and pages</label>
+  <input class="n-input" id="pal-in" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="Search people, checks and pages" autocomplete="off">
+  <ul role="listbox" id="pal-list" aria-label="Results"></ul>
+</div>
+
+<script src="components.js"></script>
+<script>
+(function () {
+  NayaAppearance.mount(document.getElementById('apPanel'));
+  NayaUI.init();
+  /* 72 fictional employees, Meridian India */
+  var first = ['Aditi','Rohan','Sneha','Karthik','Pooja','Arjun','Kavya','Vikram','Meera','Imran','Divya','Rahul','Ananya','Siddharth','Nisha','Varun','Priya','Aman','Ishita','Dev','Tanvi','Kunal','Riya','Harsh'];
+  var last = ['Kulkarni','Menon','Rao','Ghosh','Nair','Iyer','Shah','Das','Patil','Sheikh','Joshi','Reddy'];
+  var teams = ['Engineering','Operations','Finance','Customer Success','Sales','Design'];
+  var statuses = ['Ready','Ready','Ready','Ready','Ready','Ready','Ready','Ready','Ready','Check','Blocked','Held'];
+  var rows = [];
+  for (var i = 0; i < 72; i++) {
+    var gross = 28000 + ((i * 7919) % 70) * 1000;
+    var pf = Math.round(Math.min(gross * 0.5, 15000) * 0.12), pt = 200, tds = gross > 80000 ? Math.round((gross - 80000) * 0.1) : 0;
+    rows.push({ id: 'EMP-' + String(i + 1).padStart(3, '0'), name: first[i % first.length] + ' ' + last[(i * 5) % last.length], team: teams[i % teams.length], city: i % 3 === 2 ? 'Pune' : 'Bengaluru', status: statuses[(i * 7) % statuses.length], gross: gross, ded: pf + pt + tds, net: gross - pf - pt - tds });
+  }
+  NayaGrid(document.getElementById('people-grid'), {
+    label: 'People in the November run', rows: rows, statuses: ['Ready', 'Check', 'Blocked', 'Held'], sortKey: 'name',
+    columns: [{ k: 'name', label: 'Person' }, { k: 'team', label: 'Team', hideable: true }, { k: 'city', label: 'Location', hideable: true }, { k: 'status', label: 'Status' }, { k: 'gross', label: 'Gross', money: true, hideable: true }, { k: 'ded', label: 'Deductions', money: true, hideable: true }, { k: 'net', label: 'Net pay', money: true }]
+  });
+  var L = function (v) { return '₹' + v.toFixed(1) + ' L'; };
+  NayaChart.line(document.getElementById('ch-cost'), { title: 'Payroll cost by month', xLabel: 'Month', categories: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], series: [{ name: 'Gross pay', values: [48.2, 48.9, 49.6, 50.4, 51.3, 52.4] }], min: 45, format: L, tick: function (v) { return v.toFixed(0); }, summary: 'Line chart. Gross pay rose from ₹48.2 L in June to ₹52.4 L in November.' });
+  NayaChart.bar(document.getElementById('ch-mix'), { title: 'Cost breakdown', xLabel: 'Month', stacked: true, categories: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], series: [{ name: 'Net pay', values: [44.7, 45.3, 46.0, 46.7, 47.5, 48.6] }, { name: 'PF and ESI', values: [2.6, 2.7, 2.7, 2.8, 2.9, 2.9] }, { name: 'PT and TDS', values: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9] }], format: L, tick: function (v) { return v.toFixed(0); }, summary: 'Stacked bar chart of net pay, PF and ESI, and PT and TDS by month, June to November.' });
+  NayaChart.bar(document.getElementById('ch-head'), { title: 'Joiners and leavers', xLabel: 'Month', categories: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], series: [{ name: 'Joiners', values: [3, 1, 4, 2, 2, 3] }, { name: 'Leavers', values: [1, 2, 0, 1, 2, 1] }], format: function (v) { return v + (v === 1 ? ' person' : ' people'); }, tick: function (v) { return v.toFixed(0); }, padL: 36, summary: 'Grouped bar chart. November had 3 joiners and 1 leaver.' });
+  NayaChart.hbar(document.getElementById('ch-ot'), { title: 'Overtime by team', xLabel: 'Team', categories: ['Operations', 'Customer Success', 'Engineering', 'Sales', 'Finance', 'Design'], series: [{ name: 'Overtime hours', values: [126, 84, 40, 22, 12, 6] }], format: function (v) { return v + ' h'; }, summary: 'Bar chart. Operations logged the most overtime, 126 hours.' });
+  var att = []; for (var d = 1; d <= 30; d++) { var wd = new Date(2026, 10, d).getDay(); att.push(wd === 0 || wd === 6 ? null : 0.78 + ((d * 37) % 22) / 100); }
+  NayaChart.heat(document.getElementById('ch-att'), { values: att, firstWeekday: 6 });
+})();
+</script>
+</body>
+</html>

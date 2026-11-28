@@ -134,7 +134,7 @@
   --line:rgba(11,14,26,.10);--line-strong:var(--n-200);
   /* actions and accent */
   --action:var(--n-950);--action-hover:var(--n-800);--on-action:#ffffff;
-  --accent:var(--c-600);--accent-text:var(--c-600);--accent-tint:var(--c-50);--on-accent:#ffffff;--mark:var(--c-mark);
+  --accent:var(--c-600);--accent-text:var(--c-600);--accent-tint:var(--c-50);--on-accent:#ffffff;--mark:var(--c-mark);--on-mark:#ffffff;
   --focus:var(--c-600);
   /* status: word + colour, never colour alone */
   --success-ink:var(--success-700);--success-bg:var(--success-100);--success-mark:var(--success-500);
@@ -147,6 +147,10 @@
   --chart-1:var(--cat-1);--chart-2:var(--cat-2);--chart-3:var(--cat-3);--chart-4:var(--cat-4);
   --chart-5:var(--cat-5);--chart-6:var(--cat-6);--chart-7:var(--cat-7);--chart-8:var(--cat-8);
   --chart-grid:#e7e9ef;--chart-axis:#c2c7d3;--chart-ink:var(--n-950);--chart-ink-soft:var(--n-600);
+  /* controls, rows, overlays */
+  --input-bg:var(--surface);--input-edge:#7d849e;--input-edge-hover:var(--n-600);--input-disabled:var(--n-50);
+  --row-hover:var(--n-25);--row-selected:var(--c-50);--scrim:rgba(11,14,26,.45);
+  --tooltip-bg:var(--n-950);--tooltip-ink:#ffffff;--skeleton:var(--n-100);--skeleton-shine:var(--n-50);
   /* material */
   --panel-blur:none;--panel-shadow:var(--e-1);--card-shadow:var(--e-1);
 }
@@ -182,6 +186,9 @@
   --chart-1:var(--cat-d-1);--chart-2:var(--cat-d-2);--chart-3:var(--cat-d-3);--chart-4:var(--cat-d-4);
   --chart-5:var(--cat-d-5);--chart-6:var(--cat-d-6);--chart-7:var(--cat-d-7);--chart-8:var(--cat-d-8);
   --chart-grid:#262b40;--chart-axis:#3a4058;--chart-ink:#eef1f8;--chart-ink-soft:#a9b0c8;
+  --input-edge:#6b7390;--input-edge-hover:#a9b0c8;--input-disabled:#12162a;
+  --row-hover:#1b2034;--row-selected:#1a2140;--scrim:rgba(0,0,0,.6);
+  --tooltip-bg:#eef1f8;--tooltip-ink:var(--n-950);--skeleton:#1d2236;--skeleton-shine:#262b42;
   --panel-shadow:none;--card-shadow:none;
 }
 
@@ -219,6 +226,7 @@
   --rail-bg:rgba(255,255,255,.03);--rail-ink:#b4bad0;--canvas-ink-low:#b4bad0;
   --chip-bg:rgba(255,255,255,.06);--chip-ink:#eef1f8;--chip-edge:rgba(255,255,255,.12);
   --surface:#141a30;--surface-2:#1a2140;--surface-3:#10152a;
+  --input-disabled:#10152a;--row-hover:#1a2140;--row-selected:#1d2756;
   --container-bg:rgba(255,255,255,.06);--container-edge:rgba(255,255,255,.10);--container-ink:#eef1f8;--container-ink-soft:#b4bad0;
   --frost-bg:color-mix(in srgb,var(--c-900) 62%,transparent);--frost-edge:rgba(255,255,255,.10);--frost-sheen:inset 0 1px 0 rgba(255,255,255,.08);
   --frost-strong-bg:color-mix(in srgb,var(--c-900) 80%,transparent);
