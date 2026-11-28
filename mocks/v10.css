@@ -1,0 +1,108 @@
+/* =====================================================================
+   NAYA · TODAY v10 PROPOSAL: the run register (mock only)
+   Semantic tokens only. Overrides layout/shell, never tokens or components.
+   World: the payroll register and the bank batch. Figures in mono,
+   ruled totals, sign-off stamps. No icon in card titles, no sparkle.
+   ===================================================================== */
+
+/* ---------- title area: run stages ---------- */
+.topbar:has(.stagebar) .runchip{display:none}
+.topbar:has(.stagebar) .greet{flex:1}
+.v10-title{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap}
+.v10-cutoff{font-size:var(--fs-sm);color:var(--text-muted)}
+.greet .stagebar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-3);margin-top:var(--s-2);font-size:var(--fs-sm);color:var(--text-muted)}
+.stagebar li{display:inline-flex;align-items:center;gap:var(--s-2);white-space:nowrap}
+.stagebar li+li::before{content:"";width:12px;height:1px;background:var(--border-strong);margin-right:var(--s-1)}
+.stagebar .sb-dot{width:16px;height:16px;border-radius:var(--r-full);box-shadow:inset 0 0 0 1.5px var(--border-control);display:grid;place-items:center;flex:none}
+.stagebar .sb-dot .ic{width:12px;height:12px;stroke-width:2.4}
+.stagebar li.done .sb-dot{background:var(--text-strong);color:var(--bg-surface);box-shadow:none}
+.stagebar li.cur{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.stagebar li.cur .sb-dot{box-shadow:inset 0 0 0 5px var(--text-strong)}
+.stagebar .sb-count{display:none;font-weight:var(--fw-regular);color:var(--text-muted)}
+
+/* ---------- quiet chrome: no lime outside content ---------- */
+.nav-item[aria-current="page"] .nav-ic{background:var(--action);color:var(--on-action)}
+.me .avatar{box-shadow:0 0 0 2px var(--border-strong);background:var(--bg-sunken);color:var(--text-strong)}
+.rail .bmark,.mbrand .bmark{background:var(--bg-inverse);color:var(--text-inverse)}
+.ask-btn .ic,[data-mode="dark"] .ask-btn .ic{color:inherit}
+
+/* ---------- page grid: register + side column ---------- */
+.v10{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:var(--s-4);align-items:start}
+.v10-side{display:flex;flex-direction:column;gap:var(--s-4)}
+
+/* ---------- the register ---------- */
+.v10-reg{padding:0;overflow:hidden}
+.v10-reg__head{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s-4);padding:var(--s-6) var(--s-6) var(--s-4)}
+.v10-reg__head p{margin-top:var(--s-1)}
+.v10-payout{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.mono-fig{font:var(--fw-medium) var(--fs-2xl)/var(--lh-2xl) var(--font-mono);color:var(--text-strong);letter-spacing:0;font-variant-numeric:tabular-nums}
+.v10-table{overflow-x:auto}
+.v10-table table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.v10-table th,.v10-table td{padding:10px var(--s-3);text-align:left;vertical-align:top;border-top:1px solid var(--border);font-weight:var(--fw-regular)}
+.v10-table th:first-child,.v10-table td:first-child{padding-left:var(--s-6)}
+.v10-table th:last-child,.v10-table td:last-child{padding-right:var(--s-6)}
+.v10-table thead th{border-top:1px solid var(--border-strong);background:var(--bg-subtle);color:var(--text-muted);font-size:var(--fs-xs);font-weight:var(--fw-medium);padding-top:8px;padding-bottom:8px;white-space:nowrap}
+.v10-table .n{text-align:right;font-family:var(--font-mono);font-size:13px;color:var(--text-strong);white-space:nowrap;font-variant-numeric:tabular-nums}
+.v10-table thead .n{font-family:var(--font-sans);font-size:var(--fs-xs);color:var(--text-muted)}
+.v10-name{display:block;color:var(--text-strong);font-weight:var(--fw-medium)}
+.v10-table tbody th small{display:block;font-size:var(--fs-xs);color:var(--text-muted);margin-top:2px}
+.v10-st{white-space:nowrap;color:var(--text-muted)}
+.v10-st.warn{color:var(--warning-text);font-weight:var(--fw-medium)}
+.v10-st.info{color:var(--info-text);font-weight:var(--fw-medium)}
+.v10-rest th,.v10-rest td{background:var(--bg-subtle)}
+.v10-table tfoot th,.v10-table tfoot td{border-top:3px double var(--border-control);color:var(--text-strong);font-weight:var(--fw-semibold)}
+.v10-table tfoot .n{font-weight:var(--fw-medium)}
+.v10-note{padding:var(--s-3) var(--s-6) 0}
+
+/* ---------- sign-off: the signature detail ---------- */
+.v10-sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:var(--s-4);align-items:stretch;padding:var(--s-5) var(--s-6) var(--s-6);margin-top:var(--s-4);border-top:1px solid var(--border)}
+.v10-stamp{display:flex;flex-direction:column;gap:2px;padding:var(--s-3) var(--s-4);border:1.5px dashed var(--border-control);border-radius:var(--r-sm)}
+.v10-stamp.done{border-style:solid;border-color:var(--text-strong)}
+.v10-stamp span{font-size:var(--fs-xs);color:var(--text-muted)}
+.v10-stamp b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.v10-stamp small{font-size:var(--fs-xs);color:var(--text-muted)}
+.v10-act{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:var(--s-3)}
+.v10-act b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+
+/* ---------- side lists ---------- */
+.v10-sh{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-bottom:var(--s-2)}
+.v10-list li{border-top:1px solid var(--border)}
+.v10-list li:first-child{border-top:0}
+.v10-check{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);padding:10px 0;border:0;background:none;text-align:left;border-radius:var(--r-xs,4px)}
+.v10-check:hover b{text-decoration:underline;text-underline-offset:3px}
+.v10-check b,.v10-dates b{display:block;color:var(--text-strong);font-weight:var(--fw-medium);font-size:var(--fs-sm)}
+.v10-check small,.v10-dates small{display:block;color:var(--text-muted);font-size:var(--fs-xs)}
+.v10-check em{font-style:normal;font-size:var(--fs-xs);font-weight:var(--fw-medium);white-space:nowrap}
+.v10-check em.crit{color:var(--danger-text)}
+.v10-check em.rev{color:var(--warning-text)}
+.v10-more{display:inline-block;margin-top:var(--s-2)}
+.v10-dates li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:var(--s-3);align-items:baseline;padding:10px 0}
+.v10-dates time{font-family:var(--font-mono);font-size:13px;color:var(--text-strong)}
+.v10-dates i{font-style:normal;font-family:var(--font-mono);font-size:13px;color:var(--text-strong)}
+
+/* ---------- responsive ---------- */
+@container page (max-width:1100px){.v10{grid-template-columns:minmax(0,1fr)}}
+@container page (max-width:620px){
+  .v10-table .opt{display:none}
+  .v10-reg__head{flex-direction:column;align-items:flex-start}
+  .v10-payout{align-items:flex-start}
+  .v10-sign{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .v10-act{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .stagebar li:not(.cur){display:none}
+  .stagebar .sb-count{display:inline}
+  .v10-cutoff{display:none}
+  .dock [aria-current="page"]{background:var(--bg-sunken);color:var(--text-strong)}
+}
+
+/* v10.1: one-line rows so totals and sign-off sit above the fold */
+.v10-table tbody th{width:38%}
+.v10-table tbody th small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.v10-table:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.v10-table tbody th{width:30%}
+.v10-table th,.v10-table td{padding-left:var(--s-2);padding-right:var(--s-2)}
+.v10-table .n{font-size:12.5px}
+.v10-table tbody th small{max-width:230px}
+@container page (max-width:620px){.v10-table .m-hide{display:none}.v10-table tbody th small{max-width:200px}}
+.v10-table tbody th small{max-width:190px}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="lime" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Naya · Today v10 (mock)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../src/styles/tokens.css">
+<link rel="stylesheet" href="../src/styles/components.css">
+<link rel="stylesheet" href="../src/styles/layout.css">
+<link rel="stylesheet" href="../src/styles/shell.css">
+<link rel="stylesheet" href="v10.css">
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<div class="app">
+  <div class="shell">
+    <nav class="rail" aria-label="Main">
+      <a class="brand" href="#today" id="brand"></a>
+      <div class="nav" id="nav"></div>
+      <div class="rail-foot"><button type="button" class="me" id="me" data-action="menu" aria-haspopup="dialog"></button><span class="me-name" id="meName"></span></div>
+      <p class="powered">Powered by Naya</p>
+    </nav>
+    <div class="main">
+      <header class="topbar">
+        <a class="mbrand" href="#today" id="mbrand"></a>
+        <div class="greet" id="greet"></div>
+        <div class="top-end">
+          <span class="runchip" id="runchip"></span>
+          <button type="button" class="searchpill" data-action="find" aria-haspopup="dialog" aria-label="Search people, checks and pages"><svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span class="lbl">Search people, checks</span><kbd class="kbd">⌘K</kbd></button>
+          <button type="button" class="btn btn--primary btn--lg ask-btn" aria-label="Ask Naya" data-action="agent-toggle" data-agent-toggle aria-controls="agent" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/></svg><span class="lbl">Ask Naya</span></button>
+        </div>
+      </header>
+      <div class="workarea">
+        <main class="page" id="page" tabindex="-1"></main>
+        <aside class="agent" id="agent" aria-labelledby="agT" hidden></aside>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="dock" id="dock" aria-label="Main"></nav>
+<div id="overlay"></div>
+<div id="menuRoot"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="../src/js/data.js"></script>
+<script src="app-v10.js"></script>
+</body>
+</html>
