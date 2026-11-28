@@ -3,7 +3,15 @@
 HR and payroll web app prototype. Current build: v8, shell locked 27 Nov 2026.
 Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it is the baseline).
 
-## Layout
+## New base: `app/` (28 Nov 2026)
+
+`app/index.html` + `app/glass.css` is the new starting point: the owner's Glass mockup of Today,
+rebuilt 1:1 in HTML/CSS (night blue on desktop, dusty blue on phones, system font).
+Only the home page (Today) exists. Do not mix in the v8 prototype (`src/`, `index.html`): no v8 data,
+layout or shell. Build other pages only when the owner asks. Flat and other colour themes come later
+as token overrides on top of `app/glass.css`.
+
+## Layout (v8 prototype, legacy)
 
 - `index.html` – page markup, loads styles and scripts in order
 - `src/styles/tokens.css` – design tokens: primitives, semantic roles, themes, dark mode
