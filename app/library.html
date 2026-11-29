@@ -69,7 +69,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
   <header class="lib-hero">
     <h1>Component library<span>Naya v1.0 · HR and payroll</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
-    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#hris">HR patterns</a></nav>
+    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a></nav>
   </header>
 </div>
 <main class="lib">
@@ -366,6 +366,26 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
     </article>
   </section>
 
+  <!-- ============ CALENDAR ============ -->
+  <section class="sec" id="calendar" aria-labelledby="h-cal">
+    <h2 id="h-cal">Calendar</h2>
+    <p>Leave, holidays and payroll dates in one month view, with an agenda list for phones and screen readers. Arrow keys move between days; each day says who is away.</p>
+    <div class="n-cal" id="leave-cal"></div>
+  </section>
+
+  <!-- ============ ORG CHART ============ -->
+  <section class="sec" id="org" aria-labelledby="h-org">
+    <h2 id="h-org">Org chart</h2>
+    <p>Reporting lines with team sizes, open roles and who is away. Teams fold and unfold; on phones the chart becomes an indented list.</p>
+    <div class="n-orgwrap" id="org-chart">
+      <div class="n-orgwrap__head"><h3>Meridian India</h3><span class="n-badge n-badge--plain">17 people · 2 open roles</span>
+        <label class="n-affix n-affix--icon"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-search"/></svg><span class="sr">Find a person in the org chart</span><input class="n-input" type="search" placeholder="Find a person" data-org-find></label></div>
+      <p class="n-org-hint" data-org-result aria-live="polite"></p>
+      <div class="n-org"></div>
+      <p class="n-org-hint">Arrow keys move through the chart. Right opens a team, left closes it.</p>
+    </div>
+  </section>
+
   <!-- ============ HR PATTERNS ============ -->
   <section class="sec" id="hris" aria-labelledby="h-hr">
     <h2 id="h-hr">HR patterns</h2>
@@ -417,6 +437,34 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
     label: 'People in the November run', rows: rows, statuses: ['Ready', 'Check', 'Blocked', 'Held'], sortKey: 'name',
     columns: [{ k: 'name', label: 'Person' }, { k: 'team', label: 'Team', hideable: true }, { k: 'city', label: 'Location', hideable: true }, { k: 'status', label: 'Status' }, { k: 'gross', label: 'Gross', money: true, hideable: true }, { k: 'ded', label: 'Deductions', money: true, hideable: true }, { k: 'net', label: 'Net pay', money: true }]
   });
+  NayaCalendar(document.getElementById('leave-cal'), {
+    year: 2026, month: 10, today: '2026-11-23',
+    types: { earned: { label: 'Earned leave', color: 'var(--chart-1)' }, sick: { label: 'Sick leave', color: 'var(--chart-2)' }, casual: { label: 'Casual leave', color: 'var(--chart-3)' }, holiday: { label: 'Holiday', color: 'var(--chart-7)' }, payroll: { label: 'Payroll date', color: 'var(--text-strong)' } },
+    events: [
+      { date: '2026-11-01', type: 'holiday', title: 'Kannada Rajyotsava', note: 'Bengaluru office closed' },
+      { date: '2026-11-09', type: 'holiday', title: 'Diwali (company holiday)', note: 'All offices' },
+      { date: '2026-11-10', end: '2026-11-13', type: 'earned', title: 'Pooja Nair', note: 'Earned leave, 4 days · approved by Rahul Iyer' },
+      { date: '2026-11-17', end: '2026-11-18', type: 'sick', title: 'Arjun Rao', note: 'Sick leave, 2 days' },
+      { date: '2026-11-20', type: 'casual', title: 'Sneha Das', note: 'Casual leave, 1 day' },
+      { date: '2026-11-20', type: 'payroll', title: 'Input cutoff', note: 'Attendance and changes freeze for November' },
+      { date: '2026-11-24', type: 'payroll', title: 'Approvals due 6 pm', note: 'You, then Rohit Sen' },
+      { date: '2026-11-24', type: 'sick', title: 'Dev Shah', note: 'Sick leave, 1 day' },
+      { date: '2026-11-24', end: '2026-11-27', type: 'earned', title: 'Meera Das', note: 'Earned leave, 4 days' },
+      { date: '2026-11-25', type: 'payroll', title: 'Payday', note: 'Bank batch released by Finance' },
+      { date: '2026-11-26', type: 'payroll', title: 'Payslips go out', note: 'Self-service and email' },
+      { date: '2026-11-27', type: 'casual', title: 'Rohit Sen', note: 'Casual leave · backup approver Neha Kulkarni' },
+      { date: '2026-11-30', end: '2026-12-02', type: 'earned', title: 'Imran Sheikh', note: 'Earned leave, 3 days' },
+      { date: '2026-12-25', type: 'holiday', title: 'Christmas', note: 'All offices' },
+      { date: '2026-12-21', type: 'payroll', title: 'December input cutoff', note: 'Attendance and changes freeze' }
+    ]
+  });
+  NayaOrg(document.getElementById('org-chart'), { label: 'Meridian India reporting lines', root:
+    { name: 'Leela Kapoor', title: 'Managing Director', reports: [
+      { name: 'Rohit Sen', title: 'Head of Finance', reports: [ { name: 'Aarav Rao', title: 'Payroll admin' }, { name: 'Farah Khan', title: 'Accountant' }, { name: 'Finance analyst', title: 'Hiring · posted 2 Nov', open: true } ] },
+      { name: 'Neha Kulkarni', title: 'Operations manager', reports: [ { name: 'Arjun Rao', title: 'Operations lead', reports: [ { name: 'Sneha Das', title: 'Associate' }, { name: 'Imran Sheikh', title: 'Associate', status: 'On leave 30 Nov' }, { name: 'Tanvi Joshi', title: 'Associate' } ] }, { name: 'Vikram Patil', title: 'Shift supervisor' } ] },
+      { name: 'Rahul Iyer', title: 'Engineering manager', reports: [ { name: 'Pooja Nair', title: 'Engineer' }, { name: 'Dev Shah', title: 'Engineer', status: 'Sick today' , tone: 'warning' }, { name: 'Senior engineer', title: 'Hiring · posted 10 Nov', open: true } ] },
+      { name: 'Divya Rao', title: 'Customer Success lead', reports: [ { name: 'Kavya Menon', title: 'Support specialist', status: 'Joined 16 Nov', tone: 'success' }, { name: 'Meera Das', title: 'Support specialist', status: 'On leave', tone: 'info' } ] }
+    ] } });
   var L = function (v) { return '₹' + v.toFixed(1) + ' L'; };
   NayaChart.line(document.getElementById('ch-cost'), { title: 'Payroll cost by month', xLabel: 'Month', categories: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], series: [{ name: 'Gross pay', values: [48.2, 48.9, 49.6, 50.4, 51.3, 52.4] }], min: 45, format: L, tick: function (v) { return v.toFixed(0); }, summary: 'Line chart. Gross pay rose from ₹48.2 L in June to ₹52.4 L in November.' });
   NayaChart.bar(document.getElementById('ch-mix'), { title: 'Cost breakdown', xLabel: 'Month', stacked: true, categories: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], series: [{ name: 'Net pay', values: [44.7, 45.3, 46.0, 46.7, 47.5, 48.6] }, { name: 'PF and ESI', values: [2.6, 2.7, 2.7, 2.8, 2.9, 2.9] }, { name: 'PT and TDS', values: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9] }], format: L, tick: function (v) { return v.toFixed(0); }, summary: 'Stacked bar chart of net pay, PF and ESI, and PT and TDS by month, June to November.' });

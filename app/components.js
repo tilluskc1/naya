@@ -350,7 +350,125 @@
     var lg = $('[data-legend]', el); if (lg) lg.innerHTML = '<div class="n-heat-legend"><span>Fewer present</span>' + steps.map(function (s) { return '<i style="background:var(' + s + ')"></i>'; }).join('') + '<span>More present</span></div>';
   }
 
+
+  /* ---------- calendar ---------- */
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DOWS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function NayaCalendar(el, cfg) {
+    var st = { y: cfg.year, m: cfg.month, view: 'month', sel: cfg.today, focus: cfg.today };
+    var types = cfg.types;
+    function evOn(day) {
+      return cfg.events.filter(function (e) { var end = e.end || e.date; return day >= e.date && day <= end; });
+    }
+    function chip(e) { return '<span class="n-ev" style="--ev:' + types[e.type].color + '"><span>' + esc(e.title) + '</span></span>'; }
+    function label(d, evs) { return DOWS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + types[e.type].label + ')'; }).join('; ') : ', nothing scheduled'); }
+    function detail(day) {
+      var d = new Date(day + 'T00:00:00'), evs = evOn(day);
+      return '<h4>' + DOWS[(d.getDay() + 6) % 7] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</h4>' + (evs.length ? '<ul class="n-list">' + evs.map(function (e) { return '<li><span class="n-ev" style="--ev:' + types[e.type].color + ';width:auto">' + esc(types[e.type].label) + '</span><span><b>' + esc(e.title) + '</b><small>' + esc(e.note || '') + '</small></span><span></span></li>'; }).join('') + '</ul>' : '<p class="n-muted">Nothing scheduled. Everyone is expected in.</p>');
+    }
+    function draw(refocus) {
+      var first = new Date(st.y, st.m, 1), lead = (first.getDay() + 6) % 7, start = new Date(st.y, st.m, 1 - lead);
+      var head = '<div class="n-cal__head"><button type="button" class="n-btn n-btn--ghost n-btn--icon n-btn--sm" data-cal="prev" aria-label="Previous month">' + icon('chev-l', 'ic--sm') + '</button><h3 aria-live="polite">' + MONTHS[st.m] + ' ' + st.y + '</h3><button type="button" class="n-btn n-btn--ghost n-btn--icon n-btn--sm" data-cal="next" aria-label="Next month">' + icon('chev-r', 'ic--sm') + '</button><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-cal="today">Today</button>' +
+        '<div class="n-seg" role="group" aria-label="Calendar view"><button type="button" data-cal="month" aria-pressed="' + (st.view === 'month') + '">Month</button><button type="button" data-cal="agenda" aria-pressed="' + (st.view === 'agenda') + '">Agenda</button></div></div>' +
+        '<div class="n-cal__legend">' + Object.keys(types).map(function (k) { return '<span><i style="background:' + types[k].color + '"></i>' + esc(types[k].label) + '</span>'; }).join('') + '</div>';
+      var body;
+      if (st.view === 'agenda') {
+        var days = []; for (var d = new Date(st.y, st.m, 1); d.getMonth() === st.m; d.setDate(d.getDate() + 1)) { var k = iso(d), evs = evOn(k); if (evs.length) days.push([new Date(d), evs]); }
+        body = '<ul class="n-agenda">' + days.map(function (x) { return '<li><time datetime="' + iso(x[0]) + '">' + DOWS[(x[0].getDay() + 6) % 7].slice(0, 3) + ' ' + x[0].getDate() + ' ' + MONTHS[x[0].getMonth()].slice(0, 3) + '</time><div class="n-evs">' + x[1].map(chip).join('') + '</div></li>'; }).join('') + '</ul>';
+      } else {
+        var rows = '';
+        for (var w = 0; w < 6; w++) {
+          var cells = '';
+          for (var i = 0; i < 7; i++) {
+            var day = new Date(start); day.setDate(start.getDate() + w * 7 + i); var k2 = iso(day), ev = evOn(k2), out = day.getMonth() !== st.m;
+            var cls = [i > 4 ? 'is-weekend' : '', out ? 'is-out' : '', k2 === cfg.today ? 'is-today' : ''].join(' ');
+            cells += '<td class="' + cls + '"><button type="button" class="n-day" data-day="' + k2 + '" tabindex="' + (k2 === st.focus ? 0 : -1) + '" aria-pressed="' + (k2 === st.sel) + '" aria-label="' + esc(label(day, ev)) + '"' + (k2 === cfg.today ? ' aria-current="date"' : '') + '><span class="n-day__num" aria-hidden="true">' + day.getDate() + '</span>' +
+              ev.slice(0, 2).map(chip).join('') + (ev.length > 2 ? '<span class="n-more" aria-hidden="true">+' + (ev.length - 2) + ' more</span>' : '') +
+              '<span class="n-day__dots" aria-hidden="true">' + ev.slice(0, 3).map(function (e) { return '<i style="--ev:' + types[e.type].color + '"></i>'; }).join('') + '</span></button></td>';
+          }
+          rows += '<tr>' + cells + '</tr>';
+          var next = new Date(start); next.setDate(start.getDate() + (w + 1) * 7); if (next.getMonth() !== st.m && w >= 3) break;
+        }
+        body = '<table><caption class="sr">' + MONTHS[st.m] + ' ' + st.y + '. Use arrow keys to move between days, Enter to see details.</caption><thead><tr>' + DOWS.map(function (d) { return '<th scope="col"><abbr title="' + d + '">' + d.slice(0, 3) + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+      el.innerHTML = head + body + '<div class="n-cal__detail" aria-live="polite">' + detail(st.sel) + '</div>';
+      if (refocus) { var f = el.querySelector('[data-day="' + st.focus + '"]'); if (f) f.focus(); }
+    }
+    function move(days) {
+      var d = new Date(st.focus + 'T00:00:00'); d.setDate(d.getDate() + days); st.focus = iso(d);
+      if (d.getMonth() !== st.m || d.getFullYear() !== st.y) { st.y = d.getFullYear(); st.m = d.getMonth(); }
+      draw(true);
+    }
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cal]'), day = e.target.closest('[data-day]');
+      if (day) { st.sel = st.focus = day.getAttribute('data-day'); draw(true); return; }
+      if (!b) return; var a = b.getAttribute('data-cal');
+      if (a === 'prev' || a === 'next') { var d = new Date(st.y, st.m + (a === 'prev' ? -1 : 1), 1); st.y = d.getFullYear(); st.m = d.getMonth(); st.focus = iso(d); }
+      else if (a === 'today') { var t = new Date(cfg.today + 'T00:00:00'); st.y = t.getFullYear(); st.m = t.getMonth(); st.focus = st.sel = cfg.today; }
+      else st.view = a;
+      draw(); var again = el.querySelector('[data-cal="' + a + '"]'); if (again) again.focus();
+    });
+    el.addEventListener('keydown', function (e) {
+      if (!e.target.closest('[data-day]')) return;
+      var k = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+      if (k) { e.preventDefault(); move(k); }
+      else if (e.key === 'Home') { e.preventDefault(); var d = new Date(st.focus + 'T00:00:00'); move(-((d.getDay() + 6) % 7)); }
+      else if (e.key === 'End') { e.preventDefault(); var d2 = new Date(st.focus + 'T00:00:00'); move(6 - (d2.getDay() + 6) % 7); }
+    });
+    draw();
+  }
+
+  /* ---------- org chart ---------- */
+  function NayaOrg(el, cfg) {
+    var tree = el.querySelector('.n-org'), find = el.querySelector('[data-org-find]'), count = 0;
+    function size(n) { return (n.reports || []).reduce(function (a, c) { return a + 1 + size(c); }, 0); }
+    function node(n, level, open) {
+      count++;
+      var kids = n.reports || [], total = size(n), id = el.id + '-n' + count;
+      var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
+      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '" aria-label="' + esc((n.open ? 'Open role: ' : '') + n.name + ', ' + n.title + (kids.length ? ', ' + total + ' in team' : '') + (n.status ? ', ' + n.status : '')) + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
+        '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '" aria-hidden="true">' +
+          '<span class="n-avatar n-avatar--lg"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
+          '<span><b>' + esc(n.name) + '</b><small>' + esc(n.title) + '</small></span>' +
+          (n.status ? '<span class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
+          (kids.length ? '<span class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
+        '</div>' +
+        (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
+    }
+    tree.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + node(cfg.root, 1, true) + '</ul>';
+    var items = function () { return Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { var p = li.parentNode.closest('[role="treeitem"]'); while (p) { if (p.getAttribute('aria-expanded') === 'false') return false; p = p.parentNode.closest('[role="treeitem"]'); } return true; }); };
+    function focusItem(li) { tree.querySelectorAll('[role="treeitem"]').forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); }
+    var firstItem = tree.querySelector('[role="treeitem"]'); firstItem.tabIndex = 0;
+    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); }
+    function centre(li) { var n = li.querySelector('.n-node'), r = n.getBoundingClientRect(), t = tree.getBoundingClientRect(); tree.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
+    tree.addEventListener('click', function (e) { var n = e.target.closest('.n-node'); if (!n) return; var li = n.parentNode; toggle(li); focusItem(li); centre(li); });
+    requestAnimationFrame(function () { centre(firstItem); });
+    tree.addEventListener('keydown', function (e) {
+      var li = e.target.closest('[role="treeitem"]'); if (!li) return;
+      var vis = items(), i = vis.indexOf(li), exp = li.getAttribute('aria-expanded');
+      if (e.key === 'ArrowDown' && i < vis.length - 1) { e.preventDefault(); focusItem(vis[i + 1]); }
+      else if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); focusItem(vis[i - 1]); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); if (exp === 'false') toggle(li, true); else if (exp === 'true') focusItem(li.querySelector('[role="treeitem"]')); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); if (exp === 'true') toggle(li, false); else { var p = li.parentNode.closest('[role="treeitem"]'); if (p) focusItem(p); } }
+      else if (e.key === 'Home') { e.preventDefault(); focusItem(vis[0]); }
+      else if (e.key === 'End') { e.preventDefault(); focusItem(vis[vis.length - 1]); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(li); centre(li); }
+    });
+    if (find) find.addEventListener('input', function () {
+      var q = find.value.trim().toLowerCase(); tree.querySelectorAll('.n-node.is-hit').forEach(function (n) { n.classList.remove('is-hit'); });
+      var out = el.querySelector('[data-org-result]'); if (!q) { out.textContent = ''; return; }
+      var hit = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { return li.getAttribute('data-name').indexOf(q) > -1; })[0];
+      if (!hit) { out.textContent = 'No one matches "' + find.value + '".'; return; }
+      var p = hit.parentNode.closest('[role="treeitem"]'); while (p) { p.setAttribute('aria-expanded', 'true'); p = p.parentNode.closest('[role="treeitem"]'); }
+      hit.querySelector('.n-node').classList.add('is-hit'); hit.scrollIntoView({ block: 'nearest', inline: 'center' });
+      out.textContent = 'Found ' + hit.getAttribute('aria-label').split(',')[0] + '.';
+    });
+  }
+
   window.NayaUI = { init: init, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
   window.NayaGrid = NayaGrid;
   window.NayaChart = { bar: bar, line: line, hbar: hbar, heat: heat };
+  window.NayaCalendar = NayaCalendar;
+  window.NayaOrg = NayaOrg;
 })();

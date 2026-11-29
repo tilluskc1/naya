@@ -16,6 +16,8 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 - `app/components.css` + `app/components.js` – component library v1.0 (class prefix `n-`). `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaGrid(el, cfg)` data grid; `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
+  `NayaCalendar(el, cfg)` month + agenda calendar (leave, holidays, payroll dates; arrow-key navigation).
+  `NayaOrg(el, cfg)` org chart as an ARIA tree (fold/unfold, find a person; indented list on phones).
 - `app/library.html` – catalog of every component with HR examples. New components go here first.
 Rules: components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated
