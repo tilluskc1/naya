@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-look="glass" data-mode="light" data-theme="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,145 +7,13 @@
 <script src="appearance.js"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="base.css">
-<link rel="stylesheet" href="today.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/></symbol>
-  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 15c1.8.8 3 2.4 3.5 5"/></symbol>
-  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M7 15h3"/></symbol>
-  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
-  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-</svg>
-
-<div class="app">
-  <nav class="rail" aria-label="Main">
-    <a class="rail__mark" href="#" aria-label="Naya home">N</a>
-    <a class="nav" href="#" aria-current="page" aria-label="Today"><svg class="ic"><use href="#i-cal"/></svg></a>
-    <a class="nav" href="#" aria-label="Ask Naya"><svg class="ic"><use href="#i-chat"/></svg></a>
-    <a class="nav" href="#" aria-label="People"><svg class="ic"><use href="#i-people"/></svg></a>
-    <a class="nav" href="#" aria-label="Payroll run"><svg class="ic"><use href="#i-card"/></svg></a>
-    <a class="nav" href="#" aria-label="More"><svg class="ic"><use href="#i-grid"/></svg></a>
-    <button class="rail__me" id="me" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="appearance" aria-label="Appearance settings, signed in as Aarav Rao">AR</button>
-  </nav>
-
-  <main class="main">
-    <div class="top">
-      <button class="chip" type="button"><svg class="ic ic--sm"><use href="#i-search"/></svg>Search</button>
-      <button class="chip" type="button">Meridian India · 72 people</button>
-    </div>
-
-    <header class="cols head">
-      <div>
-        <h1 class="title">Today<span>Mon, 23 Nov</span></h1>
-        <p class="meta"><b class="d-only">Payroll goes out Wed 25 Nov</b><i class="d-only" aria-hidden="true">•</i><span class="d-only">Net payable ₹48.6 L, provisional</span><i class="d-only" aria-hidden="true">•</i><span class="d-only">Times in IST</span><span class="p-only">• Payroll Wed · ₹48.6 L provisional</span></p>
-      </div>
-      <div class="ready">
-        <svg class="ring" viewBox="0 0 84 84" role="img" aria-label="68 of 72 people ready, 4 left">
-          <circle class="ok" cx="42" cy="42" r="36"/>
-          <circle class="left" cx="42" cy="42" r="36" stroke-dasharray="12.6 226.2" transform="rotate(-90 42 42)"/>
-          <text class="big" x="42" y="50" text-anchor="middle">68</text>
-          <text class="small" x="42" y="44" text-anchor="middle" style="font-size:16px">68/72</text>
-          <text class="small sub" x="42" y="57" text-anchor="middle">4 left</text>
-        </svg>
-        <div><b>68 of 72 ready</b><small><span class="dot" aria-hidden="true"></span>4 left · Kavya, Pooja, Arjun, Sneha</small></div>
-      </div>
-    </header>
-
-    <div class="cols">
-      <div class="lcol">
-        <section class="panel run" aria-labelledby="runT">
-          <div class="run__head">
-            <span class="spin" aria-hidden="true"></span>
-            <h2 id="runT"><b>November payroll</b><span>₹48.6 L provisional</span></h2>
-            <span class="run__who">You approve, then Rohit Sen, Finance</span>
-            <span class="run__count">0 of 2</span>
-          </div>
-
-          <article class="card focus" aria-labelledby="focusT">
-            <div class="focus__top"><span>Today’s focus · 1 of 4</span><span class="avatar" aria-hidden="true">KM</span></div>
-            <h3 id="focusT">Kavya Menon’s pay is blocked</h3>
-            <p><span class="copy-desk">The name on her bank account doesn’t match her PAN. Fix it now and she’s in Wednesday’s run.</span><span class="copy-phone">The name on her bank account doesn’t match her PAN. Fix it by Tuesday and she’s in Wednesday’s run.</span></p>
-            <dl class="fields">
-              <div><dt>Bank account holder</dt><dd>K MENON</dd></div>
-              <div><dt>Name on PAN</dt><dd>KAVYA <mark>R</mark> MENON</dd></div>
-            </dl>
-            <div class="act">
-              <button class="fix" type="button">Fix Kavya <span>· 2 min</span></button>
-              <span class="due">Due Tue 6 pm</span>
-              <span class="of">1 of 4</span>
-            </div>
-          </article>
-
-          <div class="rows">
-            <button class="row" type="button"><span class="row__l">Next up</span><span class="row__t">Remind Rohit about Pooja</span><span class="row__d"><span class="d-long">by Tue 6 pm</span><span class="d-short">Tue</span></span></button>
-            <button class="row" type="button"><span class="row__l">Still to do</span><span class="row__t"><span class="long">Arjun Rao and Sneha Das have no check-out on Fri 20 Nov</span><span class="short">Arjun, Sneha: check-outs</span></span><span class="row__d"><span class="d-long">by Tue 12 pm</span><span class="d-short">Tue</span></span></button>
-          </div>
-        </section>
-
-        <p class="trust-phone"><svg class="ic ic--sm"><use href="#i-lock"/></svg>Naya never releases pay on its own.</p>
-
-        <button class="ask" type="button" aria-label="Ask Naya">
-          <span class="ask__n" aria-hidden="true">N</span>
-          <span class="ask__p">Ask Naya...</span>
-          <svg class="ic ask__mic" aria-hidden="true"><use href="#i-mic"/></svg>
-          <span class="ask__go" aria-hidden="true"><svg class="ic ic--sm"><use href="#i-up"/></svg></span>
-        </button>
-      </div>
-
-      <aside class="side">
-        <section class="panel week" aria-labelledby="weekT">
-          <div class="sh"><h2 id="weekT">This week</h2><span>23–29 Nov</span></div>
-          <ol class="days">
-            <li class="today" aria-current="date"><small>M</small><b>23</b><em>Today</em></li>
-            <li><small>T</small><b>24</b></li>
-            <li class="pay"><small>W</small><b>25</b><em>Payday</em></li>
-            <li><small>T</small><b>26</b></li>
-            <li><small>F</small><b>27</b></li>
-            <li><small>S</small><b>28</b></li>
-            <li><small>S</small><b>29</b></li>
-          </ol>
-          <ul class="ev">
-            <li><span>Tue 24</span><b>Both approvals due by 6 pm</b></li>
-            <li><span>Wed 25</span><b>Payroll goes out</b></li>
-            <li><span>Thu 26</span><b>Payslips go out</b></li>
-          </ul>
-        </section>
-
-        <section class="card appr" aria-labelledby="apprT">
-          <div class="sh"><h2 id="apprT">Approvals</h2><svg class="ic ic--sm" aria-hidden="true"><use href="#i-lock"/></svg></div>
-          <p class="appr__n"><b>0 of 2</b>before pay is released</p>
-          <ol class="steps">
-            <li><span class="step">1</span><div><b>You</b><small>Payroll admin</small></div><div class="r"><b>Waiting on you</b><small>Due Tue 6 pm</small></div></li>
-            <li><span class="step">2</span><div><b>Rohit Sen</b><small>Finance</small></div><div class="r"><b>Opens after you</b><small>Due Tue 6 pm</small></div></li>
-          </ol>
-          <p class="note"><svg class="ic ic--sm" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Naya never releases pay on its own.</b> It drafts, checks and reminds. People approve.</span></p>
-        </section>
-      </aside>
-    </div>
-  </main>
-</div>
-
-<div class="pop" id="appearance" role="dialog" aria-labelledby="apT" hidden style="left:5.25rem;bottom:1rem">
-  <h2 id="apT">Appearance</h2>
-  <div id="apPanel"></div>
-</div>
-<script>
-(function () {
-  var me = document.getElementById('me'), pop = document.getElementById('appearance');
-  NayaAppearance.mount(document.getElementById('apPanel'));
-  function toggle(open) {
-    pop.hidden = !open; me.setAttribute('aria-expanded', open);
-    if (open) { var b = pop.querySelector('button'); if (b) b.focus(); } else { me.focus(); }
-  }
-  me.addEventListener('click', function () { toggle(pop.hidden); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) toggle(false); });
-  document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target) && e.target !== me) toggle(false); });
-})();
-</script>
+<main id="root"></main>
+<script src="data.js"></script>
+<script src="screens.js"></script>
+<script>NayaApp.mount(document.getElementById('root'), location.hash.slice(1) || 'today', { hash: true });</script>
 </body>
 </html>

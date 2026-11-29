@@ -11,7 +11,10 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
   `data-transparency` auto | reduced. Text size = html font-size; everything in rem.
 - `app/appearance.js` – Settings → Appearance (look, mode incl. System, theme, text size, transparency). Load in `<head>`.
 - `app/base.css` – reset, icons, focus, appearance controls, popover.
-- `app/index.html` + `app/today.css` – Today, the owner's Glass mockup 1:1. Home page only.
+- `app/index.html` – the phone app (mounts `app/screens.js`, hash routes like #tasks, #task-kavya).
+- `app/data.js` – the one shared mock data file. `app/screens.js` – Today, Tasks, Task detail, Calendar, Chat, People,
+  Person drawer, Payroll and the bottom dock. `app/app.css` – their styles (role tokens only, 440px column from 761px).
+- Storybook: `npm run storybook` / `npm run build-storybook`; stories in `stories/naya-app.stories.js` (Pages/Naya App).
 - `app/foundations.html` – living reference of every token in the current look.
 - `app/components.css` + `app/components.js` – component library v1.0 (class prefix `n-`). `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.

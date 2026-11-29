@@ -1,0 +1,14 @@
+{
+  "name": "naya",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static"
+  },
+  "devDependencies": {
+    "@storybook/html-vite": "^10.6.9",
+    "storybook": "^10.6.9",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,71 @@
+/* Pages / Naya App: every screen of the phone flow, rendered from app/screens.js
+   with the shared data in app/data.js. Story ids: pages-naya-app--today, --tasks,
+   --task-detail, --calendar, --chat, --chat-empty, --people, --person-drawer,
+   --payroll, --flow. Each story is live: tap through to the next screen. */
+export default { title: 'Pages/Naya App' };
+
+const screen = (start, opts) => () => {
+  const el = document.createElement('div');
+  window.NayaApp.mount(el, start, opts);
+  return el;
+};
+
+export const Today = { render: screen('today') };
+export const Tasks = { render: screen('tasks') };
+export const TaskDetail = { name: 'Task detail', render: screen('task-kavya') };
+export const Calendar = { render: screen('calendar') };
+export const Chat = { render: screen('chat') };
+export const ChatEmpty = { name: 'Chat, empty', render: screen('chat', { chatEmpty: true }) };
+export const People = { render: screen('people') };
+export const PersonDrawer = { name: 'Person drawer', render: screen('person-kavya') };
+export const Payroll = { render: screen('payroll') };
+
+/* ---------- flow map: every screen as a small phone frame, arrows labelled with the tap target ---------- */
+const FRAMES = [
+  ['today', 'Today'], ['task-kavya', 'Task detail'], ['payroll', 'Payroll detail'], ['tasks', 'Tasks'],
+  ['calendar', 'Calendar'], ['people', 'People'], ['person-kavya', 'Person drawer'], ['chat', 'Chat'],
+];
+// [from, to, tap target, arc level]
+const EDGES = [
+  [0, 1, 'Fix Kavya', 1], [1, 0, 'Back', 2], [0, 2, 'Back card', 3], [3, 1, 'Task row', 1],
+  [4, 1, 'Agenda row', 4], [2, 3, 'See them', 2], [5, 6, 'Person card', 1], [6, 2, 'Open pay', 5],
+];
+const K = 0.34, FW = 390 * K, FH = 844 * K, GAP = 26, TOP = 170;
+const cx = (i) => i * (FW + GAP) + FW / 2;
+
+function flow() {
+  const width = FRAMES.length * FW + (FRAMES.length - 1) * GAP;
+  const height = TOP + FH + 150;
+  const el = document.createElement('div');
+  el.className = 'flow';
+  const levels = [0, 34, 62, 90, 118, 146];
+  let arrows = '';
+  EDGES.forEach(([a, b, label, lv], n) => {
+    const x1 = cx(a) + (a < b ? 10 : -10), x2 = cx(b) + (a < b ? -10 : 10), h = levels[lv], y = TOP - 6;
+    const mx = (x1 + x2) / 2, my = y - h * 0.75 - 2, w = label.length * 6.6 + 18;
+    arrows += `<path class="flow__arc" d="M${x1},${y} C${x1},${y - h} ${x2},${y - h} ${x2},${y}" marker-end="url(#flow-head)"/>` +
+      `<rect class="flow__pill" x="${mx - w / 2}" y="${my - 11}" width="${w}" height="22" rx="11"/><text class="flow__label" x="${mx}" y="${my + 4}" text-anchor="middle">${label}</text>`;
+  });
+  // any screen to Chat: bracket under frames 0-6, arrow into Chat
+  const by = TOP + FH + 70, last = FRAMES.length - 1;
+  arrows += `<path class="flow__arc flow__arc--dash" d="M${cx(0)},${by - 16} V${by} H${cx(last)} V${TOP + FH + 6}" marker-end="url(#flow-head)"/>` +
+    FRAMES.slice(0, last).map((_, i) => `<path class="flow__arc flow__arc--dash" d="M${cx(i)},${TOP + FH + 46} V${by}"/>`).join('') +
+    `<rect class="flow__pill" x="${(cx(0) + cx(last)) / 2 - 120}" y="${by - 11}" width="240" height="22" rx="11"/><text class="flow__label" x="${(cx(0) + cx(last)) / 2}" y="${by + 4}" text-anchor="middle">Chat in the dock, from any screen</text>`;
+
+  el.innerHTML =
+    '<header class="flow__head"><h1 class="title">Flow map<span>Naya phone app · November payroll</span></h1>' +
+    '<p class="flow__note">Every arrow is labelled with what you tap. The dock (Today, Tasks, Calendar, People, Chat) links every tab to every other tab.</p></header>' +
+    `<div class="flow__scroll" tabindex="0" role="region" aria-label="Flow map, scrolls sideways"><div class="flow__map" style="width:${width}px;height:${height}px">` +
+    `<svg class="flow__svg" width="${width}" height="${height}" aria-hidden="true"><defs><marker id="flow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="flow__headfill"/></marker></defs>${arrows}</svg>` +
+    FRAMES.map(([route, label], i) => `<figure class="flow__fig" style="left:${i * (FW + GAP)}px;top:${TOP}px;width:${FW}px"><div class="flow__frame" style="height:${FH}px" data-route="${route}"></div><figcaption>${label}</figcaption></figure>`).join('') +
+    '</div></div>';
+  el.querySelectorAll('.flow__frame').forEach((f) => {
+    const inner = document.createElement('div');
+    inner.className = 'frame'; inner.style.setProperty('--k', K);
+    f.appendChild(inner);
+    f.inert = true; f.setAttribute('aria-hidden', 'true');
+    window.NayaApp.mount(inner, f.getAttribute('data-route'), { inert: true });
+  });
+  return el;
+}
+export const Flow = { name: 'Flow map', render: flow };

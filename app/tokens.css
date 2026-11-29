@@ -142,7 +142,7 @@
   --danger-ink:var(--danger-700);--danger-bg:var(--danger-100);--danger-mark:var(--danger-500);
   --info-ink:var(--info-700);--info-bg:var(--info-100);--info-mark:var(--info-500);
   --neutral-ink:var(--n-600);--neutral-bg:var(--n-100);--neutral-mark:var(--n-400);
-  --diff:#c2410c;                          /* letters that differ between two records */
+  --diff:#9a3412;                          /* letters that differ between two records */
   /* charts */
   --chart-1:var(--cat-1);--chart-2:var(--cat-2);--chart-3:var(--cat-3);--chart-4:var(--cat-4);
   --chart-5:var(--cat-5);--chart-6:var(--cat-6);--chart-7:var(--cat-7);--chart-8:var(--cat-8);
@@ -212,7 +212,7 @@
 }
 @media (max-width:760px){
   [data-look="glass"]{
-    --canvas:var(--c-dusty);
+    --canvas:var(--c-dusty);--canvas-accent:var(--c-200);
     --feature-bg:rgba(255,255,255,.55);--feature-edge:rgba(255,255,255,.7);--feature-ink:var(--text-strong);--feature-ink-soft:var(--text-muted);
     --feature-ring:transparent;--feature-accent:var(--accent);
   }
