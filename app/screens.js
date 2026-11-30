@@ -94,15 +94,49 @@
       var list = todo(), t = list[0], next = list[1];
       var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span>· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
-      return '<section class="screen" aria-label="Today">' +
+      return '<section class="screen screen--today" aria-label="Today">' +
         head('Today', D.todayLabel, { end: ring() + '<button type="button" class="me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Appearance settings, signed in as ' + esc(D.me.name) + '">' + esc(D.me.initials) + '</button>' }) +
-        '<div class="cols"><div class="col-main"><div class="stack">' +
+        '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
           (next ? '<button type="button" class="peek" data-go="task-' + next.id + '"><span>Next up · ' + esc(next.title) + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
         '</div></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
+        webToday(list) +
       '</section>';
     };
+    /* web Today (1024px and wider): the owner's Glass desktop mockup, data driven */
+    function webToday(list) {
+      var t = list[0], rest = list.slice(1, 3), left = notReady(), names = left.map(function (id) { return D.person[id].name.split(' ')[0]; });
+      var start = toD('2026-11-23'), days = '', ev = '';
+      for (var i = 0; i < 7; i++) {
+        var d = new Date(start); d.setDate(start.getDate() + i); var k = iso(d), isT = k === D.today, isP = k === D.run.payday;
+        days += '<li class="' + (isT ? 'is-today' : '') + (isP ? ' is-pay' : '') + '"' + (isT ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b><span class="sr">' + DAYS[i] + ' </span>' + d.getDate() + '</b>' + (isT ? '<em>Today</em>' : isP ? '<em>Payday</em>' : '') + '</li>';
+        if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(a.title) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(a.title) + '</b>') + '</li>'; }
+      }
+      var focus = t ? '<article class="tw-focus" aria-labelledby="tw-f-' + uid + '"><div class="tw-focus__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? '<span class="tw-avatar" aria-hidden="true">' + esc(initials(D.person[t.person].name)) + '</span>' : '') + '</div>' +
+          '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + ' Fix it by ' + esc(t.due) + ' to keep it in the ' + esc(D.run.paydayLabel.split(' ')[0]) + ' run.</p>' +
+          '<dl class="tw-fields">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' +
+          '<div class="tw-act"><button type="button" class="tw-fix" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span>· ' + t.mins + ' min</span></button><span class="tw-due">Due ' + esc(t.due) + '</span></div></article>'
+        : '<article class="tw-focus" aria-labelledby="tw-f-' + uid + '"><div class="tw-focus__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>Every decision is made. Approve the run next.</p><div class="tw-act"><button type="button" class="tw-fix" data-go="payroll">Review the run</button></div></article>';
+      return '<div class="tw">' +
+        '<div class="tw-head"><p class="tw-meta"><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(D.run.netShort) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
+          '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
+        '<div class="tw-cols"><div class="tw-l">' +
+          '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>' + esc(D.run.netShort) + ' ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">You approve, then ' + esc(D.run.approvals[1].name) + ', ' + esc(D.run.approvals[1].role) + '</span></div>' +
+            focus +
+            (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="task-' + x.id + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">by ' + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
+          '</section>' +
+          '<button type="button" class="tw-ask" data-go="chat"><span class="tw-ask__n" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya...</span>' + icon('mic', 'tw-ask__mic') + '<span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
+        '</div><div class="tw-side">' +
+          '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><ul class="tw-ev">' + ev + '</ul></section>' +
+          '<section class="tw-appr" aria-labelledby="tw-a-' + uid + '"><div class="tw-sh"><h2 id="tw-a-' + uid + '">Approvals</h2>' + icon('lock', 'ic--sm') + '</div>' +
+            '<p class="tw-appr__n"><b>' + D.run.approvalsDone + ' of ' + D.run.approvals.length + '</b>before pay is released</p><ol class="tw-steps">' + D.run.approvals.map(function (a, i) {
+              return '<li><span class="tw-step" aria-hidden="true"><span>' + (i + 1) + '</span></span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="tw-r"><b>' + esc(i === 0 && left.length ? 'After fixes' : a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';
+            }).join('') + '</ol>' +
+            '<button type="button" class="tw-open" data-go="payroll">Open the run' + icon('next', 'ic--sm') + '</button>' +
+            '<p class="tw-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never releases pay on its own.</b> It drafts, checks and reminds. People approve.</span></p></section>' +
+        '</div></div></div>';
+    }
     S.tasks = function () {
       var tab = st.taskTab, rows = D.tasks.filter(function (t) { return tab === 'done' ? (t.state === 'done' || st.resolved[t.id]) : tab === 'todo' ? (t.state === 'todo' && !st.resolved[t.id]) : t.state === tab; });
       var hero = tab === 'todo' ? rows[0] : null; if (hero) rows = rows.slice(1);
