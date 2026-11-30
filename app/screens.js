@@ -81,9 +81,9 @@
     }
     function dock() {
       var tab = TAB_OF[st.route.split('-')[0]] || 'today';
-      return '<nav class="dock" aria-label="Main">' + DOCK.map(function (d) {
+      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' + DOCK.map(function (d) {
         var on = d[0] === tab;
-        return '<button type="button" class="dock__item" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : ' aria-label="' + d[1] + '"') + '>' + icon(d[2]) + (on ? '<span>' + d[1] + '</span>' : '') + '</button>';
+        return '<button type="button" class="dock__item" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
       }).join('') + '</nav>';
     }
     function cta(label, go, extra) { return '<button type="button" class="cta"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
@@ -96,11 +96,11 @@
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
       return '<section class="screen" aria-label="Today">' +
         head('Today', D.todayLabel, { end: ring() + '<button type="button" class="me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Appearance settings, signed in as ' + esc(D.me.name) + '">' + esc(D.me.initials) + '</button>' }) +
-        '<div class="stack">' +
+        '<div class="cols"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
           (next ? '<button type="button" class="peek" data-go="task-' + next.id + '"><span>Next up · ' + esc(next.title) + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
-        '</div>' + strip(null, 'go') +
+        '</div></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
       '</section>';
     };
     S.tasks = function () {
@@ -118,9 +118,9 @@
         }).join('') + '</ul></section>';
       }).join('');
       return '<section class="screen" aria-label="Tasks">' + head('Tasks', counts.todo + ' to do') +
-        '<div class="seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="cols"><div class="col-main">' + '<div class="seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (hero ? '<article class="hero hero--compact" aria-labelledby="t-now-' + uid + '"><p class="eyebrow">Do now</p><h2 id="t-now-' + uid + '">' + esc(hero.hero || hero.title) + '</h2>' + cta(esc(hero.cta), 'task-' + hero.id) + '</article>' : '') +
-        (list ? '<div class="listcard">' + list + '</div>' : '<p class="empty">Nothing here yet.</p>') + '</section>';
+        '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="empty">Nothing here yet.</p>') + '</div></div></section>';
     };
     S.task = function (id) {
       var t = D.task[id]; if (!t) return S.tasks();
@@ -130,11 +130,11 @@
         return '<div class="tile"><p class="tile__l">' + esc(r.label) + '</p><p class="tile__v" aria-label="' + esc(plain) + '">' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</p></div>';
       }).join('') + '</div>';
       return '<section class="screen" aria-label="Task">' + head(t.title, null, { back: true }) +
-        '<article class="hero" aria-labelledby="t-issue-' + uid + '"><p class="eyebrow">' + (done ? 'Done' : 'Due ' + esc(t.due)) + '</p><h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + recs +
+        '<div class="cols"><div class="col-main">' + '<article class="hero" aria-labelledby="t-issue-' + uid + '"><p class="eyebrow">' + (done ? 'Done' : 'Due ' + esc(t.due)) + '</p><h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + recs +
           '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is ' + (t.person && D.person[t.person] ? 'she' : 'this') + ' flagged?</button>' +
           '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p><button type="button" class="source" data-go="' + (t.person ? 'person-' + t.person : 'payroll') + '">' + icon('file', 'ic--sm') + esc(t.source) + '</button></div>' +
-        '</article>' +
-        '<div class="actions">' + (done ? '<p class="note">' + icon('lock', 'ic--sm') + 'Decision logged. Finance sees it on the run.</p>' : cta(esc(t.cta), null, ' data-act="resolve" data-id="' + id + '"') + '<button type="button" class="quiet" data-act="resolve" data-id="' + id + '" data-alt="1">' + esc(t.alt) + '</button>') + '</div></section>';
+        '</article></div><div class="col-side">' +
+        '<div class="actions">' + (done ? '<p class="note">' + icon('lock', 'ic--sm') + 'Decision logged. Finance sees it on the run.</p>' : cta(esc(t.cta), null, ' data-act="resolve" data-id="' + id + '"') + '<button type="button" class="quiet" data-act="resolve" data-id="' + id + '" data-alt="1">' + esc(t.alt) + '</button>') + '</div></div></div></section>';
     };
     S.calendar = function () {
       var sel = st.calSel, body;
@@ -149,12 +149,12 @@
       } else body = strip(sel, 'select');
       var ag = D.agenda[sel] || [];
       return '<section class="screen" aria-label="Calendar">' + head('Calendar', 'November 2026') +
-        '<div class="seg" role="group" aria-label="Calendar view"><button type="button" data-act="calview" data-v="week" aria-pressed="' + (st.calView === 'week') + '">Week</button><button type="button" data-act="calview" data-v="month" aria-pressed="' + (st.calView === 'month') + '">Month</button></div>' + body +
-        '<section class="agenda" aria-live="polite" aria-label="Agenda for ' + esc(dayLabel(sel)) + '"><h2 class="group__h">' + esc(dayLabel(sel)) + (sel === D.run.payday ? ' · payday' : '') + '</h2>' +
+        '<div class="cols"><div class="col-main">' + '<div class="seg" role="group" aria-label="Calendar view"><button type="button" data-act="calview" data-v="week" aria-pressed="' + (st.calView === 'week') + '">Week</button><button type="button" data-act="calview" data-v="month" aria-pressed="' + (st.calView === 'month') + '">Month</button></div>' + body +
+        '</div><div class="col-side">' + '<section class="agenda" aria-live="polite" aria-label="Agenda for ' + esc(dayLabel(sel)) + '"><h2 class="group__h">' + esc(dayLabel(sel)) + (sel === D.run.payday ? ' · payday' : '') + '</h2>' +
         (ag.length ? '<ul class="rows">' + ag.map(function (a) {
           var inner = '<span class="row__time">' + esc(a.time) + '</span><span class="row__t">' + esc(a.title) + '</span><span class="chip">' + esc(a.chip) + '</span>';
           return '<li>' + (a.go ? '<button type="button" class="row row--agenda" data-go="' + a.go + '">' + inner + '</button>' : '<div class="row row--agenda row--static">' + inner + '</div>') + '</li>';
-        }).join('') + '</ul>' : '<p class="empty">Nothing planned.</p>') + '</section></section>';
+        }).join('') + '</ul>' : '<p class="empty">Nothing planned.</p>') + '</section></div></div></section>';
     };
     S.chat = function () {
       var thread = st.chat.length ? '<ol class="thread" aria-live="polite">' + st.chat.map(function (m) {
@@ -186,12 +186,12 @@
     S.payroll = function () {
       var n = notReady().length, ok = n === 0;
       return '<section class="screen" aria-label="Payroll">' + head(D.run.name, 'Provisional', { back: true }) +
-        '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + D.company.people + ' people · ' + esc(D.run.paydayLabel) + '</p><p class="total">' + esc(D.run.netFull) + '</p></article>' +
+        '<div class="cols"><div class="col-main">' + '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + D.company.people + ' people · ' + esc(D.run.paydayLabel) + '</p><p class="total">' + esc(D.run.netFull) + '</p></article>' +
         '<section class="card" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="card__h">' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</h2><ol class="steps">' + D.run.approvals.map(function (a, i) {
           return '<li><span class="step" aria-hidden="true">' + (i + 1) + '</span><span class="row__t">' + esc(a.name) + (a.name === 'You' ? '' : ', ' + esc(a.role)) + '</span><span class="row__d">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
-        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section>' +
+        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section></div><div class="col-side">' +
         '<div class="actions"><button type="button" class="cta cta--wide" data-act="approve"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Approve run</button>' +
-        (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div></section>';
+        (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div></div></div></section>';
     };
 
     function drawer(id) {
