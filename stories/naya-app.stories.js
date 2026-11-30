@@ -19,6 +19,22 @@ export const ChatEmpty = { name: 'Chat, empty', render: screen('chat', { chatEmp
 export const People = { render: screen('people') };
 export const PersonDrawer = { name: 'Person drawer', render: screen('person-kavya') };
 export const Payroll = { render: screen('payroll') };
+export const PeopleDirectory = { name: 'People, directory', render: screen('people', { state: { peopleView: 'directory' } }) };
+export const OrgChart = { name: 'People, org chart', render: screen('people', { state: { peopleView: 'org' } }) };
+export const PersonPayroll = { name: 'Person, payroll tab', render: screen('person-kavya', { state: { ptab: 'payroll' } }) };
+export const PersonEdit = { name: 'Person, edit job', render: screen('person-kavya', { state: { ptab: 'job', edit: 'job' } }) };
+export const PersonEmergency = { name: 'Person, emergency empty', render: screen('person-harsh', { state: { ptab: 'emergency' } }) };
+export const CalendarMonth = { name: 'Calendar, month', render: screen('calendar', { state: { calView: 'month' } }) };
+export const CalendarAbsence = { name: 'Calendar, absence tracking', render: screen('calendar', { state: { calTab: 'absence' } }) };
+export const AddEvent = { name: 'Calendar, add event', render: screen('calendar', { state: { dialog: 'event' } }) };
+export const TimeOff = { name: 'Time off', render: screen('timeoff') };
+export const TimeOffRequests = { name: 'Time off, requests', render: screen('timeoff', { state: { toTab: 'requests' } }) };
+export const TimeOffBalances = { name: 'Time off, balances', render: screen('timeoff', { state: { toTab: 'balances' } }) };
+export const TimeOffPolicies = { name: 'Time off, policies', render: screen('timeoff', { state: { toTab: 'policies' } }) };
+export const PayrollRuns = { name: 'Payroll, runs', render: screen('payroll', { state: { payTab: 'runs' } }) };
+export const Payslips = { name: 'Payroll, payslips', render: screen('payroll', { state: { payTab: 'payslips' } }) };
+export const SalaryStructure = { name: 'Payroll, salary structure', render: screen('payroll', { state: { payTab: 'salary' } }) };
+export const Deductions = { name: 'Payroll, deductions', render: screen('payroll', { state: { payTab: 'deductions' } }) };
 
 /* ---------- flow map: every screen as a small phone frame, arrows labelled with the tap target ---------- */
 const FRAMES = [

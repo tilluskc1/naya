@@ -73,3 +73,171 @@
     }
   };
 })();
+
+/* ---------- HRIS layer (fields modelled on a full HRIS, adapted for India) ----------
+   Extends NayaData in place: every person gets job, payroll (India), personal, bio and
+   emergency details; plus time off, calendar events, payroll runs, payslips and tasks.
+   Statutory amounts are simplified and illustrative: verify PF, ESI, PT and TDS rules
+   with EPFO, ESIC, the state PT schedule and the Income Tax Department before real use. */
+(function () {
+  var D = window.NayaData;
+  var DEPT = { Engineering: 'Product', Design: 'Product', Support: 'Customer', Sales: 'Business', Operations: 'Business', Finance: 'Corporate', People: 'Corporate', Leadership: 'Corporate' };
+  var CITY = { Bengaluru: { state: 'Karnataka', pin: '5600', pt: 'Karnataka' }, Pune: { state: 'Maharashtra', pin: '4110', pt: 'Maharashtra' } };
+  var pad = function (n, w) { return String(n).padStart(w, '0'); };
+  var DETAIL = {
+    leela: ['Leela', 'Kapoor', 'Chief executive', 'Leadership', 'Bengaluru', '2019-04-01', 'Full-Time', 'Manager', null, 420000],
+    rohit: ['Rohit', 'Sen', 'Head of finance', 'Finance', 'Bengaluru', '2021-01-18', 'Full-Time', 'Manager', 'leela', 182000],
+    aarav: ['Aarav', 'Rao', 'Payroll admin', 'People', 'Bengaluru', '2022-06-06', 'Full-Time', 'HR User', 'rohit', 78000],
+    divya: ['Divya', 'Rao', 'Support manager', 'Support', 'Bengaluru', '2020-09-14', 'Full-Time', 'Manager', 'leela', 96000],
+    neha: ['Neha', 'Kulkarni', 'Operations manager', 'Operations', 'Pune', '2020-02-03', 'Full-Time', 'Manager', 'leela', 104000],
+    rahul: ['Rahul', 'Iyer', 'Engineering manager', 'Engineering', 'Bengaluru', '2019-11-11', 'Full-Time', 'Manager', 'leela', 210000],
+    aman: ['Aman', 'Shah', 'Sales manager', 'Sales', 'Bengaluru', '2021-07-05', 'Full-Time', 'Manager', 'leela', 120000]
+  };
+  var MGR = { 'Divya Rao': 'divya', 'Neha Kulkarni': 'neha', 'Rahul Iyer': 'rahul', 'Aman Shah': 'aman', 'Leela Kapoor': 'leela' };
+  var START = { kavya: '2026-11-16', arjun: '2022-07-12', sneha: '2025-02-01', pooja: '2024-03-03', ishita: '2026-11-02', harsh: '2026-11-09', tanvi: '2023-08-04', rohit: '2021-01-18' };
+  var DEPT_OF = { kavya: 'Support', arjun: 'Operations', sneha: 'Operations', pooja: 'Engineering', ishita: 'Sales', harsh: 'Design', tanvi: 'Operations', rohit: 'Finance' };
+  var GROSS = { kavya: 42000, arjun: 82000, sneha: 46000, pooja: 118000, ishita: 52000, harsh: 68000, tanvi: 44000 };
+
+  /* managers and leaders not yet in the people list */
+  Object.keys(DETAIL).forEach(function (id) {
+    if (D.person[id]) return;
+    var x = DETAIL[id];
+    var p = { id: id, name: x[0] + ' ' + x[1], role: x[2], office: x[4], status: 'ready', tags: [], pay: Math.round(x[9] * 0.82), pan: '••••• ' + pad(id.length * 137 % 1000, 3) + x[1][0], bank: 'HDFC ••••' + pad(id.length * 1931 % 10000, 4) };
+    D.people.push(p); D.person[id] = p;
+  });
+  /* 72 people in total: fill with invented colleagues */
+  var FIRST = ['Ananya', 'Rohan', 'Meera', 'Dev', 'Nikhil', 'Priya', 'Siddharth', 'Riya', 'Karthik', 'Aditi', 'Varun', 'Sana', 'Manish', 'Lakshmi', 'Yash', 'Fatima', 'Gaurav', 'Nandini', 'Irfan', 'Shreya', 'Abhishek', 'Pallavi', 'Omkar', 'Zoya', 'Vikram', 'Deepa', 'Kunal', 'Bhavna', 'Arvind', 'Tara', 'Mohit', 'Revathi'];
+  var LAST = ['Pillai', 'Ghosh', 'Das', 'Shah', 'Bhat', 'Menon', 'Patil', 'Reddy', 'Kumar', 'Joshi', 'Chopra', 'Hegde', 'Naidu', 'Banerjee', 'Desai', 'Qureshi'];
+  var ROLES = { Engineering: ['Engineer', 'Senior engineer', 'QA engineer'], Design: ['Designer'], Support: ['Support specialist', 'Support associate'], Sales: ['Sales associate', 'Account executive'], Operations: ['Operations associate', 'Operations analyst'], Finance: ['Accountant'], People: ['HR generalist', 'Recruiter'] };
+  var DEPTS = Object.keys(ROLES), i = 0;
+  while (D.people.length < D.company.people) {
+    var f = FIRST[i % FIRST.length], l = LAST[(i * 7 + 3 + Math.floor(i / FIRST.length)) % LAST.length], dep = DEPTS[i % DEPTS.length], id = (f + '-' + l).toLowerCase();
+    if (D.person[id]) { i++; continue; }
+    var office = dep === 'Operations' || i % 5 === 0 ? 'Pune' : 'Bengaluru';
+    var g = i % 11 === 3 ? 19500 : 36000 + (i * 7919 % 64) * 1000;
+    var p = { id: id, name: f + ' ' + l, role: ROLES[dep][i % ROLES[dep].length], office: office, status: 'ready', tags: [], pay: Math.round(g * 0.86), pan: '••••• ' + pad(i * 373 % 1000, 3) + l[0], bank: ['HDFC', 'ICICI', 'SBI', 'Axis', 'Kotak'][i % 5] + ' ••••' + pad(i * 4241 % 10000, 4),
+      _dep: dep, _gross: g, _start: (2019 + i % 7) + '-' + pad(1 + i * 5 % 12, 2) + '-' + pad(1 + i * 11 % 27, 2), _mgr: { Engineering: 'rahul', Design: 'rahul', Support: 'divya', Sales: 'aman', Operations: 'neha', Finance: 'rohit', People: 'rohit' }[dep], _type: i % 9 === 4 ? 'Contract' : 'Full-Time' };
+    D.people.push(p); D.person[id] = p; i++;
+  }
+
+  var BIRTHDAY_NOV = { kavya: '1998-11-27', ishita: '1999-11-24', rahul: '1986-12-02', harsh: '1997-11-30' };
+  D.people.forEach(function (p, n) {
+    var det = DETAIL[p.id], parts = p.name.split(' ');
+    p.first = parts[0]; p.last = parts.slice(1).join(' '); p.middle = p.id === 'kavya' ? 'R' : '';
+    p.nickname = p.id === 'kavya' ? 'Kav' : '';
+    p.empNo = 'MI-' + pad(n + 1, 4);
+    p.start = det ? det[5] : START[p.id] || p._start;
+    p.position = p.role;
+    p.department = det ? det[3] : DEPT_OF[p.id] || p._dep;
+    p.division = DEPT[p.department];
+    p.location = p.office;
+    p.empStatus = 'Active';
+    p.empType = det ? det[6] : p._type || 'Full-Time';
+    p.secRole = det ? det[7] : 'Employee';
+    p.managerId = det ? det[8] : p.manager ? MGR[p.manager] : p._mgr;
+    p.manager = p.managerId ? D.person[p.managerId].name : '';
+    var gross = det ? det[9] : GROSS[p.id] || p._gross || 60000;
+    p.salary = { basic: Math.round(gross * 0.6), hra: Math.round(gross * 0.3), special: gross - Math.round(gross * 0.6) - Math.round(gross * 0.3) };
+    var c = CITY[p.office];
+    p.uan = '1009••••' + pad(n * 6151 % 10000, 4);
+    p.esicApplicable = gross <= 21000;
+    p.esic = p.esicApplicable ? '31••••' + pad(n * 271 % 10000, 4) : 'Not applicable';
+    p.ifsc = p.bank.split(' ')[0].toUpperCase().slice(0, 4).padEnd(4, 'B') + '0' + pad(n * 977 % 1000000, 6);
+    p.payMode = 'Bank transfer';
+    p.regime = n % 6 === 2 ? 'Old' : 'New';
+    p.pf = 'Yes'; p.esi = p.esicApplicable ? 'Yes' : 'No'; p.pt = 'Yes (' + c.pt + ')';
+    p.email = (p.first + '.' + p.last).toLowerCase().replace(/\s/g, '') + '@meridian.example';
+    p.phone = '+91 90000 ' + pad(10000 + n * 37, 5);
+    p.gender = /a$|i$|ya$/.test(p.first) && ['Aarav', 'Ravi', 'Mohit', 'Rahul', 'Rohit', 'Harsh', 'Arjun'].indexOf(p.first) < 0 ? 'Female' : 'Male';
+    p.dob = BIRTHDAY_NOV[p.id] || (1984 + n % 16) + '-' + pad(1 + n * 7 % 12, 2) + '-' + pad(1 + n * 13 % 28, 2);
+    p.education = ['Bachelor’s degree', 'Master’s degree', 'Diploma'][n % 3];
+    p.addr1 = (12 + n) + ', ' + ['MG Road', 'Indiranagar 100 Ft Road', 'Koramangala 5th Block', 'Baner Road', 'FC Road'][n % 5];
+    p.addr2 = n % 3 ? 'Flat ' + (100 + n) : '';
+    p.city = p.office; p.state = c.state; p.pin = c.pin + pad(n % 100, 2); p.country = 'India';
+    p.emergency = p.id === 'kavya' ? [{ name: 'Ravi Menon', relation: 'Father', phone: '+91 90000 77812' }] : n % 3 === 0 ? [{ name: 'Family contact', relation: 'Spouse', phone: '+91 90000 ' + pad(20000 + n, 5) }] : [];
+    p.bio = { skills: p.id === 'kavya' ? ['Customer support', 'Kannada', 'Zendesk'] : [p.department, 'Teamwork'], about: p.id === 'kavya' ? 'Joined Meridian in November after three years in fintech support.' : '', duties: p.id === 'kavya' ? 'Answers payroll and benefits tickets for Bengaluru customers.' : '', links: p.id === 'kavya' ? [{ label: 'LinkedIn', url: 'https://www.linkedin.com/' }] : [] };
+    p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: n % 4, documents: 3 + n % 5, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
+    p.history = [{ date: '2026-11-17', who: 'Kavya Menon', what: 'Uploaded bank proof' }, { date: p.start, who: 'Aarav Rao', what: 'Created profile' }].filter(function (h, k) { return k || p.id === 'kavya'; });
+    delete p._dep; delete p._gross; delete p._start; delete p._mgr; delete p._type;
+  });
+  D.payStatusOf = function (p, notReady) { if (notReady.indexOf(p.id) < 0) return 'Ready'; return p.id === 'kavya' ? 'Bank name mismatch' : p.id === 'pooja' ? 'Claim pending' : 'Attendance gap'; };
+
+  /* ---------- time off (India) ---------- */
+  D.timeoff = {
+    types: [
+      { id: 'casual', name: 'Casual leave', unit: 'Days', yearly: 12, policy: 'Casual leave · India' },
+      { id: 'sick', name: 'Sick leave', unit: 'Days', yearly: 12, policy: 'Sick leave · India' },
+      { id: 'earned', name: 'Earned leave', unit: 'Days', yearly: 18, policy: 'Earned (privileged) leave · India' },
+      { id: 'maternity', name: 'Maternity leave', unit: 'Weeks', yearly: 26, policy: 'Maternity Benefit Act' },
+      { id: 'paternity', name: 'Paternity leave', unit: 'Days', yearly: 5, policy: 'Paternity leave · company' },
+      { id: 'compoff', name: 'Comp-off', unit: 'Days', yearly: 0, policy: 'Comp-off for weekend work' },
+      { id: 'lop', name: 'Loss of pay', unit: 'Days', yearly: 0, policy: 'Unpaid leave' }
+    ],
+    requests: [
+      { id: 'TO-311', person: 'pooja', type: 'earned', start: '2026-11-10', end: '2026-11-13', days: 4, note: 'Family wedding', status: 'Approved' },
+      { id: 'TO-318', person: 'arjun', type: 'sick', start: '2026-11-17', end: '2026-11-18', days: 2, note: 'Fever', status: 'Approved' },
+      { id: 'TO-322', person: 'sneha', type: 'casual', start: '2026-11-20', end: '2026-11-20', days: 1, note: '', status: 'Approved' },
+      { id: 'TO-325', person: 'meera-ghosh', type: 'earned', start: '2026-11-24', end: '2026-11-27', days: 4, note: 'Travel', status: 'Approved' },
+      { id: 'TO-327', person: 'tanvi', type: 'casual', start: '2026-11-26', end: '2026-11-26', days: 1, note: 'Handover prep', status: 'Pending' },
+      { id: 'TO-329', person: 'harsh', type: 'casual', start: '2026-12-04', end: '2026-12-04', days: 1, note: '', status: 'Pending' },
+      { id: 'TO-301', person: 'dev-kumar', type: 'compoff', start: '2026-11-06', end: '2026-11-06', days: 1, note: 'Worked Sat 31 Oct', status: 'Canceled' },
+      { id: 'TO-305', person: 'rohan-chopra', type: 'earned', start: '2026-11-23', end: '2026-11-25', days: 3, note: 'Overlaps payroll week', status: 'Denied' }
+    ],
+    mine: { casual: { used: 3, pending: 0, future: 0, accrued: 11 }, sick: { used: 2, pending: 0, future: 0, accrued: 11 }, earned: { used: 5, pending: 0, future: 2, accrued: 16.5 }, compoff: { used: 0, pending: 0, future: 0, accrued: 1 }, paternity: { used: 0, pending: 0, future: 0, accrued: 5 }, lop: { used: 0, pending: 0, future: 0, accrued: 0 } }
+  };
+  ['meera-ghosh', 'dev-kumar', 'rohan-chopra'].forEach(function (id, k) { if (!D.person[id]) D.timeoff.requests = D.timeoff.requests.filter(function (r) { return r.person !== id; }); });
+
+  /* ---------- calendar events ---------- */
+  D.holidays = [
+    { date: '2026-11-01', title: 'Kannada Rajyotsava', note: 'Bengaluru office closed' },
+    { date: '2026-11-08', title: 'Diwali', note: 'All offices closed' },
+    { date: '2026-11-24', title: 'Guru Nanak Jayanti', note: 'Optional holiday' },
+    { date: '2026-12-25', title: 'Christmas', note: 'All offices closed' }
+  ];
+  D.events = [];
+  D.holidays.forEach(function (h) { D.events.push({ type: 'holiday', date: h.date, title: h.title, note: h.note }); });
+  D.people.forEach(function (p) {
+    var md = p.dob.slice(5), sd = p.start.slice(5), y = +p.start.slice(0, 4);
+    ['11', '12'].forEach(function (m) {
+      if (md.slice(0, 2) === m) D.events.push({ type: 'birthday', date: '2026-' + md, title: p.name, note: 'Birthday', person: p.id });
+      if (sd.slice(0, 2) === m && y < 2026) D.events.push({ type: 'anniversary', date: '2026-' + sd, title: p.name, note: (2026 - y) + (2026 - y === 1 ? ' year' : ' years') + ' at Meridian', person: p.id });
+    });
+  });
+  D.tasks.forEach(function (t) { if (t.dueISO) D.events.push({ type: 'task', date: t.dueISO.slice(0, 10), title: t.title, note: 'Due ' + t.due, go: 'task-' + t.id, task: t.id }); });
+  D.timeoff.requests.forEach(function (r) { if (r.status === 'Approved' || r.status === 'Pending') D.events.push({ type: 'timeoff', date: r.start, end: r.end, title: D.person[r.person].name, note: 'Time off, ' + (r.days * 8) + ' hrs' + (r.status === 'Pending' ? ' · pending' : ''), person: r.person }); });
+  Object.keys(D.agenda).forEach(function (k) { D.agenda[k].forEach(function (a) { if (/Payroll|Payslips|Approve/.test(a.title)) D.events.push({ type: 'payroll', date: k, title: a.title, note: a.time, go: a.go }); }); });
+
+  /* ---------- tasks: HRIS columns ---------- */
+  var APP = { kavya: 'Payroll', pooja: 'Expenses', checkouts: 'Attendance', december: 'Payroll', 'rohit-claim': 'Expenses', 'rohit-run': 'Payroll', import: 'Attendance', cheque: 'Onboarding' };
+  D.tasks.forEach(function (t) { t.app = APP[t.id] || 'Payroll'; t.assignee = t.owner; t.related = t.person ? D.person[t.person].name : t.id.indexOf('rohit') === 0 ? 'November payroll' : 'Meridian India'; });
+  D.tasks.push(
+    { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 12BB from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Onboarding', assignee: 'You', related: 'Harsh Iyer',
+      records: [{ label: 'Form 12BB', parts: [['Not submitted', true]] }, { label: 'Regime', parts: [['New', false]] }], reason: 'Without a declaration TDS uses the new regime with no deductions.', source: 'Onboarding checklist', alt: 'Use new regime' },
+    { id: 'tanvi-fnf', state: 'todo', group: 'week', title: 'Prepare Tanvi’s full and final', why: 'Tanvi’s last day is 4 Dec.', cta: 'Start F&F', mins: 10, due: 'Thu 3 Dec', dueISO: '2026-12-03T18:00', person: 'tanvi', owner: 'You', app: 'Offboarding', assignee: 'You', related: 'Tanvi Joshi',
+      records: [{ label: 'Last day', parts: [['Fri 4 Dec', false]] }, { label: 'Leave to encash', parts: [['6 days', false]] }], reason: 'Full and final settlement includes leave encashment and any recoveries.', source: 'Resignation accepted 4 Nov', alt: 'Snooze a day' }
+  );
+  D.task = {}; D.tasks.forEach(function (t) { D.task[t.id] = t; });
+  D.events.push({ type: 'task', date: '2026-11-20', title: 'Collect Form 12BB from Harsh', note: 'Past due', go: 'task-form12bb', task: 'form12bb' }, { type: 'task', date: '2026-12-03', title: 'Prepare Tanvi’s full and final', note: 'Due Thu 3 Dec', go: 'task-tanvi-fnf', task: 'tanvi-fnf' });
+
+  /* ---------- payroll (INR) ---------- */
+  D.runs = [
+    { id: 'PAY-NOV-2026', month: 'November 2026', runDate: '2026-11-25', status: 'Draft' },
+    { id: 'PAY-OCT-2026', month: 'October 2026', runDate: '2026-10-28', status: 'Paid' },
+    { id: 'PAY-SEP-2026', month: 'September 2026', runDate: '2026-09-28', status: 'Paid' },
+    { id: 'PAY-AUG-2026', month: 'August 2026', runDate: '2026-08-27', status: 'Paid' }
+  ];
+  D.deductionsOf = function (p) {
+    var s = p.salary, gross = s.basic + s.hra + s.special;
+    var out = [{ c: 'EPF', amt: Math.round(s.basic * 0.12) }];
+    if (p.esicApplicable) out.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) });
+    out.push({ c: 'PT', amt: 200 });
+    out.push({ c: 'TDS', amt: gross < 60000 ? Math.round(gross * 0.044) : Math.round(gross * 0.1) });
+    return out;
+  };
+  D.chat.threads = [
+    { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', msgs: D.chat.thread.slice() },
+    { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', text: D.chat.answers['What changes from October?'].text, source: D.chat.answers['What changes from October?'].source }] },
+    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', text: 'Harsh Iyer hasn’t submitted Form 12BB. Ishita Rao and Kavya Menon are complete.', source: { label: 'Harsh’s record', go: 'person-harsh' } }] }
+  ];
+  D.sample = { basic: 30000, hra: 15000, special: 5000, epf: 3600, pt: 200, tds: 2200 };
+})();
