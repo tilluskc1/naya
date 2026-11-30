@@ -4,6 +4,8 @@ import '../app/base.css';
 import '../app/components.css';
 import '../app/app.css';
 import '../app/appearance.js';
+import '../app/icons.js';
+import '../app/components.js';
 import '../app/data.js';
 import '../app/screens.js';
 

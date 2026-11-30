@@ -34,6 +34,8 @@ export const TimeOffPolicies = { name: 'Time off, policies', render: screen('tim
 export const PayrollRuns = { name: 'Payroll, runs', render: screen('payroll', { state: { payTab: 'runs' } }) };
 export const Payslips = { name: 'Payroll, payslips', render: screen('payroll', { state: { payTab: 'payslips' } }) };
 export const SalaryStructure = { name: 'Payroll, salary structure', render: screen('payroll', { state: { payTab: 'salary' } }) };
+export const TableLoading = { name: 'Table, loading', render: screen('payroll', { state: { payTab: 'payslips', tbStatus: { slips: 'loading' } } }) };
+export const TableError = { name: 'Table, error', render: screen('payroll', { state: { payTab: 'payslips', tbStatus: { slips: 'error' } } }) };
 export const Deductions = { name: 'Payroll, deductions', render: screen('payroll', { state: { payTab: 'deductions' } }) };
 
 /* ---------- flow map: every screen as a small phone frame, arrows labelled with the tap target ---------- */

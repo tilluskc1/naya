@@ -7,14 +7,14 @@
                       column visibility, density, paging, pay masking, totals.
    NayaChart.bar/line/hbar/heat(el, cfg)  SVG charts with tooltips,
                       keyboard focus and a table view.
-   Icons come from the page's SVG sprite: <use href="#i-name">.
+   Icons come from app/icons.js (one sprite for every page): <use href="#ni-name">.
    ===================================================================== */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
+  var icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#ni-' + n + '"/></svg>'; };
   var INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
   var inr = function (n) { return '₹' + INR.format(Math.round(n)); };
   var lakh = function (n) { return '₹' + (n / 1e5).toFixed(1) + ' L'; };
@@ -171,80 +171,95 @@
     $$('[role="tab"]', list).forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; var p = $('#' + t.getAttribute('aria-controls')); if (p) p.hidden = !on; });
   }
 
-  /* ---------- data grid ---------- */
-  function NayaGrid(el, cfg) {
-    var st = { q: '', filter: 'all', sort: { k: cfg.sortKey || cfg.columns[0].k, d: 1 }, page: 0, size: cfg.pageSize || 10, sel: {}, hide: {}, dense: false, showPay: false };
-    var cols = cfg.columns;
-    el.innerHTML =
-      '<div class="n-toolbar">' +
-        '<label class="n-affix n-affix--icon">' + icon('search', 'ic--sm') + '<span class="sr">Search people</span><input class="n-input" type="search" placeholder="Search name, ID or team" data-g="q"></label>' +
-        '<div class="n-row" role="group" aria-label="Filter by status" data-g="filters"></div>' +
-        '<span class="n-spacer"></span>' +
-        '<label class="n-switch"><input type="checkbox" role="switch" data-g="pay">Show pay</label>' +
-        '<div class="n-menu-wrap"><button type="button" class="n-btn n-btn--secondary n-btn--sm" aria-haspopup="menu" aria-expanded="false" aria-controls="' + el.id + '-cols">' + icon('columns', 'ic--sm') + 'Columns</button>' +
-          '<div class="n-menu" role="menu" id="' + el.id + '-cols" hidden style="right:0;top:calc(100% + 4px)">' + cols.filter(function (c) { return c.hideable; }).map(function (c) { return '<button type="button" role="menuitemcheckbox" aria-checked="true" data-col="' + c.k + '">' + icon('check', 'ic--sm') + esc(c.label) + '</button>'; }).join('') +
-          '<hr><button type="button" role="menuitemcheckbox" aria-checked="false" data-dense>' + icon('check', 'ic--sm') + 'Compact rows</button></div></div>' +
-        '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Exported 72 rows to CSV">' + icon('download', 'ic--sm') + 'Export</button>' +
-      '</div>' +
-      '<div class="n-bulk" data-g="bulk" hidden></div>' +
-      '<div class="n-table-wrap" tabindex="0" role="region" aria-label="' + esc(cfg.label) + '"><table class="n-table" data-g="table"><caption class="sr">' + esc(cfg.label) + '. Column headers with buttons are sortable.</caption><thead></thead><tbody></tbody><tfoot></tfoot></table></div>' +
-      '<div class="n-table-foot"><span class="n-muted" data-g="count" aria-live="polite"></span><nav class="n-pager" aria-label="Pages" data-g="pager"></nav></div>';
-    var table = $('[data-g="table"]', el);
-    function rows() {
-      var q = st.q.toLowerCase();
-      var r = cfg.rows.filter(function (x) { return (st.filter === 'all' || x.status === st.filter) && (!q || (x.name + ' ' + x.id + ' ' + x.team + ' ' + x.city).toLowerCase().indexOf(q) > -1); });
-      var k = st.sort.k, d = st.sort.d;
-      return r.sort(function (a, b) { return (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * d; });
-    }
-    function cell(c, x) {
-      if (c.k === 'name') return '<div class="n-person"><span class="n-avatar n-avatar--sm" data-tint="' + (x.id.charCodeAt(6) % 3 + 1) + '" aria-hidden="true">' + esc(x.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2)) + '</span><span><b>' + esc(x.name) + '</b><small>' + esc(x.id) + '</small></span></div>';
-      if (c.k === 'status') { var tone = { Ready: 'success', Check: 'warning', Blocked: 'danger', Held: 'info' }[x.status] || ''; return '<span class="n-badge n-badge--' + tone + '">' + esc(x.status) + '</span>'; }
-      if (c.money) return st.showPay ? inr(x[c.k]) : '<span class="n-masked" aria-label="Hidden. Needs payroll access.">••••••</span>';
-      return esc(x[c.k]);
-    }
-    function draw() {
-      var all = rows(), pages = Math.max(1, Math.ceil(all.length / st.size)); st.page = Math.min(st.page, pages - 1);
-      var view = all.slice(st.page * st.size, st.page * st.size + st.size);
-      var vis = cols.filter(function (c) { return !st.hide[c.k]; });
-      var allSel = view.length && view.every(function (x) { return st.sel[x.id]; }), someSel = view.some(function (x) { return st.sel[x.id]; });
-      $('thead', table).innerHTML = '<tr><th class="n-cb" scope="col"><input type="checkbox" aria-label="Select all on this page" data-g="all"' + (allSel ? ' checked' : '') + '></th>' + vis.map(function (c) {
-        var sort = st.sort.k === c.k ? (st.sort.d > 0 ? 'ascending' : 'descending') : 'none';
-        return '<th scope="col" class="' + (c.money || c.num ? 'n-r' : '') + '" aria-sort="' + sort + '"><button type="button" data-sort="' + c.k + '">' + esc(c.label) + icon('chev', 'ic--sm') + '</button></th>';
-      }).join('') + '<th scope="col"><span class="sr">Actions</span></th></tr>';
-      var a = $('[data-g="all"]', table); if (a) a.indeterminate = someSel && !allSel;
-      $('tbody', table).innerHTML = view.length ? view.map(function (x) {
-        return '<tr aria-selected="' + !!st.sel[x.id] + '"><td class="n-cb"><input type="checkbox" aria-label="Select ' + esc(x.name) + '" data-id="' + x.id + '"' + (st.sel[x.id] ? ' checked' : '') + '></td>' + vis.map(function (c) { return '<td class="' + (c.money || c.num ? 'n-r' : '') + '">' + cell(c, x) + '</td>'; }).join('') +
-          '<td class="n-r"><button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" aria-label="More for ' + esc(x.name) + '" data-toast="Opened ' + esc(x.name) + '">' + icon('more', 'ic--sm') + '</button></td></tr>';
-      }).join('') : '<tr><td colspan="' + (vis.length + 2) + '"><div class="n-empty"><span class="n-empty__icon">' + icon('search') + '</span><h3>No one matches</h3><p>Try another name, or clear the status filter.</p></div></td></tr>';
-      var sum = function (k) { return all.reduce(function (s, x) { return s + x[k]; }, 0); };
-      $('tfoot', table).innerHTML = '<tr><td></td>' + vis.map(function (c, i) { return '<td class="' + (c.money ? 'n-r' : '') + '">' + (i === 0 ? 'Total · ' + all.length + ' people' : c.money ? (st.showPay ? inr(sum(c.k)) : '<span class="n-masked" aria-label="Hidden">••••••</span>') : '') + '</td>'; }).join('') + '<td></td></tr>';
-      var counts = {}; cfg.rows.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
-      $('[data-g="filters"]', el).innerHTML = [['all', 'All', cfg.rows.length]].concat(cfg.statuses.map(function (s) { return [s, s, counts[s] || 0]; })).map(function (f) { return '<button type="button" class="n-filter" aria-pressed="' + (st.filter === f[0]) + '" data-filter="' + f[0] + '">' + f[1] + ' <span class="n-count">' + f[2] + '</span></button>'; }).join('');
-      var n = Object.keys(st.sel).filter(function (k) { return st.sel[k]; }).length, bulk = $('[data-g="bulk"]', el);
-      bulk.hidden = !n; bulk.innerHTML = n ? '<b>' + n + ' selected</b><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Reminder drafted for ' + n + ' people">' + icon('bell', 'ic--sm') + 'Remind</button><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Flagged ' + n + ' people for review">Flag for review</button><button type="button" class="n-btn n-btn--ghost n-btn--sm" data-g="clear">Clear</button>' : '';
-      $('[data-g="count"]', el).textContent = all.length ? 'Showing ' + (st.page * st.size + 1) + '–' + (st.page * st.size + view.length) + ' of ' + all.length : 'No results';
-      var pg = ''; for (var i = 0; i < pages; i++) pg += '<button type="button" class="n-btn n-btn--ghost n-btn--sm" data-page="' + i + '"' + (i === st.page ? ' aria-current="page"' : '') + ' aria-label="Page ' + (i + 1) + '">' + (i + 1) + '</button>';
-      $('[data-g="pager"]', el).innerHTML = '<button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" data-page="prev" aria-label="Previous page"' + (st.page === 0 ? ' disabled' : '') + '>' + icon('chev-l', 'ic--sm') + '</button>' + pg + '<button type="button" class="n-btn n-btn--ghost n-btn--sm n-btn--icon" data-page="next" aria-label="Next page"' + (st.page >= pages - 1 ? ' disabled' : '') + '>' + icon('chev-r', 'ic--sm') + '</button>';
-      table.setAttribute('data-density', st.dense ? 'compact' : 'comfortable');
-    }
-    el.addEventListener('input', function (e) { if (e.target.getAttribute('data-g') === 'q') { st.q = e.target.value; st.page = 0; draw(); } });
-    el.addEventListener('change', function (e) {
-      var t = e.target;
-      if (t.getAttribute('data-g') === 'pay') { st.showPay = t.checked; draw(); }
-      else if (t.getAttribute('data-g') === 'all') { var all = rows().slice(st.page * st.size, st.page * st.size + st.size); all.forEach(function (x) { st.sel[x.id] = t.checked; }); draw(); }
-      else if (t.hasAttribute('data-id')) { st.sel[t.getAttribute('data-id')] = t.checked; draw(); }
-    });
-    el.addEventListener('click', function (e) {
-      var t = e.target;
-      var s = t.closest('[data-sort]'); if (s) { var k = s.getAttribute('data-sort'); st.sort = { k: k, d: st.sort.k === k ? -st.sort.d : 1 }; draw(); var b = $('[data-sort="' + k + '"]', el); if (b) b.focus(); return; }
-      var f = t.closest('[data-filter]'); if (f) { st.filter = f.getAttribute('data-filter'); st.page = 0; draw(); var nb = $('[data-filter="' + st.filter + '"]', el); if (nb) nb.focus(); return; }
-      var p = t.closest('[data-page]'); if (p && !p.disabled) { var v = p.getAttribute('data-page'); st.page = v === 'prev' ? st.page - 1 : v === 'next' ? st.page + 1 : +v; draw(); return; }
-      var c = t.closest('[data-col]'); if (c) { st.hide[c.getAttribute('data-col')] = c.getAttribute('aria-checked') === 'true'; draw(); return; }
-      if (t.closest('[data-dense]')) { st.dense = !st.dense; draw(); return; }
-      if (t.closest('[data-g="clear"]')) { st.sel = {}; draw(); }
-    });
-    draw();
+  /* ---------- NayaTable: the one data table ----------
+     Pure render + event handler, so any host can keep the state:
+       NayaTable.state(cfg) -> state;  NayaTable.render(key, cfg, state, uid) -> html
+       NayaTable.handle(event, states) -> { focus, toast, retry } | null  (host re-renders, then focuses)
+       NayaTable.mount(el, cfg)  self-contained host (library, simple pages)
+     cfg: label, rows, cols [{ k, label, get(r), fmt(r), filter, hidden, fixed, num, money, total, nosort, sr }],
+          views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
+          status 'loading' | 'error', empty. */
+  function tState(cfg) { return { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null, dense: false, sel: {}, pay: false }; }
+  function tRender(key, cfg, t, uid) {
+    uid = uid || 'nt';
+    var colOf = function (k) { return cfg.cols.filter(function (c) { return c.k === k; })[0]; };
+    var val = function (c, r) { return c.get ? c.get(r) : r[c.k]; };
+    var rid = cfg.rowId || function (r) { return r.id; };
+    var rows = cfg.rows.slice();
+    if (cfg.views) { var vw = cfg.views.filter(function (x) { return x[0] === t.view; })[0] || cfg.views[0]; rows = rows.filter(vw[2]); }
+    if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.filter(function (c) { return !c.money; }).map(function (c) { return val(c, r); }).join(' ').toLowerCase().indexOf(q) > -1; }); }
+    Object.keys(t.f).forEach(function (k) { var c = colOf(k); if (t.f[k] && c) rows = rows.filter(function (r) { return String(val(c, r)) === t.f[k]; }); });
+    if (t.sort && colOf(t.sort)) { var sc = colOf(t.sort); rows.sort(function (a, b) { var x = val(sc, a), y = val(sc, b); return (x > y ? 1 : x < y ? -1 : 0) * t.dir; }); }
+    var size = cfg.size || 50, pages = Math.max(1, Math.ceil(rows.length / size)); t.page = Math.min(t.page, pages - 1);
+    var from = t.page * size, view = rows.slice(from, from + size);
+    var vis = cfg.cols.filter(function (c) { return !(c.k in t.hide ? t.hide[c.k] : c.hidden); });
+    var id = key + '-' + uid, money = cfg.cols.some(function (c) { return c.money; }), status = cfg.status;
+    var mask = '<span class="n-masked" aria-label="Hidden. Needs payroll access.">••••••</span>';
+    var cell = function (c, r) { return c.money && !t.pay ? mask : c.fmt ? c.fmt(r) : c.money ? inr(val(c, r)) : esc(val(c, r)); };
+    var b = function (label, attrs, ic, cls) { return '<button type="button" class="n-btn ' + (cls || 'n-btn--secondary') + '" ' + attrs + '>' + (ic ? icon(ic, 'ic--sm') : '') + label + '</button>'; };
+    var nsel = Object.keys(t.sel).filter(function (k) { return t.sel[k]; }).length;
+    var tools = '<div class="n-tb__tools">' +
+      (cfg.views ? '<label class="n-tb__view"><span class="sr">Saved view</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="view">' + cfg.views.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === t.view ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>' : '') +
+      '<label class="n-tb__q">' + icon('search', 'ic--sm') + '<span class="sr">Search ' + esc(cfg.label) + '</span><input type="search" data-tq="' + key + '" value="' + esc(t.q) + '" placeholder="Search" autocomplete="off"></label>' +
+      (cfg.cols.some(function (c) { return c.filter; }) ? b('Filters', 'data-act="tfilters" data-v="' + key + '" aria-expanded="' + t.filters + '" aria-controls="' + id + '-f"', 'filter') : '') +
+      '<span class="n-tb__wrap">' + b('Columns', 'data-act="tcols" data-v="' + key + '" aria-expanded="' + t.cols + '" aria-controls="' + id + '-c"', 'columns') +
+        (t.cols ? '<fieldset class="n-tb__menu" id="' + id + '-c"><legend class="sr">Show columns</legend>' + cfg.cols.filter(function (c) { return !c.fixed; }).map(function (c) { var on = !(c.k in t.hide ? t.hide[c.k] : c.hidden); return '<label class="n-tb__opt"><input type="checkbox" data-tcol="' + key + '" data-c="' + c.k + '"' + (on ? ' checked' : '') + '>' + esc(c.label) + '</label>'; }).join('') +
+          '<label class="n-tb__opt n-tb__opt--sep"><input type="checkbox" data-tdense="' + key + '"' + (t.dense ? ' checked' : '') + '>Compact rows</label></fieldset>' : '') + '</span>' +
+      (money ? '<label class="n-switch n-switch--lg n-tb__pay"><input type="checkbox" role="switch" data-tpay="' + key + '"' + (t.pay ? ' checked' : '') + '>Show pay</label>' : '') +
+      b('Export', 'data-act="texport" data-v="' + key + '" data-n="' + rows.length + '"', 'download') + '</div>';
+    var filters = t.filters ? '<div class="n-tb__filters" id="' + id + '-f">' + cfg.cols.filter(function (c) { return c.filter; }).map(function (c) {
+      var opts = []; cfg.rows.forEach(function (r) { var v = String(val(c, r)); if (opts.indexOf(v) < 0) opts.push(v); }); opts.sort();
+      return '<label class="n-field"><span class="n-tb__fl">' + esc(c.label) + '</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="f:' + c.k + '"><option value="">Any</option>' + opts.map(function (o) { return '<option' + (t.f[c.k] === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>';
+    }).join('') + '</div>' : '';
+    var bulk = cfg.select && nsel ? '<div class="n-tb__bulk" role="region" aria-label="Bulk actions"><b>' + nsel + ' selected</b>' + (cfg.bulk || []).map(function (x) { return b(esc(x), 'data-act="tbulk" data-v="' + key + '" data-b="' + esc(x) + '"', null, 'n-btn--secondary n-btn--sm'); }).join('') + b('Clear', 'data-act="tclear" data-v="' + key + '"', null, 'n-btn--ghost n-btn--sm') + '</div>' : '';
+    var allOn = view.length && view.every(function (r) { return t.sel[rid(r)]; });
+    var head = '<tr>' + (cfg.select ? '<th scope="col" class="n-tb__cb"><input type="checkbox" data-tall="' + key + '" aria-label="Select all on this page"' + (allOn ? ' checked' : '') + '></th>' : '') + vis.map(function (c) { var s = t.sort === c.k ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; return '<th scope="col" aria-sort="' + s + '"' + (c.num || c.money ? ' class="n-r"' : '') + '>' + (c.nosort ? (c.sr ? '<span class="sr">' + esc(c.label) + '</span>' : esc(c.label)) : '<button type="button" data-act="tsort" data-v="' + key + '" data-c="' + c.k + '">' + esc(c.label) + icon(s === 'descending' ? 'up' : 'down', 'ic--sm n-tb__si') + '</button>') + '</th>'; }).join('') + '</tr>';
+    var span = vis.length + (cfg.select ? 1 : 0), body;
+    if (status === 'loading') { body = ''; for (var i = 0; i < 6; i++) body += '<tr>' + (cfg.select ? '<td></td>' : '') + vis.map(function (c, j) { return '<td><span class="n-skel" style="width:' + (40 + (i * 7 + j * 13) % 45) + '%"></span></td>'; }).join('') + '</tr>'; }
+    else if (status === 'error') body = '<tr><td colspan="' + span + '"><div class="n-tb__state" role="alert"><p><b>Couldn’t load ' + esc(cfg.label.charAt(0).toLowerCase() + cfg.label.slice(1)) + '.</b> Check your connection, then try again.</p>' + b('Try again', 'data-act="tretry" data-v="' + key + '"') + '</div></td></tr>';
+    else body = view.length ? view.map(function (r) { var k = rid(r); return '<tr' + (cfg.select ? ' aria-selected="' + !!t.sel[k] + '"' : '') + '>' + (cfg.select ? '<td class="n-tb__cb"><input type="checkbox" data-trow="' + key + '" data-id="' + esc(k) + '" aria-label="Select row ' + esc(val(vis[0], r)) + '"' + (t.sel[k] ? ' checked' : '') + '></td>' : '') + vis.map(function (c, j) { return j === 0 && cfg.rowHeader ? '<th scope="row">' + cell(c, r) + '</th>' : '<td' + (c.num || c.money ? ' class="n-r"' : '') + '>' + cell(c, r) + '</td>'; }).join('') + '</tr>'; }).join('')
+      : '<tr><td colspan="' + span + '"><p class="n-tb__state">' + esc(cfg.empty || 'Nothing matches. Clear the search or filters.') + '</p></td></tr>';
+    var totals = status ? '' : cfg.cols.some(function (c) { return c.total; }) ? '<tfoot><tr>' + (cfg.select ? '<td></td>' : '') + vis.map(function (c, j) { if (j === 0) return '<th scope="row">Total · ' + rows.length + '</th>'; if (!c.total) return '<td></td>'; var sum = rows.reduce(function (a, r) { return a + (+val(c, r) || 0); }, 0); return '<td class="n-r">' + (c.money && !t.pay ? mask : inr(sum)) + '</td>'; }).join('') + '</tr></tfoot>' : '';
+    var foot = '<div class="n-tb__foot"><p aria-live="polite">' + (status === 'loading' ? 'Loading…' : status === 'error' ? 'Not loaded' : rows.length ? (from + 1) + '–' + (from + view.length) + ' of ' + rows.length : '0 results') + '</p>' + (pages > 1 && !status ? '<span class="n-tb__pager">' +
+      '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="tpage" data-v="' + key + '" data-d="-1" aria-label="Previous page"' + (t.page === 0 ? ' disabled' : '') + '>' + icon('back') + '</button>' +
+      '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="tpage" data-v="' + key + '" data-d="1" aria-label="Next page"' + (t.page >= pages - 1 ? ' disabled' : '') + '>' + icon('next') + '</button></span>' : '') + '</div>';
+    return '<div class="n-tb' + (t.dense ? ' n-tb--dense' : '') + '">' + tools + filters + bulk +
+      '<div class="n-tb__scroll" tabindex="0" role="region" aria-label="' + esc(cfg.label) + ' table, scrolls sideways"><table class="n-table"' + (status === 'loading' ? ' aria-busy="true"' : '') + '><caption class="sr">' + esc(cfg.label) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody>' + totals + '</table></div>' + foot + '</div>';
   }
+  function tHandle(e, S) {
+    var t = e.target, k, s;
+    if (e.type === 'input' && (k = t.getAttribute('data-tq')) && S[k]) { S[k].q = t.value; S[k].page = 0; return { focus: '[data-tq="' + k + '"]' }; }
+    if (e.type === 'change') {
+      if ((k = t.getAttribute('data-tsel')) && S[k]) { var tk = t.getAttribute('data-tk'); if (tk === 'view') S[k].view = t.value; else S[k].f[tk.slice(2)] = t.value; S[k].page = 0; return { focus: '[data-tsel="' + k + '"][data-tk="' + tk + '"]' }; }
+      if ((k = t.getAttribute('data-tcol')) && S[k]) { S[k].hide[t.getAttribute('data-c')] = !t.checked; return { focus: '[data-tcol="' + k + '"][data-c="' + t.getAttribute('data-c') + '"]' }; }
+      if ((k = t.getAttribute('data-tdense')) && S[k]) { S[k].dense = t.checked; return { focus: '[data-tdense="' + k + '"]' }; }
+      if ((k = t.getAttribute('data-tpay')) && S[k]) { S[k].pay = t.checked; return { focus: '[data-tpay="' + k + '"]' }; }
+      if ((k = t.getAttribute('data-trow')) && S[k]) { S[k].sel[t.getAttribute('data-id')] = t.checked; return { focus: '[data-trow="' + k + '"][data-id="' + t.getAttribute('data-id') + '"]' }; }
+      if ((k = t.getAttribute('data-tall')) && S[k]) { var root = t.closest('.n-tb'); Array.prototype.forEach.call(root.querySelectorAll('[data-trow="' + k + '"]'), function (x) { S[k].sel[x.getAttribute('data-id')] = t.checked; }); return { focus: '[data-tall="' + k + '"]' }; }
+      return null;
+    }
+    var a = t.closest && t.closest('[data-act]'); if (!a) return null;
+    var act = a.getAttribute('data-act'); k = a.getAttribute('data-v'); s = S[k];
+    if (!s || act.charAt(0) !== 't' || ['tsort', 'tpage', 'tfilters', 'tcols', 'texport', 'tbulk', 'tclear', 'tretry'].indexOf(act) < 0) return null;
+    if (act === 'tsort') { var c = a.getAttribute('data-c'); s.dir = s.sort === c ? -s.dir : 1; s.sort = c; return { focus: '[data-act="tsort"][data-v="' + k + '"][data-c="' + c + '"]' }; }
+    if (act === 'tpage') { s.page += +a.getAttribute('data-d'); return { focus: '[data-act="tpage"][data-v="' + k + '"][data-d="' + a.getAttribute('data-d') + '"]:not([disabled]), [data-tq="' + k + '"]' }; }
+    if (act === 'tfilters') { s.filters = !s.filters; return { focus: '[data-act="tfilters"][data-v="' + k + '"]' }; }
+    if (act === 'tcols') { s.cols = !s.cols; return { focus: '[data-act="tcols"][data-v="' + k + '"]' }; }
+    if (act === 'texport') return { toast: 'Exported ' + a.getAttribute('data-n') + ' rows to CSV.', stay: true };
+    var n = Object.keys(s.sel).filter(function (x) { return s.sel[x]; }).length;
+    if (act === 'tbulk') return { toast: a.getAttribute('data-b') + ': drafted for ' + n + (n === 1 ? ' row.' : ' rows.'), stay: true };
+    if (act === 'tclear') { s.sel = {}; return { focus: '[data-tq="' + k + '"]' }; }
+    if (act === 'tretry') return { retry: k, focus: '[data-tq="' + k + '"]' };
+    return null;
+  }
+  function tMount(el, cfg) {
+    var S = {}, key = el.id || 'table'; S[key] = tState(cfg);
+    function draw(sel) { el.innerHTML = tRender(key, cfg, S[key], key); if (sel) { var f = el.querySelector(sel); if (f) f.focus(); } }
+    function on(e) { var r = tHandle(e, S); if (!r) return; if (r.retry) cfg.status = null; if (r.toast && window.NayaUI) toast(r.toast); if (!r.stay) draw(r.focus); }
+    ['click', 'change', 'input'].forEach(function (ev) { el.addEventListener(ev, on); });
+    draw(); return { state: S[key], redraw: draw };
+  }
+  var NayaTable = { state: tState, render: tRender, handle: tHandle, mount: tMount };
 
   /* ---------- charts ---------- */
   function niceMax(v) { if (v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
@@ -467,7 +482,7 @@
   }
 
   window.NayaUI = { init: init, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
-  window.NayaGrid = NayaGrid;
+  window.NayaTable = NayaTable;
   window.NayaChart = { bar: bar, line: line, hbar: hbar, heat: heat };
   window.NayaCalendar = NayaCalendar;
   window.NayaOrg = NayaOrg;

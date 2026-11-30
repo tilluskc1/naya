@@ -1,5 +1,7 @@
 /* =====================================================================
-   NAYA DESIGN FOUNDATIONS · v2.0 (28 Nov 2026)
+   NAYA DESIGN FOUNDATIONS · v2.0 · LOCKED 30 Nov 2026
+   Checked: 2 looks x 2 modes x 4 themes x (1440, 390) + reduced transparency, axe + pixel contrast clean.
+   Do not add, rename or change tokens without the owner's approval.
    Built from the owner's Glass mockup of Today. Four axes, set on <html>:
      data-look         glass (default) | flat
      data-mode         light | dark            (System is resolved in appearance.js)
@@ -146,6 +148,9 @@
   /* charts */
   --chart-1:var(--cat-1);--chart-2:var(--cat-2);--chart-3:var(--cat-3);--chart-4:var(--cat-4);
   --chart-5:var(--cat-5);--chart-6:var(--cat-6);--chart-7:var(--cat-7);--chart-8:var(--cat-8);
+  /* calendar event types: fixed mapping onto the validated categorical set, so charts and events never collide */
+  --ev-anniversary:var(--chart-3);--ev-birthday:var(--chart-2);--ev-task:var(--chart-7);--ev-timeoff:var(--chart-6);
+  --ev-holiday:var(--chart-1);--ev-payroll:var(--text-strong);--ev-event:var(--chart-4);
   --chart-grid:#e7e9ef;--chart-axis:#c2c7d3;--chart-ink:var(--n-950);--chart-ink-soft:var(--n-600);
   /* controls, rows, overlays */
   --input-bg:var(--surface);--input-edge:#7d849e;--input-edge-hover:var(--n-600);--input-disabled:var(--n-50);

@@ -6,11 +6,13 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 ## New base: `app/` (28 Nov 2026)
 
 `app/` is the starting point. Do not mix in the v8 prototype (`src/`, root `index.html`): no v8 data, layout or shell.
-- `app/tokens.css` – design foundations v2.0 (locked once the owner approves): primitives + semantic roles.
+- `app/tokens.css` – design foundations v2.0, LOCKED 30 Nov 2026 (passed 2 looks x 2 modes x 4 themes x 2 widths + reduced
+  transparency). Changes need the owner's approval. Primitives + semantic roles, incl. calendar event roles `--ev-*`.
   Axes on `<html>`: `data-look` glass (default) | flat, `data-mode` light | dark, `data-theme` blue (default) | steel | green | graphite,
   `data-transparency` auto | reduced. Text size = html font-size; everything in rem.
 - `app/appearance.js` – Settings → Appearance (look, mode incl. System, theme, text size, transparency). Load in `<head>`.
 - `app/base.css` – reset, icons, focus, appearance controls, popover.
+- `app/icons.js` – the one icon sprite (`#ni-name`) for library, Storybook and app. Add icons only here.
 - `app/index.html` – the phone app (mounts `app/screens.js`, hash routes like #tasks, #task-kavya).
 - `app/data.js` – the one shared mock data file. `app/screens.js` – Today, Tasks, Task detail, Calendar, Chat, People,
   Person drawer, Payroll and the bottom dock. `app/app.css` – their styles (role tokens only; phone column below 1024px, sidebar web layout from 1024px).
@@ -25,11 +27,13 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 - `app/foundations.html` – living reference of every token in the current look.
 - `app/components.css` + `app/components.js` – component library v1.0 (class prefix `n-`). `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
-  `NayaGrid(el, cfg)` data grid; `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
+  `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
+  selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
   `NayaCalendar(el, cfg)` month + agenda calendar (leave, holidays, payroll dates; arrow-key navigation).
   `NayaOrg(el, cfg)` org chart as an ARIA tree (fold/unfold, find a person; indented list on phones).
 - `app/library.html` – catalog of every component with HR examples. New components go here first.
-Rules: components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
+Rules: controls are 44px (n-btn, n-btn--sm, n-switch--lg in forms); dialogs use n-dialog; event chips use n-ev--TYPE.
+Components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated
 fixed-order set in tokens.css. Check every change across 2 looks × 2 modes × 4 themes × (1440, 390) + reduced transparency;
 axe must stay clean. Build other pages only when the owner asks.

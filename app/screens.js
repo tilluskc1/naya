@@ -23,36 +23,7 @@
   var dow = function (d) { return (d.getDay() + 6) % 7; };
   var dayLabel = function (k) { var d = toD(k); return DAYS[dow(d)].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
 
-  /* icons used by every screen */
-  var SPRITE = '<svg xmlns="http://www.w3.org/2000/svg" id="naya-sprite" width="0" height="0" style="position:absolute" aria-hidden="true">' +
-    '<symbol id="ni-today" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7v8.5a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>' +
-    '<symbol id="ni-tasks" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.3 2.4 2.4 4.6-4.8"/></symbol>' +
-    '<symbol id="ni-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>' +
-    '<symbol id="ni-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 15c1.8.8 3 2.4 3.5 5"/></symbol>' +
-    '<symbol id="ni-chat" viewBox="0 0 24 24"><path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/></symbol>' +
-    '<symbol id="ni-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>' +
-    '<symbol id="ni-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>' +
-    '<symbol id="ni-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>' +
-    '<symbol id="ni-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>' +
-    '<symbol id="ni-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>' +
-    '<symbol id="ni-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>' +
-    '<symbol id="ni-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>' +
-    '<symbol id="ni-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>' +
-    '<symbol id="ni-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></symbol>' +
-    '<symbol id="ni-leave" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 1 8 8H4a8 8 0 0 1 8-8zM12 11v9M9 20h6"/></symbol>' +
-    '<symbol id="ni-pay" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M7 15h3"/></symbol>' +
-    '<symbol id="ni-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>' +
-    '<symbol id="ni-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></symbol>' +
-    '<symbol id="ni-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>' +
-    '<symbol id="ni-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>' +
-    '<symbol id="ni-columns" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><path d="M9.5 4.5v15M14.5 4.5v15"/></symbol>' +
-    '<symbol id="ni-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>' +
-    '<symbol id="ni-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>' +
-    '<symbol id="ni-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>' +
-    '<symbol id="ni-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>' +
-    '<symbol id="ni-up" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>' +
-    '</svg>';
-  function ensureSprite() { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', SPRITE); }
+  function ensureSprite() { if (window.NayaIcons) window.NayaIcons.mount(); }
 
   var DOCK = [['today', 'Today', 'today'], ['tasks', 'Tasks', 'tasks'], ['calendar', 'Calendar', 'calendar'], ['timeoff', 'Time off', 'leave', 1], ['people', 'People', 'people'], ['payroll', 'Payroll', 'pay', 1], ['chat', 'Chat', 'chat']];
   var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat' };
@@ -194,7 +165,7 @@
     function thread() { return st.threads.filter(function (t) { return t.id === st.chatId; })[0]; }
     function chatList() {
       var q = st.chatQ.toLowerCase(), list = st.threads.filter(function (t) { var last = t.msgs[t.msgs.length - 1]; return (st.chatTag === 'all' || t.tag === st.chatTag) && (!q || (t.title + ' ' + (last ? last.text : '')).toLowerCase().indexOf(q) > -1); });
-      return '<section class="chatlist" aria-label="Chats"><div class="chatlist__top"><label class="tb__q tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search chats</span><input type="search" data-chatq value="' + esc(st.chatQ) + '" placeholder="Search chats" autocomplete="off"></label><button type="button" class="iconbtn" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button></div>' +
+      return '<section class="chatlist" aria-label="Chats"><div class="chatlist__top"><label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search chats</span><input type="search" data-chatq value="' + esc(st.chatQ) + '" placeholder="Search chats" autocomplete="off"></label><button type="button" class="iconbtn" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button></div>' +
         seg('chattag', [['all', 'All'], ['payroll', 'Payroll'], ['people', 'People']], st.chatTag, 'Filter chats') +
         (list.length ? '<ul class="chatlist__ul">' + list.map(function (t) { var last = t.msgs[t.msgs.length - 1]; return '<li><button type="button" class="chatitem" data-act="chatopen" data-v="' + t.id + '"' + (t.id === st.chatId && WEB() ? ' aria-current="true"' : '') + '><span class="chatitem__top"><b>' + esc(t.title) + '</b><small>' + esc(t.when) + '</small></span><span class="chatitem__p">' + esc(last ? (last.who === 'me' ? 'You: ' : 'Naya: ') + last.text : 'No messages yet') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="empty">No chats match.</p>') + '</section>';
     }
@@ -238,47 +209,17 @@
     function seg(act, items, cur, label) {
       return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + items.map(function (x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     }
-    function btn(label, attrs, kind, ic) { return '<button type="button" class="tbtn' + (kind ? ' tbtn--' + kind : '') + '" ' + (attrs || '') + '>' + (ic ? icon(ic, 'ic--sm') : '') + label + '</button>'; }
+    function btn(label, attrs, kind, ic) { return '<button type="button" class="n-btn ' + (kind === 'glass' ? 'n-btn--glass' : 'n-btn--secondary') + (kind === 'sm' ? ' n-btn--sm' : '') + '" ' + (attrs || '') + '>' + (ic ? icon(ic, 'ic--sm') : '') + label + '</button>'; }
     function payTone(s) { return s === 'Ready' ? 'success' : 'warning'; }
 
-    /* ---------- generic data table: views, search, per-column filters, columns, export, paging ---------- */
-    st.tb = {};
-    function tb(key, cfg) { return st.tb[key] || (st.tb[key] = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null }); }
-    function table(key, cfg) {
-      var t = tb(key, cfg), rows = cfg.rows.slice(), colOf = function (k) { return cfg.cols.filter(function (c) { return c.k === k; })[0]; };
-      var val = function (c, r) { return c.get ? c.get(r) : r[c.k]; };
-      if (cfg.views) { var vw = cfg.views.filter(function (x) { return x[0] === t.view; })[0] || cfg.views[0]; rows = rows.filter(vw[2]); }
-      if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.map(function (c) { return val(c, r); }).join(' ').toLowerCase().indexOf(q) > -1; }); }
-      Object.keys(t.f).forEach(function (k) { var c = colOf(k); if (t.f[k] && c) rows = rows.filter(function (r) { return String(val(c, r)) === t.f[k]; }); });
-      if (t.sort && colOf(t.sort)) { var sc = colOf(t.sort); rows.sort(function (a, b) { var x = val(sc, a), y = val(sc, b); return (x > y ? 1 : x < y ? -1 : 0) * t.dir; }); }
-      var size = cfg.size || 50, pages = Math.max(1, Math.ceil(rows.length / size)); t.page = Math.min(t.page, pages - 1);
-      var from = t.page * size, view = rows.slice(from, from + size);
-      var vis = cfg.cols.filter(function (c) { return !(c.k in t.hide ? t.hide[c.k] : c.hidden); });
-      var id = key + '-' + uid;
-      var tools = '<div class="tb__tools">' +
-        (cfg.views ? '<label class="tb__view"><span class="sr">Saved view</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="view">' + cfg.views.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === t.view ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>' : '') +
-        '<label class="tb__q">' + icon('search', 'ic--sm') + '<span class="sr">Search ' + esc(cfg.label) + '</span><input type="search" data-tq="' + key + '" value="' + esc(t.q) + '" placeholder="Search" autocomplete="off"></label>' +
-        (cfg.cols.some(function (c) { return c.filter; }) ? btn('Filters', 'data-act="tfilters" data-v="' + key + '" aria-expanded="' + t.filters + '" aria-controls="' + id + '-f"', '', 'filter') : '') +
-        '<span class="tb__wrap">' + btn('Columns', 'data-act="tcols" data-v="' + key + '" aria-expanded="' + t.cols + '" aria-controls="' + id + '-c"', '', 'columns') +
-          (t.cols ? '<fieldset class="tb__menu" id="' + id + '-c"><legend class="sr">Show columns</legend>' + cfg.cols.filter(function (c) { return !c.fixed; }).map(function (c) { var on = !(c.k in t.hide ? t.hide[c.k] : c.hidden); return '<label class="tb__opt"><input type="checkbox" data-tcol="' + key + '" data-c="' + c.k + '"' + (on ? ' checked' : '') + '>' + esc(c.label) + '</label>'; }).join('') + '</fieldset>' : '') + '</span>' +
-        btn('Export', 'data-act="texport" data-v="' + rows.length + '"', '', 'download') + (cfg.tools || '') + '</div>';
-      var filters = t.filters ? '<div class="tb__filters" id="' + id + '-f">' + cfg.cols.filter(function (c) { return c.filter; }).map(function (c) {
-        var opts = []; cfg.rows.forEach(function (r) { var v = String(val(c, r)); if (opts.indexOf(v) < 0) opts.push(v); }); opts.sort();
-        return '<label class="n-field"><span class="tb__fl">' + esc(c.label) + '</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="f:' + c.k + '"><option value="">Any</option>' + opts.map(function (o) { return '<option' + (t.f[c.k] === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>';
-      }).join('') + '</div>' : '';
-      var head = '<tr>' + vis.map(function (c) { var s = t.sort === c.k ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; return '<th scope="col" aria-sort="' + s + '"' + (c.num ? ' class="n-r"' : '') + '>' + (c.nosort ? (c.sr ? '<span class="sr">' + esc(c.label) + '</span>' : esc(c.label)) : '<button type="button" data-act="tsort" data-v="' + key + '" data-c="' + c.k + '">' + esc(c.label) + icon(s === 'descending' ? 'up' : 'down', 'ic--sm tb__si') + '</button>') + '</th>'; }).join('') + '</tr>';
-      var body = view.length ? view.map(function (r) { return '<tr>' + vis.map(function (c, i) { var html = c.fmt ? c.fmt(r) : esc(val(c, r)); return i === 0 && cfg.rowHeader ? '<th scope="row">' + html + '</th>' : '<td' + (c.num ? ' class="n-r"' : '') + '>' + html + '</td>'; }).join('') + '</tr>'; }).join('')
-        : '<tr><td colspan="' + vis.length + '"><p class="tb__empty">' + esc(cfg.empty || 'Nothing matches. Clear the search or filters.') + '</p></td></tr>';
-      var foot = '<div class="tb__foot"><p aria-live="polite">' + (rows.length ? (from + 1) + '–' + (from + view.length) + ' of ' + rows.length : '0 results') + '</p>' + (pages > 1 ? '<span class="tb__pager">' +
-        '<button type="button" class="iconbtn iconbtn--plain" data-act="tpage" data-v="' + key + '" data-d="-1" aria-label="Previous page"' + (t.page === 0 ? ' disabled' : '') + '>' + icon('back') + '</button>' +
-        '<button type="button" class="iconbtn iconbtn--plain" data-act="tpage" data-v="' + key + '" data-d="1" aria-label="Next page"' + (t.page >= pages - 1 ? ' disabled' : '') + '>' + icon('next') + '</button></span>' : '') + '</div>';
-      return '<div class="plate tb">' + tools + filters +
-        '<div class="tb__scroll" tabindex="0" role="region" aria-label="' + esc(cfg.label) + ' table, scrolls sideways"><table class="n-table"><caption class="sr">' + esc(cfg.label) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' + foot + '</div>';
-    }
+    /* ---------- data tables: NayaTable from the library; state lives in st.tb ---------- */
+    st.tb = {}; st.tbStatus = st.tbStatus || {};
+    function table(key, cfg) { if (!st.tb[key]) st.tb[key] = NayaTable.state(cfg); cfg.status = st.tbStatus[key] || null; return NayaTable.render(key, cfg, st.tb[key], uid); }
+    function tableEvent(e) { var r = NayaTable.handle(e, st.tb); if (!r) return false; if (r.retry) st.tbStatus[r.retry] = null; if (r.toast) toast(r.toast); if (!r.stay) rerender(r.focus); return true; }
 
     /* ---------- dialogs ---------- */
     function dialog(title, body, foot) {
-      return '<div class="scrim" data-act="dclose"></div><section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-' + uid + '"><div class="sheet__head"><h2 id="dlg-' + uid + '" tabindex="-1">' + esc(title) + '</h2><button type="button" class="iconbtn" data-act="dclose" aria-label="Close">' + icon('x') + '</button></div>' + body + (foot || '') + '</section>';
+      return '<div class="n-scrim" data-act="dclose"></div><section class="n-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-' + uid + '"><div class="n-dialog__head"><h2 id="dlg-' + uid + '" tabindex="-1">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="dclose" aria-label="Close">' + icon('x') + '</button></div>' + body + (foot || '') + '</section>';
     }
     function field(name, label, type, value, extra) {
       extra = extra || {};
@@ -286,12 +227,12 @@
       var input;
       if (type === 'select') input = '<span class="n-select"><select class="n-input" id="' + fid + '" name="' + name + '"' + req + '>' + extra.options.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>';
       else if (type === 'textarea') input = '<textarea class="n-input n-textarea" id="' + fid + '" name="' + name + '" rows="3">' + esc(value) + '</textarea>';
-      else if (type === 'switch') input = '<span class="n-switch"><input type="checkbox" role="switch" id="' + fid + '" name="' + name + '"' + (value ? ' checked' : '') + '></span>';
+      else if (type === 'switch') input = '<span class="n-switch n-switch--lg"><input type="checkbox" role="switch" id="' + fid + '" name="' + name + '"' + (value ? ' checked' : '') + '></span>';
       else input = '<input class="n-input" id="' + fid + '" name="' + name + '" type="' + (type || 'text') + '" value="' + esc(value) + '"' + req + err + (extra.readonly ? ' readonly aria-describedby="' + fid + '-h"' : '') + '>';
       return '<div class="n-field' + (type === 'switch' ? ' n-field--row' : '') + '"><label class="n-label" for="' + fid + '">' + esc(label) + (extra.required ? ' <span aria-hidden="true">*</span>' : '') + '</label>' + input +
         (extra.readonly ? '<p class="n-hint" id="' + fid + '-h">' + esc(extra.readonly) + '</p>' : '') + (extra.error ? '<p class="n-error" id="' + fid + '-e">' + esc(extra.error) + '</p>' : '') + '</div>';
     }
-    function formFoot(saveLabel) { return '<div class="dlg__foot"><button type="button" class="quiet" data-act="dclose">Cancel</button><button type="submit" class="cta">' + (saveLabel || 'Save') + '</button></div>'; }
+    function formFoot(saveLabel) { return '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-act="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">' + (saveLabel || 'Save') + '</button></div>'; }
 
     /* ---------- People: list, directory, org chart ---------- */
     var DEPTS = ['Engineering', 'Design', 'Support', 'Sales', 'Operations', 'Finance', 'People', 'Leadership'];
@@ -304,7 +245,7 @@
         views: [['all', 'All people', function () { return true; }], ['new', 'New joiners', function (p) { return p.start >= '2026-11-01'; }], ['attn', 'Payroll not ready', function (p) { return payStatus(p) !== 'Ready'; }], ['contract', 'Contractors', function (p) { return p.empType === 'Contract'; }], ['mgr', 'Managers', function (p) { return p.secRole === 'Manager'; }]],
         rows: D.people,
         cols: [
-          { k: 'first', label: 'First name', fixed: true, fmt: function (p) { return '<button type="button" class="tb__person" data-go="person-' + p.id + '">' + avatar(p, 'n-avatar--sm') + '<span>' + esc(p.first) + '</span></button>'; } },
+          { k: 'first', label: 'First name', fixed: true, fmt: function (p) { return '<button type="button" class="n-tb__person" data-go="person-' + p.id + '">' + avatar(p, 'n-avatar--sm') + '<span>' + esc(p.first) + '</span></button>'; } },
           { k: 'last', label: 'Last name' },
           { k: 'start', label: 'Start date', fmt: function (p) { return esc(fmtD(p.start)); } },
           { k: 'position', label: 'Position title', filter: true },
@@ -346,7 +287,7 @@
     }
     S.people = function () {
       var v = st.peopleView || (WEB() ? 'list' : 'directory');
-      return '<section class="screen" aria-label="People">' + head('People', D.company.people + ' people', { end: '<button type="button" class="tbtn tbtn--primary" data-act="dialog" data-v="addemp">' + icon('plus', 'ic--sm') + 'Add employee</button>' }) +
+      return '<section class="screen" aria-label="People">' + head('People', D.company.people + ' people', { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="addemp">' + icon('plus', 'ic--sm') + 'Add employee</button>' }) +
         (v === 'directory' ? '<dl class="stats"><div><dt>Ready</dt><dd>' + ready() + '</dd></div><div><dt>Needs decision</dt><dd>' + notReady().length + '</dd></div><div><dt>New joiners</dt><dd>' + D.company.newJoiners + '</dd></div></dl>' : '') +
         seg('peopleview', [['list', 'List'], ['directory', 'Directory'], ['org', 'Org chart']], v, 'People view') +
         (v === 'list' ? peopleTable() : v === 'org' ? orgChart() : directory()) + '</section>';
@@ -367,15 +308,15 @@
     function opts4(o) { return o === 'MGR' ? [['', 'No manager']].concat(D.people.filter(function (x) { return x.secRole === 'Manager'; }).map(function (x) { return [x.id, x.name]; })) : o; }
     function section(p, key, title) {
       var defs = SECTIONS[key];
-      if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="form-grid">' +
+      if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="n-form-grid">' +
         defs.map(function (d) { return d[2] === 'masked' ? field(d[0], d[1], 'text', p[d[0]], { readonly: 'Masked. Changes need a verified document.' }) : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], p[d[0]], { options: opts4(d[3]), required: d[0] === 'first' || d[0] === 'last' || d[0] === 'email' }); }).join('') +
-        '</div><div class="dlg__foot"><button type="button" class="quiet" data-act="editcancel">Cancel</button><button type="submit" class="cta">Save</button></div></form>';
+        '</div><div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
       return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="iconbtn iconbtn--plain" data-act="edit" data-v="' + key + '" aria-label="Edit ' + esc(title.toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button></div><dl class="kv kv--grid">' +
         defs.map(function (d) {
           var k = d[0];
           if (key === 'job' && st.inline === k) return '<div class="kv__inline"><dt><label for="in-' + k + '-' + uid + '">' + esc(d[1]) + '</label></dt><dd><form data-form="inline" data-k="' + k + '" class="inline">' +
             (d[2] === 'select' ? '<span class="n-select"><select class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '">' + opts4(d[3]).map(function (o) { return '<option' + (o === p[k] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>' : '<input class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '" type="' + (d[2] || 'text') + '" value="' + esc(p[k]) + '">') +
-            '<button type="submit" class="tbtn tbtn--primary">Save</button><button type="button" class="tbtn" data-act="inlinecancel">Cancel</button></form></dd></div>';
+            '<button type="submit" class="n-btn n-btn--primary">Save</button><button type="button" class="n-btn n-btn--secondary" data-act="inlinecancel">Cancel</button></form></dd></div>';
           var val = k === 'managerId' && p[k] ? '<button type="button" class="linkbtn" data-go="person-' + p[k] + '">' + esc(person(p[k]).name) + '</button>' : esc(shown(p, k, d[2]));
           return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + (key === 'job' && INLINE[k] ? '<button type="button" class="iconbtn iconbtn--plain" data-act="inline" data-v="' + k + '" aria-label="Edit ' + esc(d[1].toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button>' : '') + '</dd></div>';
         }).join('') + '</dl></section>';
@@ -383,10 +324,10 @@
     function bio(p) {
       var b = p.bio;
       if (st.edit === 'bio') return '<form class="psec" data-form="bio" aria-label="Edit bio"><h2 class="psec__h">Edit bio</h2>' + field('about', 'About me', 'textarea', b.about) + field('duties', 'Day-to-day responsibilities', 'textarea', b.duties) + field('link', 'Social link (URL)', 'url', b.links[0] ? b.links[0].url : '') +
-        '<div class="dlg__foot"><button type="button" class="quiet" data-act="editcancel">Cancel</button><button type="submit" class="cta">Save</button></div></form>';
+        '<div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
       return '<section class="psec" aria-labelledby="ps-bio-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-bio-' + uid + '">Bio</h2><button type="button" class="iconbtn iconbtn--plain" data-act="edit" data-v="bio" aria-label="Edit bio">' + icon('edit', 'ic--sm') + '</button></div>' +
         '<h3 class="psec__sub">Skills</h3><ul class="chips">' + b.skills.map(function (s) { return '<li class="chip">' + esc(s) + '</li>'; }).join('') + '</ul>' +
-        (st.addSkill ? '<form class="inline" data-form="skill"><label class="sr" for="sk-' + uid + '">New skill</label><input class="n-input" id="sk-' + uid + '" name="skill" placeholder="Skill" required><button type="submit" class="tbtn tbtn--primary">Add</button><button type="button" class="tbtn" data-act="skillcancel">Cancel</button></form>' : btn('Add skill', 'data-act="addskill"', '', 'plus')) +
+        (st.addSkill ? '<form class="inline" data-form="skill"><label class="sr" for="sk-' + uid + '">New skill</label><input class="n-input" id="sk-' + uid + '" name="skill" placeholder="Skill" required><button type="submit" class="n-btn n-btn--primary">Add</button><button type="button" class="n-btn n-btn--secondary" data-act="skillcancel">Cancel</button></form>' : btn('Add skill', 'data-act="addskill"', '', 'plus')) +
         '<h3 class="psec__sub">About me</h3><p class="psec__p">' + (b.about ? esc(b.about) : '<span class="muted">Not added yet</span>') + '</p>' +
         '<h3 class="psec__sub">Day-to-day responsibilities</h3><p class="psec__p">' + (b.duties ? esc(b.duties) : '<span class="muted">Not added yet</span>') + '</p>' +
         '<h3 class="psec__sub">Social links</h3>' + (b.links.length ? '<ul>' + b.links.map(function (l) { return '<li><a class="linkbtn" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '<span class="sr"> (opens in a new tab)</span></a></li>'; }).join('') + '</ul>' : '<p class="psec__p muted">No links</p>') + '</section>';
@@ -424,7 +365,7 @@
       var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus.toUpperCase(), 'success') +
         '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">Started on ' + esc(fmtD(p.start)) + '</p></div>' +
         '<div class="phead__act"><a class="iconbtn" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="iconbtn" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="iconbtn" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
-          '<span class="tb__wrap"><button type="button" class="tbtn" data-act="pmenu" aria-expanded="' + !!st.pmenu + '" aria-controls="pm-' + uid + '">Actions' + icon('down', 'ic--sm') + '</button>' + (st.pmenu ? '<ul class="tb__menu" id="pm-' + uid + '">' + ['Edit profile', 'Change manager', 'Start offboarding', 'Reset password'].map(function (a) { return '<li><button type="button" class="tb__opt" data-act="paction" data-v="' + a + '">' + a + '</button></li>'; }).join('') + '</ul>' : '') + '</span>' +
+          '<span class="n-tb__wrap"><button type="button" class="n-btn n-btn--secondary" data-act="pmenu" aria-expanded="' + !!st.pmenu + '" aria-controls="pm-' + uid + '">Actions' + icon('down', 'ic--sm') + '</button>' + (st.pmenu ? '<ul class="n-tb__menu" id="pm-' + uid + '">' + ['Edit profile', 'Change manager', 'Start offboarding', 'Reset password'].map(function (a) { return '<li><button type="button" class="n-tb__opt" data-act="paction" data-v="' + a + '">' + a + '</button></li>'; }).join('') + '</ul>' : '') + '</span>' +
           (asPage ? '' : '<button type="button" class="iconbtn" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</div></header>';
       var tabs = '<div class="ptabs" role="group" aria-label="Profile sections">' + PTABS.map(function (t) { return '<button type="button" data-act="ptab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
       return hd + tabs + '<div class="pbody"><div class="pmain plate">' + body + '</div>' + rail(p) + '</div>';
@@ -452,7 +393,7 @@
       else { var f = new Date(c.getFullYear(), c.getMonth(), 1), n = new Date(c.getFullYear(), c.getMonth() + 1, 0).getDate(); for (var j = 1; j <= n; j++) days.push(new Date(c.getFullYear(), c.getMonth(), j)); }
       return days;
     }
-    function evChip(e) { return '<span class="ev ev--' + e.type + '"><span>' + esc(e.title) + '</span></span>'; }
+    function evChip(e) { return '<span class="n-ev n-ev--' + e.type + '"><span>' + esc(e.title) + '</span></span>'; }
     function dayBtn(d, cls, inner) {
       var k = iso(d), evs = evOn(k), isT = k === D.today, isP = k === D.run.payday;
       var lab = DAYS[dow(d)] + ' ' + d.getDate() + ' ' + MONTH[d.getMonth()] + (isT ? ', today' : '') + (isP ? ', payday' : '') + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + EVNAME[e.type] + ')'; }).join('; ') : '');
@@ -476,7 +417,7 @@
       var evs = evOn(k);
       return '<section class="agenda" aria-live="polite" aria-labelledby="ag-' + uid + '"><h2 class="group__h" id="ag-' + uid + '">' + esc(dayLabel(k)) + (k === D.run.payday ? ' · payday' : '') + '</h2>' +
         (evs.length ? '<ul class="rows">' + evs.map(function (e) {
-          var inner = '<span class="ev ev--' + e.type + ' ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="row__t">' + esc(e.title) + '<small class="row__s">' + esc(e.note || '') + '</small></span>';
+          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="row__t">' + esc(e.title) + '<small class="row__s">' + esc(e.note || '') + '</small></span>';
           return '<li>' + (e.go ? '<button type="button" class="row row--agenda" data-go="' + e.go + '">' + inner + '</button>' : e.person ? '<button type="button" class="row row--agenda" data-go="person-' + e.person + '">' + inner + '</button>' : '<div class="row row--agenda row--static">' + inner + '</div>') + '</li>';
         }).join('') + '</ul>' : '<p class="empty">Nothing planned.</p>') + '</section>';
     }
@@ -485,14 +426,14 @@
       var days = range(), c = toD(st.calSel);
       var title = st.calView === 'month' ? MONTH[c.getMonth()] + ' ' + c.getFullYear() : st.calView === 'week' ? days[0].getDate() + ' ' + MON[days[0].getMonth()] + ' – ' + days[6].getDate() + ' ' + MON[days[6].getMonth()] : dayLabel(st.calSel);
       var counts = {}; days.forEach(function (d) { evOn(iso(d)).forEach(function (e) { counts[e.type] = (counts[e.type] || 0) + 1; }); });
-      var legend = '<ul class="legend" aria-label="Event types in view">' + EVT.map(function (e) { return '<li><span class="ev ev--' + e[0] + ' ev--tag"><span>' + e[1] + '</span></span><span class="legend__n">' + (counts[e[0]] || 0) + '</span></li>'; }).join('') + '</ul>';
-      return '<section class="screen" aria-label="Calendar">' + head('Calendar', title, { end: '<button type="button" class="tbtn tbtn--primary" data-act="dialog" data-v="event">' + icon('plus', 'ic--sm') + 'Add event</button>' }) +
+      var legend = '<ul class="legend" aria-label="Event types in view">' + EVT.map(function (e) { return '<li><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span><span class="legend__n">' + (counts[e[0]] || 0) + '</span></li>'; }).join('') + '</ul>';
+      return '<section class="screen" aria-label="Calendar">' + head('Calendar', title, { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="event">' + icon('plus', 'ic--sm') + 'Add event</button>' }) +
         seg('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'calendar', 'Calendar section') +
         '<div class="cal__bar">' + seg('calview', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], st.calView, 'Calendar view') +
-          '<span class="cal__nav"><button type="button" class="iconbtn" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="tbtn" data-act="calnav" data-v="0">Today</button><button type="button" class="iconbtn" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
-          '<label class="tb__q tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>' +
+          '<span class="cal__nav"><button type="button" class="iconbtn" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="n-btn n-btn--secondary" data-act="calnav" data-v="0">Today</button><button type="button" class="iconbtn" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
+          '<label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>' +
           btn('Advanced filters', 'data-act="calfilters" aria-expanded="' + st.calFilters + '" aria-controls="cf-' + uid + '"', 'glass', 'filter') + '</div>' +
-        (st.calFilters ? '<fieldset class="plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="ev ev--' + e[0] + ' ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
+        (st.calFilters ? '<fieldset class="plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
         legend + '<div class="cols"><div class="col-main">' + calBody(days) + (st.calView === 'day' ? agendaFor(st.calSel) : '') + '</div><div class="col-side">' + (st.calView === 'day' ? '' : agendaFor(st.calSel)) + '</div></div></section>';
     };
 
@@ -504,7 +445,7 @@
       return table(key, {
         label: key === 'absence' ? 'Who is away' : 'Time off requests', rowHeader: true, sort: 'start', size: 50, rows: rows,
         cols: [
-          { k: 'name', label: 'Full name', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return '<button type="button" class="tb__person" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span>' + esc(person(r.person).name) + '</span></button>'; } },
+          { k: 'name', label: 'Full name', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return '<button type="button" class="n-tb__person" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span>' + esc(person(r.person).name) + '</span></button>'; } },
           { k: 'emp', label: 'Employee number', get: function (r) { return person(r.person).empNo; } },
           { k: 'type', label: 'Time off name', filter: true, get: function (r) { return typeName(r.type); } },
           { k: 'start', label: 'Start', fmt: function (r) { return esc(fmtD(r.start)); } },
@@ -512,7 +453,7 @@
           { k: 'days', label: 'Duration', num: true, fmt: function (r) { return r.days + (r.days === 1 ? ' day' : ' days'); } },
           { k: 'note', label: 'Description', hidden: key === 'absence' },
           { k: 'status', label: 'Approval status', filter: true, fmt: function (r) { return badge(r.status, statusTone(r.status)); } },
-          { k: 'act', label: 'Actions', nosort: true, sr: true, hidden: key === 'absence', fmt: function (r) { return r.status === 'Pending' ? '<span class="tb__acts">' + btn('Approve', 'data-act="toreq" data-v="' + r.id + '" data-s="Approved"', 'sm') + btn('Deny', 'data-act="toreq" data-v="' + r.id + '" data-s="Denied"', 'sm') + '</span>' : ''; } }
+          { k: 'act', label: 'Actions', nosort: true, sr: true, hidden: key === 'absence', fmt: function (r) { return r.status === 'Pending' ? '<span class="n-tb__acts">' + btn('Approve', 'data-act="toreq" data-v="' + r.id + '" data-s="Approved"', 'sm') + btn('Deny', 'data-act="toreq" data-v="' + r.id + '" data-s="Denied"', 'sm') + '</span>' : ''; } }
         ]
       });
     }
@@ -531,7 +472,7 @@
         { k: 'assign', label: 'Assignment type', filter: true, get: function (t) { return t.id === 'maternity' || t.id === 'paternity' ? 'Eligible employees' : 'All employees'; } },
         { k: 'by', label: 'Assigned by', get: function (t) { return t.id === 'lop' || t.id === 'compoff' ? 'System' : 'Aarav Rao'; } }] });
       else {
-        var cards = D.timeoff.types.filter(function (t) { return t.unit === 'Days' && t.id !== 'lop'; }).map(function (t) { var b = balanceOf(t); return '<li class="plate tocard"><p class="tocard__t">' + esc(t.name) + '</p><p class="tocard__n">' + b.available + '<small> days available</small></p>' + btn('Request', 'data-act="dialog" data-v="request" data-t="' + t.id + '"', 'sm') + '</li>'; }).join('');
+        var cards = D.timeoff.types.filter(function (t) { return t.unit === 'Days' && t.id !== 'lop'; }).map(function (t) { var b = balanceOf(t); return '<li class="plate tocard"><p class="tocard__t">' + esc(t.name) + '</p><p class="tocard__n">' + b.available + '<small> ' + (b.available === 1 ? 'day' : 'days') + ' available</small></p>' + btn('Request', 'data-act="dialog" data-v="request" data-t="' + t.id + '"', 'sm') + '</li>'; }).join('');
         var first = toD('2026-11-01'), lead = dow(first), cells = '';
         for (var i = 0; i < lead; i++) cells += '<li aria-hidden="true"></li>';
         for (var dd = 1; dd <= 30; dd++) {
@@ -544,7 +485,7 @@
           '<ul class="legend legend--mini"><li><span class="mini__k mini__k--apr"></span>Approved</li><li><span class="mini__k mini__k--pen"></span>Pending</li><li><span class="mini__k mini__k--hol"></span>Holidays</li></ul></section></div>' +
           '<div class="col-side"><section class="plate" aria-labelledby="up-' + uid + '"><h2 class="psec__h" id="up-' + uid + '">Upcoming time off</h2><ul class="rows">' + up.map(function (r) { return '<li><button type="button" class="row" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span class="row__t">' + esc(person(r.person).name) + '<small class="row__s">' + esc(typeName(r.type)) + ' · ' + esc(fmtD(r.start)) + (r.days > 1 ? ' – ' + esc(fmtD(r.end)) : '') + '</small></span>' + badge(r.status, statusTone(r.status)) + '</button></li>'; }).join('') + '</ul></section></div></div>';
       }
-      return '<section class="screen" aria-label="Time off">' + head('Time off', 'Apr 2026 – Mar 2027', { end: '<button type="button" class="tbtn tbtn--primary" data-act="dialog" data-v="request">' + icon('plus', 'ic--sm') + 'Request time off</button>' }) +
+      return '<section class="screen" aria-label="Time off">' + head('Time off', 'Apr 2026 – Mar 2027', { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="request">' + icon('plus', 'ic--sm') + 'Request time off</button>' }) +
         seg('totab', [['overview', 'Overview'], ['requests', 'Requests'], ['balances', 'Balances'], ['policies', 'Policies']], tab, 'Time off section') + body + '</section>';
     };
 
@@ -586,17 +527,17 @@
     function curPerson() { return person(st.drawer || (st.route.indexOf('person-') === 0 ? st.route.slice(7) : '')); }
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
-      if (d === 'event') return dialog('Add event', '<form data-form="event" novalidate><div class="form-grid">' + field('title', 'Title', 'text', '', { required: true, error: e.title }) +
+      if (d === 'event') return dialog('Add event', '<form data-form="event" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('title', 'Title', 'text', '', { required: true, error: e.title }) +
         field('starts', 'Starts', 'datetime-local', st.calSel + 'T10:00') + field('ends', 'Ends', 'datetime-local', st.calSel + 'T11:00') + field('allday', 'All day', 'switch', false) +
         field('tz', 'Time zone', 'select', 'Asia/Kolkata', { options: [['Asia/Kolkata', 'India (IST, UTC+5:30)'], ['Asia/Dubai', 'Dubai (UTC+4)'], ['Europe/London', 'London'], ['America/New_York', 'New York']] }) +
-        field('location', 'Location', 'text', '') + field('desc', 'Description', 'textarea', '') + '</div>' + formFoot('Add event') + '</form>');
-      if (d === 'addemp') return dialog('Add employee', '<form data-form="addemp" novalidate><div class="form-grid">' + field('first', 'First name', 'text', '', { required: true, error: e.first }) + field('last', 'Last name', 'text', '', { required: true, error: e.last }) +
+        field('location', 'Location', 'text', '') + field('desc', 'Description', 'textarea', '') + '</div></div>' + formFoot('Add event') + '</form>');
+      if (d === 'addemp') return dialog('Add employee', '<form data-form="addemp" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('first', 'First name', 'text', '', { required: true, error: e.first }) + field('last', 'Last name', 'text', '', { required: true, error: e.last }) +
         field('position', 'Position title', 'text', '', { required: true, error: e.position }) + field('department', 'Department', 'select', 'Engineering', { options: DEPTS }) + field('location', 'Location', 'select', 'Bengaluru', { options: ['Bengaluru', 'Pune'] }) +
-        field('start', 'Start date', 'date', '2026-12-01') + field('empType', 'Employment type', 'select', 'Full-Time', { options: ['Full-Time', 'Contract', 'Intern'] }) + field('managerId', 'Manager', 'select', '', { options: opts4('MGR') }) + '</div>' + formFoot('Add employee') + '</form>');
-      if (d === 'request') return dialog('Request time off', '<form data-form="request" novalidate><div class="form-grid">' + field('type', 'Time off type', 'select', st.dialogT || 'casual', { options: D.timeoff.types.filter(function (t) { return t.unit === 'Days'; }).map(function (t) { return [t.id, t.name]; }) }) +
-        field('start', 'Start', 'date', '2026-12-07', { error: e.start }) + field('end', 'End', 'date', '2026-12-07') + field('note', 'Description', 'textarea', '') + '</div>' + formFoot('Send request') + '</form>');
-      if (d === 'contact') return dialog('Add emergency contact', '<form data-form="contact" novalidate><div class="form-grid">' + field('name', 'Full name', 'text', '', { required: true, error: e.name }) +
-        field('relation', 'Relationship', 'select', 'Spouse', { options: ['Spouse', 'Parent', 'Sibling', 'Friend', 'Other'] }) + field('phone', 'Phone', 'tel', '', { required: true, error: e.phone }) + '</div>' + formFoot('Add contact') + '</form>');
+        field('start', 'Start date', 'date', '2026-12-01') + field('empType', 'Employment type', 'select', 'Full-Time', { options: ['Full-Time', 'Contract', 'Intern'] }) + field('managerId', 'Manager', 'select', '', { options: opts4('MGR') }) + '</div></div>' + formFoot('Add employee') + '</form>');
+      if (d === 'request') return dialog('Request time off', '<form data-form="request" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('type', 'Time off type', 'select', st.dialogT || 'casual', { options: D.timeoff.types.filter(function (t) { return t.unit === 'Days'; }).map(function (t) { return [t.id, t.name]; }) }) +
+        field('start', 'Start', 'date', '2026-12-07', { error: e.start }) + field('end', 'End', 'date', '2026-12-07') + field('note', 'Description', 'textarea', '') + '</div></div>' + formFoot('Send request') + '</form>');
+      if (d === 'contact') return dialog('Add emergency contact', '<form data-form="contact" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('name', 'Full name', 'text', '', { required: true, error: e.name }) +
+        field('relation', 'Relationship', 'select', 'Spouse', { options: ['Spouse', 'Parent', 'Sibling', 'Friend', 'Other'] }) + field('phone', 'Phone', 'tel', '', { required: true, error: e.phone }) + '</div></div>' + formFoot('Add contact') + '</form>');
       return '';
     }
     function syncPerson(p) { p.name = p.first + ' ' + p.last; p.role = p.position; p.office = p.location; p.manager = p.managerId ? person(p.managerId).name : ''; }
@@ -613,7 +554,7 @@
       root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
-      if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.dlg h2' : st.drawer ? '.sheet h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
+      if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.sheet h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
     }
     function go(target, push) {
       if (!target) return;
@@ -639,6 +580,7 @@
     root.addEventListener('click', function (e) {
       var t = e.target;
       var g = t.closest('[data-go]'); if (g) { e.preventDefault(); if (g.hasAttribute('data-close')) st.drawer = null; go(g.getAttribute('data-go')); return; }
+      if (tableEvent(e)) return;
       var a = t.closest('[data-act]'); if (!a) return;
       var act = a.getAttribute('data-act'), v = a.getAttribute('data-v');
       if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
@@ -654,11 +596,6 @@
       else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
       else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
-      else if (act === 'tsort') { var ts = st.tb[v], c = a.getAttribute('data-c'); ts.dir = ts.sort === c ? -ts.dir : 1; ts.sort = c; rerender('[data-act="tsort"][data-v="' + v + '"][data-c="' + c + '"]'); }
-      else if (act === 'tpage') { st.tb[v].page += +a.getAttribute('data-d'); rerender('[data-act="tpage"][data-v="' + v + '"][data-d="' + a.getAttribute('data-d') + '"]:not([disabled]), [data-tq="' + v + '"]'); }
-      else if (act === 'tfilters') { st.tb[v].filters = !st.tb[v].filters; rerender('[data-act="tfilters"][data-v="' + v + '"]'); }
-      else if (act === 'tcols') { st.tb[v].cols = !st.tb[v].cols; rerender('[data-act="tcols"][data-v="' + v + '"]'); }
-      else if (act === 'texport') { toast('Exported ' + v + ' rows to CSV.'); }
       else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; focusNext = true; render(); }
       else if (act === 'dclose') { st.dialog = null; render(); refocus('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); }
       else if (act === 'peopleview') { st.peopleView = v; rerender('[data-act="peopleview"][data-v="' + v + '"]'); }
@@ -672,7 +609,7 @@
       else if (act === 'addskill') { st.addSkill = true; rerender('form[data-form="skill"] input'); }
       else if (act === 'skillcancel') { st.addSkill = false; rerender('[data-act="addskill"]'); }
       else if (act === 'rmcontact') { var cp = curPerson(); var gone = cp.emergency.splice(+v, 1)[0]; render(); toast('Removed ' + gone.name + '.'); refocus('[data-act="dialog"][data-v="contact"]'); }
-      else if (act === 'pmenu') { st.pmenu = !st.pmenu; rerender(st.pmenu ? '.tb__menu button' : '[data-act="pmenu"]'); }
+      else if (act === 'pmenu') { st.pmenu = !st.pmenu; rerender(st.pmenu ? '.n-tb__menu button' : '[data-act="pmenu"]'); }
       else if (act === 'paction') { st.pmenu = false; if (v === 'Edit profile') { st.ptab = 'personal'; st.edit = 'personal'; rerender('form[data-form] .n-input'); } else if (v === 'Change manager') { st.ptab = 'job'; st.edit = 'job'; rerender('select[name="managerId"]'); } else { rerender('[data-act="pmenu"]'); toast(v + ' isn’t built in this prototype.'); } }
       else if (act === 'orgof') { st.peopleView = 'org'; go('people'); }
       else if (act === 'soon') { toast(v + ' open in a later build.'); }
@@ -719,21 +656,20 @@
     });
     root.addEventListener('change', function (e) {
       var t = e.target, k;
-      if ((k = t.getAttribute('data-tsel'))) { var tk = t.getAttribute('data-tk'), ts = st.tb[k]; if (tk === 'view') ts.view = t.value; else ts.f[tk.slice(2)] = t.value; ts.page = 0; rerender('[data-tsel="' + k + '"][data-tk="' + tk + '"]'); }
-      else if ((k = t.getAttribute('data-tcol'))) { st.tb[k].hide[t.getAttribute('data-c')] = !t.checked; rerender('[data-tcol="' + k + '"][data-c="' + t.getAttribute('data-c') + '"]'); }
-      else if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
+      if (tableEvent(e)) return;
+      if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
     root.addEventListener('input', function (e) {
       var t = e.target, k;
-      if ((k = t.getAttribute('data-tq'))) { st.tb[k].q = t.value; st.tb[k].page = 0; rerender('[data-tq="' + k + '"]'); return; }
+      if (tableEvent(e)) return;
       if (t.hasAttribute('data-calq')) { st.calQ = t.value; rerender('[data-calq]'); return; }
       if (t.hasAttribute('data-chatq')) { st.chatQ = t.value; rerender('[data-chatq]'); return; }
       if (e.target.getAttribute('data-act') === 'q') { st.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-act="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
     root.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; render(); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
-      if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.dlg button, .dlg input, .dlg select, .dlg textarea')); if (e.shiftKey && document.activeElement === fd[0]) { e.preventDefault(); fd[fd.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === fd[fd.length - 1]) { e.preventDefault(); fd[0].focus(); } return; }
+      if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); if (e.shiftKey && document.activeElement === fd[0]) { e.preventDefault(); fd[fd.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === fd[fd.length - 1]) { e.preventDefault(); fd[0].focus(); } return; }
       if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
