@@ -2,14 +2,14 @@
    All people, amounts and records are fictional. */
 (function () {
   var people = [
-    { id: 'kavya', name: 'Kavya Menon', role: 'Support specialist', office: 'Bengaluru', status: 'decision', tags: ['new', 'attention'], joined: '16 Nov 2026', manager: 'Divya Rao', pay: 24475, pan: '••••• 218K', bank: 'HDFC ••••4821', task: 'kavya' },
-    { id: 'arjun', name: 'Arjun Rao', role: 'Operations lead', office: 'Pune', status: 'decision', tags: ['attention'], joined: '12 Jul 2022', manager: 'Neha Kulkarni', pay: 61200, pan: '••••• 904L', bank: 'ICICI ••••1170', task: 'checkouts' },
-    { id: 'sneha', name: 'Sneha Das', role: 'Operations associate', office: 'Pune', status: 'decision', tags: ['attention'], joined: '1 Feb 2025', manager: 'Neha Kulkarni', pay: 38900, pan: '••••• 551D', bank: 'SBI ••••7702', task: 'checkouts' },
-    { id: 'pooja', name: 'Pooja Nair', role: 'Engineer', office: 'Bengaluru', status: 'decision', tags: ['attention'], joined: '3 Mar 2024', manager: 'Rahul Iyer', pay: 84300, pan: '••••• 316P', bank: 'Axis ••••2290', task: 'pooja' },
-    { id: 'ishita', name: 'Ishita Rao', role: 'Sales associate', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '2 Nov 2026', manager: 'Aman Shah', pay: 41800, pan: '••••• 772R', bank: 'HDFC ••••0154' },
-    { id: 'harsh', name: 'Harsh Iyer', role: 'Designer', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '9 Nov 2026', manager: 'Rahul Iyer', pay: 52600, pan: '••••• 108H', bank: 'Kotak ••••3381' },
-    { id: 'tanvi', name: 'Tanvi Joshi', role: 'Operations associate', office: 'Pune', status: 'ready', tags: ['leaving'], joined: '4 Aug 2023', manager: 'Neha Kulkarni', pay: 37400, pan: '••••• 663T', bank: 'SBI ••••9045', lastDay: '4 Dec 2026' },
-    { id: 'rohit', name: 'Rohit Sen', role: 'Head of finance', office: 'Bengaluru', status: 'ready', tags: [], joined: '18 Jan 2021', manager: 'Leela Kapoor', pay: 182000, pan: '••••• 427S', bank: 'HDFC ••••6612' }
+    { id: 'kavya', name: 'Kavya Menon', role: 'Support specialist', office: 'Bengaluru', status: 'decision', tags: ['new', 'attention'], joined: '16 Nov 2026', manager: 'Divya Rao', pan: '••••• 218K', bank: 'HDFC ••••4821', task: 'kavya' },
+    { id: 'arjun', name: 'Arjun Rao', role: 'Operations lead', office: 'Pune', status: 'decision', tags: ['attention'], joined: '12 Jul 2022', manager: 'Neha Kulkarni', pan: '••••• 904L', bank: 'ICICI ••••1170', task: 'checkouts' },
+    { id: 'sneha', name: 'Sneha Das', role: 'Operations associate', office: 'Pune', status: 'decision', tags: ['attention'], joined: '1 Feb 2025', manager: 'Neha Kulkarni', pan: '••••• 551D', bank: 'SBI ••••7702', task: 'checkouts' },
+    { id: 'pooja', name: 'Pooja Nair', role: 'Engineer', office: 'Bengaluru', status: 'decision', tags: ['attention'], joined: '3 Mar 2024', manager: 'Rahul Iyer', pan: '••••• 316P', bank: 'Axis ••••2290', task: 'pooja' },
+    { id: 'ishita', name: 'Ishita Rao', role: 'Sales associate', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '2 Nov 2026', manager: 'Aman Shah', pan: '••••• 772R', bank: 'HDFC ••••0154' },
+    { id: 'harsh', name: 'Harsh Iyer', role: 'Designer', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '9 Nov 2026', manager: 'Rahul Iyer', pan: '••••• 108H', bank: 'Kotak ••••3381' },
+    { id: 'tanvi', name: 'Tanvi Joshi', role: 'Operations associate', office: 'Pune', status: 'ready', tags: ['leaving'], joined: '4 Aug 2023', manager: 'Neha Kulkarni', pan: '••••• 663T', bank: 'SBI ••••9045', lastDay: '4 Dec 2026' },
+    { id: 'rohit', name: 'Rohit Sen', role: 'Head of finance', office: 'Bengaluru', status: 'ready', tags: [], joined: '18 Jan 2021', manager: 'Leela Kapoor', pan: '••••• 427S', bank: 'HDFC ••••6612' }
   ];
   var byId = {}; people.forEach(function (p) { byId[p.id] = p; });
 
@@ -39,7 +39,7 @@
     today: '2026-11-23',
     todayLabel: 'Mon, 23 Nov',
     run: {
-      name: 'November payroll', status: 'provisional', net: 4860000, netShort: '₹48.6 L', netFull: '₹48,60,000',
+      name: 'November payroll', status: 'provisional',
       payday: '2026-11-25', paydayLabel: 'Wed 25 Nov', paydayShort: 'Wed',
       blocking: 4, approvalsDone: 0,
       approvals: [
@@ -63,7 +63,7 @@
     chat: {
       prompts: ['Why is Kavya blocked?', 'What changes from October?', 'Who still needs to approve?'],
       answers: {
-        'What changes from October?': { text: 'Net pay is up ₹1.1 L. Most of it is three new joiners and Kavya’s part month.', source: { label: 'October run', go: 'payroll' } },
+        'What changes from October?': { text: '', source: { label: 'October run', go: 'payroll' } },
         'Who still needs to approve?': { text: 'You first, then Rohit Sen in Finance. Nothing is approved yet, and 4 people still need a decision.', source: { label: 'Approvals', go: 'payroll' } }
       },
       thread: [
@@ -102,7 +102,7 @@
   Object.keys(DETAIL).forEach(function (id) {
     if (D.person[id]) return;
     var x = DETAIL[id];
-    var p = { id: id, name: x[0] + ' ' + x[1], role: x[2], office: x[4], status: 'ready', tags: [], pay: Math.round(x[9] * 0.82), pan: '••••• ' + pad(id.length * 137 % 1000, 3) + x[1][0], bank: 'HDFC ••••' + pad(id.length * 1931 % 10000, 4) };
+    var p = { id: id, name: x[0] + ' ' + x[1], role: x[2], office: x[4], status: 'ready', tags: [], pan: '••••• ' + pad(id.length * 137 % 1000, 3) + x[1][0], bank: 'HDFC ••••' + pad(id.length * 1931 % 10000, 4) };
     D.people.push(p); D.person[id] = p;
   });
   /* 72 people in total: fill with invented colleagues */
@@ -115,7 +115,7 @@
     if (D.person[id]) { i++; continue; }
     var office = dep === 'Operations' || i % 5 === 0 ? 'Pune' : 'Bengaluru';
     var g = i % 11 === 3 ? 19500 : 36000 + (i * 7919 % 64) * 1000;
-    var p = { id: id, name: f + ' ' + l, role: ROLES[dep][i % ROLES[dep].length], office: office, status: 'ready', tags: [], pay: Math.round(g * 0.86), pan: '••••• ' + pad(i * 373 % 1000, 3) + l[0], bank: ['HDFC', 'ICICI', 'SBI', 'Axis', 'Kotak'][i % 5] + ' ••••' + pad(i * 4241 % 10000, 4),
+    var p = { id: id, name: f + ' ' + l, role: ROLES[dep][i % ROLES[dep].length], office: office, status: 'ready', tags: [], pan: '••••• ' + pad(i * 373 % 1000, 3) + l[0], bank: ['HDFC', 'ICICI', 'SBI', 'Axis', 'Kotak'][i % 5] + ' ••••' + pad(i * 4241 % 10000, 4),
       _dep: dep, _gross: g, _start: (2019 + i % 7) + '-' + pad(1 + i * 5 % 12, 2) + '-' + pad(1 + i * 11 % 27, 2), _mgr: { Engineering: 'rahul', Design: 'rahul', Support: 'divya', Sales: 'aman', Operations: 'neha', Finance: 'rohit', People: 'rohit' }[dep], _type: i % 9 === 4 ? 'Contract' : 'Full-Time' };
     D.people.push(p); D.person[id] = p; i++;
   }
@@ -211,13 +211,13 @@
   var APP = { kavya: 'Payroll', pooja: 'Expenses', checkouts: 'Attendance', december: 'Payroll', 'rohit-claim': 'Expenses', 'rohit-run': 'Payroll', import: 'Attendance', cheque: 'Onboarding' };
   D.tasks.forEach(function (t) { t.app = APP[t.id] || 'Payroll'; t.assignee = t.owner; t.related = t.person ? D.person[t.person].name : t.id.indexOf('rohit') === 0 ? 'November payroll' : 'Meridian India'; });
   D.tasks.push(
-    { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 12BB from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Onboarding', assignee: 'You', related: 'Harsh Iyer',
-      records: [{ label: 'Form 12BB', parts: [['Not submitted', true]] }, { label: 'Regime', parts: [['New', false]] }], reason: 'Without a declaration TDS uses the new regime with no deductions.', source: 'Onboarding checklist', alt: 'Use new regime' },
+    { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 124 (earlier 12BB) from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Onboarding', assignee: 'You', related: 'Harsh Iyer',
+      records: [{ label: 'Form 124 (earlier 12BB)', parts: [['Not submitted', true]] }, { label: 'Regime', parts: [['New', false]] }], reason: 'Without a declaration TDS uses the new regime with no deductions.', source: 'Onboarding checklist', alt: 'Use new regime' },
     { id: 'tanvi-fnf', state: 'todo', group: 'week', title: 'Prepare Tanvi’s full and final', why: 'Tanvi’s last day is 4 Dec.', cta: 'Start F&F', mins: 10, due: 'Thu 3 Dec', dueISO: '2026-12-03T18:00', person: 'tanvi', owner: 'You', app: 'Offboarding', assignee: 'You', related: 'Tanvi Joshi',
       records: [{ label: 'Last day', parts: [['Fri 4 Dec', false]] }, { label: 'Leave to encash', parts: [['6 days', false]] }], reason: 'Full and final settlement includes leave encashment and any recoveries.', source: 'Resignation accepted 4 Nov', alt: 'Snooze a day' }
   );
   D.task = {}; D.tasks.forEach(function (t) { D.task[t.id] = t; });
-  D.events.push({ type: 'task', date: '2026-11-20', title: 'Collect Form 12BB from Harsh', note: 'Past due', go: 'task-form12bb', task: 'form12bb' }, { type: 'task', date: '2026-12-03', title: 'Prepare Tanvi’s full and final', note: 'Due Thu 3 Dec', go: 'task-tanvi-fnf', task: 'tanvi-fnf' });
+  D.events.push({ type: 'task', date: '2026-11-20', title: 'Collect Form 124 (earlier 12BB) from Harsh', note: 'Past due', go: 'task-form12bb', task: 'form12bb' }, { type: 'task', date: '2026-12-03', title: 'Prepare Tanvi’s full and final', note: 'Due Thu 3 Dec', go: 'task-tanvi-fnf', task: 'tanvi-fnf' });
 
   /* ---------- payroll (INR) ---------- */
   D.runs = [
@@ -226,18 +226,61 @@
     { id: 'PAY-SEP-2026', month: 'September 2026', runDate: '2026-09-28', status: 'Paid' },
     { id: 'PAY-AUG-2026', month: 'August 2026', runDate: '2026-08-27', status: 'Paid' }
   ];
-  D.deductionsOf = function (p) {
-    var s = p.salary, gross = s.basic + s.hra + s.special;
-    var out = [{ c: 'EPF', amt: Math.round(s.basic * 0.12) }];
-    if (p.esicApplicable) out.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) });
-    out.push({ c: 'PT', amt: 200 });
-    out.push({ c: 'TDS', amt: gross < 60000 ? Math.round(gross * 0.044) : Math.round(gross * 0.1) });
-    return out;
+  /* Pay for one person and month. Simplified, illustrative maths: verify before use. */
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var OLD_GROSS = { pooja: 110000, divya: 90000 }; /* salary revisions effective 1 Nov 2026 */
+  var ONE_OFF = { '2026-10': { neha: 10000, aman: 10000 } }, ONE_OFF_WHY = { '2026-10': 'Diwali bonus in October' };
+  var LOP = { '2026-11': { tanvi: 2 } };
+  D.payOf = function (p, ym) {
+    ym = ym || '2026-11';
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7), days = new Date(y, m, 0).getDate();
+    if (p.start > ym + '-' + pad(days, 2)) return null;
+    var s = p.salary, reasons = [], paidDays = days;
+    if (OLD_GROSS[p.id]) {
+      if (ym < '2026-11') { var og = OLD_GROSS[p.id]; s = { basic: Math.round(og * 0.6), hra: Math.round(og * 0.3) }; s.special = og - s.basic - s.hra; }
+      else if (ym === '2026-11') reasons.push('Salary revision from 1 Nov');
+    }
+    if (p.start.slice(0, 7) === ym) { paidDays = days - +p.start.slice(8, 10) + 1; reasons.push('Part month: joined ' + +p.start.slice(8, 10) + ' ' + MON3[m - 1]); }
+    var lop = (LOP[ym] || {})[p.id]; if (lop) { paidDays -= lop; reasons.push('Loss of pay, ' + lop + ' days'); }
+    var full = s.basic + s.hra + s.special, k = paidDays / days;
+    var basic = Math.round(s.basic * k), bonus = (ONE_OFF[ym] || {})[p.id] || 0;
+    if (bonus) reasons.push(ONE_OFF_WHY[ym]);
+    var gross = basic + Math.round(s.hra * k) + Math.round(s.special * k) + bonus;
+    var lines = [{ c: 'EPF', amt: Math.round(basic * 0.12) }];
+    if (full <= 21000) lines.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) }); /* ESI and TDS band use the full monthly salary */
+    lines.push({ c: 'PT', amt: 200 });
+    lines.push({ c: 'TDS', amt: Math.round(gross * (full < 60000 ? 0.044 : 0.1)) });
+    var ded = lines.reduce(function (a, l) { return a + l.amt; }, 0);
+    return { month: ym, days: days, paidDays: paidDays, gross: gross, lines: lines, ded: ded, net: gross - ded, reasons: reasons };
   };
+  D.deductionsOf = function (p, ym) { var s = D.payOf(p, ym); return s ? s.lines : []; };
+  D.payTotals = function (ym) {
+    var t = { people: 0, gross: 0, ded: 0, net: 0 };
+    D.people.forEach(function (p) { var s = D.payOf(p, ym); if (!s) return; t.people++; t.gross += s.gross; t.ded += s.ded; t.net += s.net; });
+    return t;
+  };
+  D.payDiffs = function (fromYm, toYm) {
+    var out = [];
+    D.people.forEach(function (p) {
+      var a = D.payOf(p, fromYm), b = D.payOf(p, toYm); if (!a || !b || a.net === b.net) return;
+      out.push({ p: p, from: a.net, to: b.net, diff: b.net - a.net, pct: Math.round((b.net - a.net) / a.net * 1000) / 10, reason: (b.reasons.length ? b.reasons : a.reasons).join('; ') });
+    });
+    return out.sort(function (x, y) { return Math.abs(y.diff) - Math.abs(x.diff); });
+  };
+  var fmtInr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(n); };
+  D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
+  var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
+  D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;
+  D.run.netFull = fmtInr(nov.net); D.run.netShort = '₹' + (nov.net / 1e5).toFixed(1) + ' L';
+  var joiners = D.people.filter(function (p) { return D.payOf(p) && !D.payOf(p, '2026-10'); });
+  D.company.newJoiners = D.people.filter(function (p) { return p.start.slice(0, 7) === '2026-11'; }).length;
+  var change = nov.net - oct.net, added = joiners.reduce(function (a, p) { return a + D.payOf(p).net; }, 0), rest = change - added;
+  D.chat.answers['What changes from October?'].text = 'Net pay is ' + (change < 0 ? 'down ' : 'up ') + fmtInr(Math.abs(change)) + ' from October. The ' + joiners.length + ' new joiners add ' + fmtInr(added) +
+    (rest ? ', and other changes ' + (rest < 0 ? 'take off ' : 'add ') + fmtInr(Math.abs(rest)) : '') + '.';
   D.chat.threads = [
     { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', msgs: D.chat.thread.slice() },
     { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', text: D.chat.answers['What changes from October?'].text, source: D.chat.answers['What changes from October?'].source }] },
-    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', text: 'Harsh Iyer hasn’t submitted Form 12BB. Ishita Rao and Kavya Menon are complete.', source: { label: 'Harsh’s record', go: 'person-harsh' } }] }
+    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', source: { label: 'Harsh’s record', go: 'person-harsh' } }] }
   ];
   D.sample = { basic: 30000, hra: 15000, special: 5000, epf: 3600, pt: 200, tds: 2200 };
 })();
