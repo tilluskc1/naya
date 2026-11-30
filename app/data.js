@@ -226,6 +226,21 @@
     { id: 'PAY-SEP-2026', month: 'September 2026', runDate: '2026-09-28', status: 'Paid' },
     { id: 'PAY-AUG-2026', month: 'August 2026', runDate: '2026-08-27', status: 'Paid' }
   ];
+  D.run.approveBy = '2026-11-24T18:00';
+  /* Statutory dates are illustrative: verify before use. */
+  D.dueDates = [
+    { date: '2026-11-24', title: 'Approve November run', note: 'You first, then Finance', confirmed: true },
+    { date: '2026-11-25', title: 'Salaries paid', note: 'Bank transfer on payday', confirmed: true },
+    { date: '2026-12-07', title: 'TDS deposit', note: 'Tax deducted from November pay', confirmed: true },
+    { date: '2026-12-15', title: 'PF payment and return', note: 'Provident fund for November', confirmed: true },
+    { date: '2026-12-15', title: 'ESI payment', note: 'State insurance for November', confirmed: true },
+    { date: '2026-12-20', title: 'Professional tax, Karnataka', note: 'Bengaluru office', confirmed: false },
+    { date: '2026-12-31', title: 'Professional tax, Maharashtra', note: 'Pune office', confirmed: false }
+  ];
+  D.lastRun = [
+    { title: 'Approved by HR and Finance', date: '2026-10-26' }, { title: 'Salaries paid', date: '2026-10-28' },
+    { title: 'Payslips published', date: '2026-10-29' }, { title: 'TDS deposited', date: '2026-11-07' }, { title: 'PF and ESI paid', date: '2026-11-15' }
+  ];
   /* Pay for one person and month. Simplified, illustrative maths: verify before use. */
   var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var OLD_GROSS = { pooja: 110000, divya: 90000 }; /* salary revisions effective 1 Nov 2026 */
@@ -243,7 +258,7 @@
     if (p.start.slice(0, 7) === ym) { paidDays = days - +p.start.slice(8, 10) + 1; reasons.push('Part month: joined ' + +p.start.slice(8, 10) + ' ' + MON3[m - 1]); }
     var lop = (LOP[ym] || {})[p.id]; if (lop) { paidDays -= lop; reasons.push('Loss of pay, ' + lop + ' days'); }
     var full = s.basic + s.hra + s.special, k = paidDays / days;
-    if (!full) return null;
+    if (!full || paidDays <= 0) return null;
     var basic = Math.round(s.basic * k), bonus = (ONE_OFF[ym] || {})[p.id] || 0;
     if (bonus) reasons.push(ONE_OFF_WHY[ym]);
     var gross = basic + Math.round(s.hra * k) + Math.round(s.special * k) + bonus;
@@ -274,13 +289,16 @@
     D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
     var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
     D.run.people = nov.people; D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;
+    D.run.notInRun = D.people.length - nov.people;
+    D.run.leaving = D.people.filter(function (p) { return p.lastDay; }).length;
     D.run.netFull = fmtInr(nov.net); D.run.netShort = '₹' + (nov.net / 1e5).toFixed(1) + ' L';
     D.company.people = D.people.length;
     D.company.newJoiners = D.people.filter(function (p) { return p.start.slice(0, 7) === '2026-11'; }).length;
     var joiners = D.people.filter(function (p) { return D.payOf(p) && !D.payOf(p, '2026-10'); });
+    D.run.joiners = joiners.length;
     var change = nov.net - oct.net, added = joiners.reduce(function (a, p) { return a + D.payOf(p).net; }, 0), rest = change - added, n = joiners.length;
     var parts = [];
-    if (n) parts.push((n === 1 ? 'The new joiner adds ' : 'The ' + n + ' new joiners add ') + fmtInr(added));
+    if (n) parts.push((n === 1 ? 'The new joiner on payroll adds ' : 'The ' + n + ' new joiners on payroll add ') + fmtInr(added));
     if (rest) parts.push((parts.length ? 'other' : 'Other') + ' changes ' + (rest < 0 ? 'take off ' : 'add ') + fmtInr(Math.abs(rest)));
     var text = (change ? 'Net pay is ' + (change < 0 ? 'down ' : 'up ') + fmtInr(Math.abs(change)) + ' from October.' : 'Net pay is the same as October.') + (parts.length ? ' ' + parts.join(', and ') + '.' : '');
     D.chat.answers['What changes from October?'].text = text;

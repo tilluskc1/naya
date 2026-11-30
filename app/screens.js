@@ -34,7 +34,7 @@
     ensureSprite();
     var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: '2026-11-24', filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
-      ptab: 'job', edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'run', dialog: null, dlgErr: null,
+      ptab: 'job', edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }); st.chatId = 'tnew'; }
@@ -188,15 +188,38 @@
     };
     S.payroll = function () {
       var n = notReady().length, ok = n === 0;
-      var pt = st.payTab, tabs = seg('paytab', [['run', 'This run'], ['runs', 'Payroll runs'], ['payslips', 'Payslips'], ['salary', 'Salary structure'], ['deductions', 'Deductions']], pt, 'Payroll section');
-      if (pt !== 'run') return '<section class="screen" aria-label="Payroll">' + head('Payroll', 'Meridian India · INR') + tabs + payrollTab(pt) + '</section>';
-      return '<section class="screen" aria-label="Payroll">' + head(D.run.name, 'Provisional', { back: !WEB() }) + tabs +
-        '<div class="cols"><div class="col-main">' + '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + D.run.people + ' people · ' + esc(D.run.paydayLabel) + '</p><p class="total">' + esc(D.run.netFull) + '</p></article>' +
-        '<section class="card" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="card__h">' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</h2><ol class="steps">' + D.run.approvals.map(function (a, i) {
+      var pt = st.payTab, tabs = seg('paytab', [['overview', 'Overview'], ['runs', 'Payroll runs'], ['payslips', 'Payslips'], ['salary', 'Salary structure'], ['deductions', 'Deductions']], pt, 'Payroll section');
+      if (pt !== 'overview') return '<section class="screen" aria-label="Payroll">' + head('Payroll', 'Meridian India · INR') + tabs + payrollTab(pt) + '</section>';
+      var R = D.run, change = R.net - R.prevNet, pct = R.prevNet ? Math.round(Math.abs(change) / R.prevNet * 1000) / 10 : 0;
+      var by = R.approveBy, hr = +by.slice(11, 13), mm = by.slice(14, 16), left = Math.round((toD(by.slice(0, 10)) - toD(D.today)) / 864e5);
+      var due = 'Approval due ' + dayLabel(by.slice(0, 10)) + ', ' + (hr % 12 || 12) + (mm === '00' ? '' : ':' + mm) + (hr < 12 ? ' am' : ' pm') + ' · ' + (left > 1 ? left + ' days left' : left === 1 ? '1 day left' : left === 0 ? 'due today' : 'past due');
+      var STAGES = ['Inputs', 'Locked', 'Approved', 'Released', 'Paid', 'Published'], cur = 0; /* provisional run: still taking inputs */
+      var pl = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+      var hero = '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + R.people + ' people · ' + esc(R.paydayLabel) + '</p><p class="total">' + esc(R.netFull) + '</p>' +
+        '<p class="runline">' + (change ? (change > 0 ? 'Up ' : 'Down ') + inr(Math.abs(change)) + ' (' + pct + '%) from October' : 'Same as October') + '</p>' +
+        '<p class="runline">Gross ' + inr(R.gross) + '</p><p class="runline runline--due">' + esc(due) + '</p>' +
+        '<ol class="n-stepper runsteps" style="--n:6" aria-label="Run stages">' + STAGES.map(function (x, i) { return '<li' + (i < cur ? ' class="is-done"' : i === cur ? ' class="is-current" aria-current="step"' : '') + '><b>' + x + '</b>' + (i < cur ? 'Done' : i === cur ? 'Now' : '') + '</li>'; }).join('') + '</ol>' +
+        '<ul class="runfacts"><li><button type="button" class="linkbtn" data-go="tasks">' + pl(n, 'open item', 'open items') + '</button></li><li>' + pl(R.joiners, 'joiner', 'joiners') + '</li><li>' + R.leaving + ' leaving soon</li><li>' + R.people + ' people paid' + (R.notInRun ? ' · ' + R.notInRun + ' not in this run' : '') + '</li></ul></article>';
+      var appr = '<section class="card" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="card__h">' + R.approvalsDone + ' of ' + R.approvals.length + ' approved</h2><ol class="steps">' + R.approvals.map(function (a, i) {
           return '<li><span class="step" aria-hidden="true">' + (i + 1) + '</span><span class="row__t">' + esc(a.name) + (a.name === 'You' ? '' : ', ' + esc(a.role)) + '</span><span class="row__d">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
-        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section></div><div class="col-side">' +
+        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section>' +
         '<div class="actions"><button type="button" class="cta cta--wide" data-act="approve"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Approve run</button>' +
-        (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div></div></div></section>';
+        (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div>';
+      var diffs = D.payDiffs('2026-10', '2026-11');
+      var changes = '<section class="plate psec" aria-labelledby="pc-' + uid + '"><h2 class="psec__h" id="pc-' + uid + '">Biggest changes since October</h2>' +
+        (diffs.length ? '<ul class="paychg">' + diffs.slice(0, 5).map(function (d) {
+          return '<li><button type="button" class="linkbtn" data-go="person-' + d.p.id + '">' + esc(d.p.name) + '</button><span class="paychg__amt">' + inr(d.from) + ' to ' + inr(d.to) + ' <b>' + (d.diff > 0 ? 'up ' : 'down ') + Math.abs(d.pct) + '%</b></span><small>' + esc(d.reason) + '</small></li>';
+        }).join('') + '</ul>' : '<p class="psec__p">No pay changes from October.</p>') +
+        (R.joiners ? '<p class="psec__p muted">' + (R.joiners === 1 ? '1 new joiner is' : R.joiners + ' new joiners are') + ' not listed.</p>' : '') + '</section>';
+      var dates = '<section class="plate psec" aria-labelledby="dd-' + uid + '"><h2 class="psec__h" id="dd-' + uid + '">Due dates</h2><ul class="n-dates">' + D.dueDates.map(function (x) {
+          var d = toD(x.date);
+          return '<li class="n-date"><time class="n-date__tile" datetime="' + x.date + '"><span class="n-date__day">' + d.getDate() + '</span><span class="n-date__mon">' + MON[d.getMonth()] + '</span></time><span class="n-date__body"><b>' + esc(x.title) + '</b><small>' + esc(x.note) + '</small>' + (x.confirmed ? '' : badge('Date not confirmed', 'warning')) + '</span></li>';
+        }).join('') + '</ul><p class="psec__p muted">Statutory dates are illustrative. Verify before use.</p></section>';
+      var last = '<section class="plate psec" aria-labelledby="lr-' + uid + '"><h2 class="psec__h" id="lr-' + uid + '">October run</h2><ol class="n-timeline">' + D.lastRun.map(function (x) {
+          return '<li class="is-done"><span class="n-tl-dot">' + icon('check', 'ic--sm') + '</span><div><b>' + esc(x.title) + '</b><small>Done</small></div><span class="n-r">' + esc(dayLabel(x.date)) + '</span></li>';
+        }).join('') + '</ol></section>';
+      return '<section class="screen" aria-label="Payroll">' + head(R.name, 'Provisional', { back: !WEB() }) + tabs +
+        '<div class="cols"><div class="col-main">' + hero + appr + changes + '</div><div class="col-side">' + dates + last + '</div></div></section>';
     };
 
     /* =================== HRIS layer: tables, profile, calendar, time off =================== */
@@ -510,9 +533,10 @@
     /* ---------- Payroll tabs ---------- */
     function grossOf(p) { return D.payOf(p).gross; }
     function dedOf(p) { return D.payOf(p).ded; }
+    function runNet(r) { var t = D.payTotals(r.runDate.slice(0, 7)); return t.people ? t.net : null; }
     function slipId(p) { return 'PS-NOV-' + p.empNo.slice(3); }
     function payrollTab(tab) {
-      if (tab === 'runs') return table('runs', { label: 'Payroll runs', rowHeader: true, sort: 'runDate', dir: -1, rows: D.runs, cols: [{ k: 'id', label: 'Run ID', fixed: true }, { k: 'month', label: 'Pay month' }, { k: 'runDate', label: 'Run date', fmt: function (r) { return esc(fmtD(r.runDate)); } }, { k: 'status', label: 'Status', filter: true, fmt: function (r) { return badge(r.status, r.status === 'Paid' ? 'success' : r.status === 'Processed' ? 'info' : ''); } }] });
+      if (tab === 'runs') return table('runs', { label: 'Payroll runs', rowHeader: true, sort: 'runDate', dir: -1, rows: D.runs, cols: [{ k: 'id', label: 'Run ID', fixed: true }, { k: 'month', label: 'Pay month' }, { k: 'runDate', label: 'Run date', fmt: function (r) { return esc(fmtD(r.runDate)); } }, { k: 'net', label: 'Net pay', num: true, get: runNet, fmt: function (r) { var v = runNet(r); return v == null ? '' : inr(v); } }, { k: 'status', label: 'Status', filter: true, fmt: function (r) { return badge(r.status, r.status === 'Paid' ? 'success' : r.status === 'Processed' ? 'info' : ''); } }] });
       if (tab === 'payslips') return table('slips', { label: 'Payslips, November 2026', rowHeader: true, rows: D.people.filter(function (p) { return D.payOf(p); }), cols: [{ k: 'slip', label: 'Payslip ID', fixed: true, get: slipId }, { k: 'name', label: 'Full name', fmt: function (p) { return '<button type="button" class="linkbtn" data-go="person-' + p.id + '">' + esc(p.name) + '</button>'; } }, { k: 'run', label: 'Run ID', get: function () { return 'PAY-NOV-2026'; } }, { k: 'gross', label: 'Gross earnings', num: true, get: grossOf, fmt: function (p) { return inr(grossOf(p)); } }, { k: 'ded', label: 'Total deductions', num: true, get: dedOf, fmt: function (p) { return inr(dedOf(p)); } }, { k: 'status', label: 'Status', filter: true, get: function (p) { return payStatus(p) === 'Ready' ? 'Draft' : 'On hold'; }, fmt: function (p) { var s = payStatus(p) === 'Ready' ? 'Draft' : 'On hold'; return badge(s, s === 'Draft' ? '' : 'warning'); } }] });
       if (tab === 'salary') {
         var x = D.sample, gross = x.basic + x.hra + x.special, ded = x.epf + x.pt + x.tds;

@@ -527,3 +527,15 @@ li[aria-expanded="false"] > .n-node .n-node__toggle .ic{transform:rotate(-90deg)
 .n-tb--dense .n-table th,.n-tb--dense .n-table td{padding-top:2px;padding-bottom:2px}
 .n-tb .n-table tr[aria-selected="true"]{background:var(--accent-tint)}
 @media (max-width:1023.98px){.n-tb .n-table{font-size:var(--fs-xs)}}
+
+/* ---------- Due date (n-date, added 30 Nov 2026) ----------
+   A day + month tile beside a title and a short note. No edge: the tile is a surface step. */
+.n-dates{display:flex;flex-direction:column;gap:var(--s-3)}
+.n-date{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-3);align-items:center}
+.n-date__tile{width:3.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:var(--s-2) 0;border-radius:var(--r-md);background:var(--surface-3);color:var(--text-strong);line-height:1}
+.n-date__day{font:var(--fw-semibold) var(--fs-h3)/1 var(--font-display);font-variant-numeric:tabular-nums}
+.n-date__mon{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text)}
+.n-date__body{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.n-date__body b{color:var(--text-strong);font-weight:var(--fw-semibold);font-size:var(--fs-sm)}
+.n-date__body small{color:var(--text-muted);font-size:var(--fs-xs)}
+.n-date__body .n-badge{margin-top:4px}

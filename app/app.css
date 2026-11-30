@@ -510,3 +510,17 @@ button.chip[aria-pressed="true"]{background:var(--action);color:var(--on-action)
   .top:not(.top--back):not(.top--greet) .title{font-size:var(--fs-h1);line-height:var(--lh-h1)}
   .top:not(.top--back):not(.top--greet) .title span{font-size:var(--fs-lg)}
 }
+
+/* payroll overview: run card lines, stage strip, counts, pay changes */
+.runline{margin-top:var(--s-1);font-size:var(--fs-sm);color:var(--text-strong)}
+.runline--due{margin-top:var(--s-3);font-weight:var(--fw-semibold)}
+.runsteps{margin-top:var(--s-4);row-gap:var(--s-3)}
+@media (max-width:1023.98px){.runsteps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.runfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:var(--s-1) var(--s-4);align-items:center;margin-top:var(--s-4);font-size:var(--fs-sm);color:var(--text-strong)}
+.runfacts .linkbtn{margin-top:0}
+.paychg li{display:flex;flex-direction:column;align-items:flex-start;padding:var(--s-2) 0}
+.paychg li+li{border-top:1px solid var(--line)}
+.paychg__amt{font-size:var(--fs-sm);color:var(--text-strong);font-variant-numeric:tabular-nums}
+.paychg small{font-size:var(--fs-xs);color:var(--text-muted)}
+/* five payroll tabs: wrap to two rows on phones instead of squeezing words */
+@media (max-width:1023.98px){.seg[aria-label="Payroll section"]{flex-wrap:wrap;border-radius:var(--r-xl)}.seg[aria-label="Payroll section"] button{flex:1 1 auto;padding:0 var(--s-3)}}

@@ -31,6 +31,7 @@ export const TimeOff = { name: 'Time off', render: screen('timeoff') };
 export const TimeOffRequests = { name: 'Time off, requests', render: screen('timeoff', { state: { toTab: 'requests' } }) };
 export const TimeOffBalances = { name: 'Time off, balances', render: screen('timeoff', { state: { toTab: 'balances' } }) };
 export const TimeOffPolicies = { name: 'Time off, policies', render: screen('timeoff', { state: { toTab: 'policies' } }) };
+export const PayrollOverview = { name: 'Payroll, overview', render: screen('payroll', { state: { payTab: 'overview' } }) };
 export const PayrollRuns = { name: 'Payroll, runs', render: screen('payroll', { state: { payTab: 'runs' } }) };
 export const Payslips = { name: 'Payroll, payslips', render: screen('payroll', { state: { payTab: 'payslips' } }) };
 export const SalaryStructure = { name: 'Payroll, salary structure', render: screen('payroll', { state: { payTab: 'salary' } }) };

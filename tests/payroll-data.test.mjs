@@ -90,15 +90,45 @@ test('recompute keeps run, people, counts and chat live', () => {
   assert.equal(N.person.zed.pay, N.payOf(N.person.zed).net);
   assert.equal(N.run.netFull, '₹' + new Intl.NumberFormat('en-IN').format(t.net));
   const ans = N.chat.answers['What changes from October?'].text;
-  assert.match(ans, /The 4 new joiners add/);
+  assert.match(ans, /The 4 new joiners on payroll add/);
   assert.equal(N.chat.threads.find((x) => x.id === 't2').msgs[1].text, ans);
 });
 
 test('chat sentence reads right for one and zero new joiners', () => {
   const N = load();
   N.person.ishita.start = '2026-10-01'; N.person.harsh.start = '2026-10-01'; N.recompute();
-  assert.match(N.chat.answers['What changes from October?'].text, /The new joiner adds ₹/);
+  assert.match(N.chat.answers['What changes from October?'].text, /The new joiner on payroll adds ₹/);
   N.person.kavya.start = '2026-10-01'; N.recompute();
   const a = N.chat.answers['What changes from October?'].text;
   assert.doesNotMatch(a, /joiner/); assert.match(a, /^Net pay is (up|down) ₹[\d,]+ from October\. Other changes (add|take off) ₹[\d,]+\.$/);
+});
+
+test('nobody is paid when loss of pay leaves no paid days', () => {
+  const N = load();
+  N.person.tanvi.start = '2026-11-30'; N.recompute();
+  assert.equal(N.payOf(N.person.tanvi), null);
+  assert.equal(N.run.notInRun, 1);
+  assert.equal(N.run.people, N.people.length - 1);
+});
+
+test('run card counts come from the data', () => {
+  assert.equal(D.run.joiners, 3);
+  assert.equal(D.run.leaving, 1);
+  assert.equal(D.run.notInRun, 0);
+  assert.equal(D.run.approveBy, '2026-11-24T18:00');
+  const N = load();
+  N.people.push({ id: 'dec', name: 'Dec Start', start: '2026-12-01', salary: { basic: 18000, hra: 9000, special: 3000 } });
+  N.person.dec = N.people[N.people.length - 1]; N.recompute();
+  assert.equal(N.run.notInRun, 1); assert.equal(N.run.joiners, 3);
+});
+
+test('due dates and last run are listed as given', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(D.dueDates.map((d) => [d.date, d.title, d.confirmed]))), [
+    ['2026-11-24', 'Approve November run', true], ['2026-11-25', 'Salaries paid', true], ['2026-12-07', 'TDS deposit', true],
+    ['2026-12-15', 'PF payment and return', true], ['2026-12-15', 'ESI payment', true],
+    ['2026-12-20', 'Professional tax, Karnataka', false], ['2026-12-31', 'Professional tax, Maharashtra', false]]);
+  D.dueDates.forEach((d) => assert.ok(d.note, d.title));
+  assert.deepEqual(JSON.parse(JSON.stringify(D.lastRun.map((x) => [x.title, x.date]))), [
+    ['Approved by HR and Finance', '2026-10-26'], ['Salaries paid', '2026-10-28'], ['Payslips published', '2026-10-29'],
+    ['TDS deposited', '2026-11-07'], ['PF and ESI paid', '2026-11-15']]);
 });
