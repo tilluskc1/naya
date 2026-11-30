@@ -243,13 +243,14 @@
     if (p.start.slice(0, 7) === ym) { paidDays = days - +p.start.slice(8, 10) + 1; reasons.push('Part month: joined ' + +p.start.slice(8, 10) + ' ' + MON3[m - 1]); }
     var lop = (LOP[ym] || {})[p.id]; if (lop) { paidDays -= lop; reasons.push('Loss of pay, ' + lop + ' days'); }
     var full = s.basic + s.hra + s.special, k = paidDays / days;
+    if (!full) return null;
     var basic = Math.round(s.basic * k), bonus = (ONE_OFF[ym] || {})[p.id] || 0;
     if (bonus) reasons.push(ONE_OFF_WHY[ym]);
     var gross = basic + Math.round(s.hra * k) + Math.round(s.special * k) + bonus;
     var lines = [{ c: 'EPF', amt: Math.round(basic * 0.12) }];
     if (full <= 21000) lines.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) }); /* ESI and TDS band use the full monthly salary */
     lines.push({ c: 'PT', amt: 200 });
-    lines.push({ c: 'TDS', amt: Math.round(gross * (full < 60000 ? 0.044 : 0.1)) });
+    lines.push({ c: 'TDS', amt: Math.round(gross * (full < 60000 ? 44 : 100) / 1000) });
     var ded = lines.reduce(function (a, l) { return a + l.amt; }, 0);
     return { month: ym, days: days, paidDays: paidDays, gross: gross, lines: lines, ded: ded, net: gross - ded, reasons: reasons };
   };
@@ -268,15 +269,24 @@
     return out.sort(function (x, y) { return Math.abs(y.diff) - Math.abs(x.diff); });
   };
   var fmtInr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(n); };
-  D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
-  var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
-  D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;
-  D.run.netFull = fmtInr(nov.net); D.run.netShort = '₹' + (nov.net / 1e5).toFixed(1) + ' L';
-  var joiners = D.people.filter(function (p) { return D.payOf(p) && !D.payOf(p, '2026-10'); });
-  D.company.newJoiners = D.people.filter(function (p) { return p.start.slice(0, 7) === '2026-11'; }).length;
-  var change = nov.net - oct.net, added = joiners.reduce(function (a, p) { return a + D.payOf(p).net; }, 0), rest = change - added;
-  D.chat.answers['What changes from October?'].text = 'Net pay is ' + (change < 0 ? 'down ' : 'up ') + fmtInr(Math.abs(change)) + ' from October. The ' + joiners.length + ' new joiners add ' + fmtInr(added) +
-    (rest ? ', and other changes ' + (rest < 0 ? 'take off ' : 'add ') + fmtInr(Math.abs(rest)) : '') + '.';
+  /* Derive every pay figure from the people list. Call again after any change to people, start dates or salary. */
+  D.recompute = function () {
+    D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
+    var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
+    D.run.people = nov.people; D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;
+    D.run.netFull = fmtInr(nov.net); D.run.netShort = '₹' + (nov.net / 1e5).toFixed(1) + ' L';
+    D.company.people = D.people.length;
+    D.company.newJoiners = D.people.filter(function (p) { return p.start.slice(0, 7) === '2026-11'; }).length;
+    var joiners = D.people.filter(function (p) { return D.payOf(p) && !D.payOf(p, '2026-10'); });
+    var change = nov.net - oct.net, added = joiners.reduce(function (a, p) { return a + D.payOf(p).net; }, 0), rest = change - added, n = joiners.length;
+    var parts = [];
+    if (n) parts.push((n === 1 ? 'The new joiner adds ' : 'The ' + n + ' new joiners add ') + fmtInr(added));
+    if (rest) parts.push((parts.length ? 'other' : 'Other') + ' changes ' + (rest < 0 ? 'take off ' : 'add ') + fmtInr(Math.abs(rest)));
+    var text = (change ? 'Net pay is ' + (change < 0 ? 'down ' : 'up ') + fmtInr(Math.abs(change)) + ' from October.' : 'Net pay is the same as October.') + (parts.length ? ' ' + parts.join(', and ') + '.' : '');
+    D.chat.answers['What changes from October?'].text = text;
+    (D.chat.threads || []).forEach(function (t) { if (t.id === 't2') t.msgs[1].text = text; });
+  };
+  D.recompute();
   D.chat.threads = [
     { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', msgs: D.chat.thread.slice() },
     { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', text: D.chat.answers['What changes from October?'].text, source: D.chat.answers['What changes from October?'].source }] },

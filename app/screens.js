@@ -191,7 +191,7 @@
       var pt = st.payTab, tabs = seg('paytab', [['run', 'This run'], ['runs', 'Payroll runs'], ['payslips', 'Payslips'], ['salary', 'Salary structure'], ['deductions', 'Deductions']], pt, 'Payroll section');
       if (pt !== 'run') return '<section class="screen" aria-label="Payroll">' + head('Payroll', 'Meridian India · INR') + tabs + payrollTab(pt) + '</section>';
       return '<section class="screen" aria-label="Payroll">' + head(D.run.name, 'Provisional', { back: !WEB() }) + tabs +
-        '<div class="cols"><div class="col-main">' + '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + D.company.people + ' people · ' + esc(D.run.paydayLabel) + '</p><p class="total">' + esc(D.run.netFull) + '</p></article>' +
+        '<div class="cols"><div class="col-main">' + '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + D.run.people + ' people · ' + esc(D.run.paydayLabel) + '</p><p class="total">' + esc(D.run.netFull) + '</p></article>' +
         '<section class="card" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="card__h">' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</h2><ol class="steps">' + D.run.approvals.map(function (a, i) {
           return '<li><span class="step" aria-hidden="true">' + (i + 1) + '</span><span class="row__t">' + esc(a.name) + (a.name === 'You' ? '' : ', ' + esc(a.role)) + '</span><span class="row__d">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
         }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section></div><div class="col-side">' +
@@ -540,7 +540,8 @@
         field('relation', 'Relationship', 'select', 'Spouse', { options: ['Spouse', 'Parent', 'Sibling', 'Friend', 'Other'] }) + field('phone', 'Phone', 'tel', '', { required: true, error: e.phone }) + '</div></div>' + formFoot('Add contact') + '</form>');
       return '';
     }
-    function syncPerson(p) { p.name = p.first + ' ' + p.last; p.role = p.position; p.office = p.location; p.manager = p.managerId ? person(p.managerId).name : ''; }
+    function syncPerson(p) { p.name = p.first + ' ' + p.last; p.role = p.position; p.office = p.location; p.manager = p.managerId ? person(p.managerId).name : ''; D.recompute();
+      st.threads.forEach(function (t) { if (t.id === 't2') t.msgs[1].text = D.chat.answers['What changes from October?'].text; }); }
     function refocus(sel) { var el = root.querySelector(sel); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'checkbox' && el.tagName === 'INPUT' && el.type !== 'date' && el.type !== 'datetime-local') { try { var n = el.value.length; el.setSelectionRange(n, n); } catch (x) { /* some inputs */ } } } }
     function rerender(sel) { render(); if (sel) refocus(sel); }
 
@@ -643,7 +644,7 @@
           status: 'ready', tags: ['new'], empNo: 'MI-' + String(D.people.length + 1).padStart(4, '0'), pay: 0, pan: 'Not added', bank: 'Not added', uan: 'Not added', esic: 'Not applicable', esicApplicable: false, ifsc: '', payMode: 'Bank transfer', regime: 'New', pf: 'Yes', esi: 'No', pt: 'Yes',
           email: (val('first') + '.' + val('last')).toLowerCase().replace(/\s/g, '') + '@meridian.example', phone: '', gender: 'Prefer not to say', dob: '', education: '', addr1: '', addr2: '', city: val('location'), state: val('location') === 'Pune' ? 'Maharashtra' : 'Karnataka', pin: '', country: 'India',
           emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
-        syncPerson(np); D.people.push(np); D.person[id] = np; D.company.people += 1; st.dialog = null; toast(np.name + ' added. Payroll details are still needed.'); go('person-' + id);
+        D.people.push(np); D.person[id] = np; syncPerson(np); st.dialog = null; toast(np.name + ' added. Payroll details are still needed.'); go('person-' + id);
       }
       else if (kind === 'request') {
         if (val('end') && val('end') < val('start')) { err.start = 'The start must be on or before the end.'; return bad(); }
