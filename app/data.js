@@ -120,6 +120,16 @@
     D.people.push(p); D.person[id] = p; i++;
   }
 
+  /* invented HR notes; who null = the person's manager */
+  var NOTES = [
+    { date: '2026-11-12', who: 'Aarav Rao', text: 'Asked to receive payslips by email only. Updated the preference.' },
+    { date: '2026-10-05', who: null, text: 'Talked about a move to the Pune office next quarter. Nothing decided yet.' },
+    { date: '2026-08-21', who: 'Aarav Rao', text: 'Requested a salary certificate for a home loan. Sent the same day.' },
+    { date: '2026-09-14', who: null, text: 'Wants to lead the next intern batch. Revisit at the half-year review.' },
+    { date: '2026-07-02', who: 'Aarav Rao', text: 'Confirmed the new home address for tax records.' },
+    { date: '2026-11-03', who: null, text: 'Asked how unused earned leave carries into next year. Shared the policy.' },
+    { date: '2026-06-18', who: 'Aarav Rao', text: 'Asked to add a second emergency contact. Sent the form.' }
+  ];
   var BIRTHDAY_NOV = { kavya: '1998-11-27', ishita: '1999-11-24', rahul: '1986-12-02', harsh: '1997-11-30' };
   D.people.forEach(function (p, n) {
     var det = DETAIL[p.id], parts = p.name.split(' ');
@@ -156,7 +166,9 @@
     p.city = p.office; p.state = c.state; p.pin = c.pin + pad(n % 100, 2); p.country = 'India';
     p.emergency = p.id === 'kavya' ? [{ name: 'Ravi Menon', relation: 'Father', phone: '+91 90000 77812' }] : n % 3 === 0 ? [{ name: 'Family contact', relation: 'Spouse', phone: '+91 90000 ' + pad(20000 + n, 5) }] : [];
     p.bio = { skills: p.id === 'kavya' ? ['Customer support', 'Kannada', 'Zendesk'] : [p.department, 'Teamwork'], about: p.id === 'kavya' ? 'Joined Meridian in November after three years in fintech support.' : '', duties: p.id === 'kavya' ? 'Answers payroll and benefits tickets for Bengaluru customers.' : '', links: p.id === 'kavya' ? [{ label: 'LinkedIn', url: 'https://www.linkedin.com/' }] : [] };
-    p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: n % 4, documents: 3 + n % 5, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
+    p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: 0, documents: 0, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
+    p.notes = p.id === 'kavya' ? [{ date: '2026-11-18', who: 'Aarav Rao', text: 'Bank proof reads K MENON. Asked Kavya for a bank letter with her full name.' }]
+      : NOTES.slice(n % 4 ? n % NOTES.length : 0, n % 4 ? n % NOTES.length + n % 4 : 0).filter(function (x) { return x.date >= p.start; }).map(function (x) { return { date: x.date, who: x.who || p.manager || 'Aarav Rao', text: x.text }; });
     p.history = [{ date: '2026-11-17', who: 'Kavya Menon', what: 'Uploaded bank proof' }, { date: p.start, who: 'Aarav Rao', what: 'Created profile' }].filter(function (h, k) { return k || p.id === 'kavya'; });
     delete p._dep; delete p._gross; delete p._start; delete p._mgr; delete p._type;
   });
@@ -284,8 +296,74 @@
     return out.sort(function (x, y) { return Math.abs(y.diff) - Math.abs(x.diff); });
   };
   var fmtInr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(n); };
+
+  /* ---------- profile: India fields, compensation, documents, notes, balances ----------
+     Derived fields are worked out again by recompute(), so they stay right for people added
+     at runtime and after start, department or office edits. Simplified: verify before use. */
+  var grossOf = function (s) { return s.basic + s.hra + s.special; };
+  var CC = { Engineering: 'CC-110 Engineering', Design: 'CC-120 Design', Support: 'CC-210 Support', Sales: 'CC-310 Sales', Operations: 'CC-320 Operations', Finance: 'CC-410 Finance', People: 'CC-420 People', Leadership: 'CC-400 Leadership' };
+  var addMonths = function (isoD, k) {
+    var y = +isoD.slice(0, 4), m = +isoD.slice(5, 7) - 1 + k, d = +isoD.slice(8, 10), Y = y + Math.floor(m / 12), M = m % 12;
+    return Y + '-' + pad(M + 1, 2) + '-' + pad(Math.min(d, new Date(Y, M + 1, 0).getDate()), 2);
+  };
+  var addDays = function (isoD, k) { var d = new Date(+isoD.slice(0, 4), +isoD.slice(5, 7) - 1, +isoD.slice(8, 10) + k); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
+  function deriveProfile(p, n) {
+    var g = grossOf(p.salary);
+    p.grade = !g ? 'Not set' : g < 30000 ? 'L1' : g < 50000 ? 'L2' : g < 80000 ? 'L3' : g < 120000 ? 'L4' : g < 180000 ? 'L5' : 'L6';
+    p.costCentre = CC[p.department] || 'CC-000 Unassigned';
+    p.probationEnd = p.start ? addMonths(p.start, 6) : '';
+    p.noticePeriod = p.probationEnd && D.today < p.probationEnd ? '15 days' : '60 days';
+    p.ptState = p.office === 'Pune' ? 'Maharashtra' : 'Karnataka';
+    /* invented once, then kept (edits stick) */
+    if (!p.pfNumber) p.pfNumber = (p.office === 'Pune' ? 'MH/PUN' : 'KN/BNG') + '/•••••/' + pad(n * 5279 % 10000, 4);
+    if (!p.aadhaar) p.aadhaar = 'XXXX XXXX ' + pad((n * 7307 + 1234) % 10000, 4);
+    if (!p.maritalStatus) p.maritalStatus = ['Single', 'Married', 'Married', 'Single', 'Prefer not to say'][n % 5];
+    if (!p.bloodGroup) p.bloodGroup = ['O+', 'B+', 'A+', 'AB+', 'O-', 'B-', 'A-'][n % 7];
+    p.counts = p.counts || {}; p.counts.documents = D.documentsOf(p).length; p.counts.notes = D.notesOf(p).length;
+  }
+  D.ctcOf = function (p) { var s = p.salary; return 12 * (grossOf(s) + Math.round(s.basic * 0.12)); };
+  D.salaryHistory = function (p) {
+    var now = grossOf(p.salary), old = OLD_GROSS[p.id], out = [{ date: p.start, gross: old || now, pct: null, reason: 'Joined' }];
+    if (old) out.push({ date: '2026-11-01', gross: now, pct: Math.round((now - old) / old * 1000) / 10, reason: 'Salary revision' });
+    return out;
+  };
+  D.documentsOf = function (p) {
+    var started = p.start && p.start <= D.today, onFile = p.pan !== 'Not added';
+    var signed = function (d) { return d <= D.today ? 'Signed' : 'Pending signature'; };
+    var docs = [
+      { title: 'Offer letter', category: 'Contract', date: addDays(p.start || D.today, -21), status: 'Signed' },
+      { title: 'Appointment letter', category: 'Contract', date: p.start || D.today, status: signed(p.start || '9999') },
+      { title: 'PF nomination', category: 'Payroll', date: addDays(p.start || D.today, 7), status: started ? signed(addDays(p.start, 7)) : 'Pending signature' },
+      { title: 'Aadhaar (masked)', category: 'Identity', date: p.start || D.today, status: started && onFile ? 'Verified' : 'Not submitted' },
+      p.id === 'kavya' ? { title: 'Bank proof', category: 'Payroll', date: '2026-11-17', status: 'Needs check' }
+        : { title: 'Bank proof', category: 'Payroll', date: p.start || D.today, status: p.bank === 'Not added' ? 'Not submitted' : 'Verified' },
+      { title: 'Form 124 (earlier 12BB)', category: 'Tax', date: p.start || D.today, status: p.id === 'harsh' || !onFile ? 'Not submitted' : 'Verified' }
+    ];
+    if (p.start && p.start < '2026-04-01') docs.push({ title: 'TDS certificate FY 2025-26 · Form 16', category: 'Tax', date: '2026-06-15', status: 'Signed', note: 'From tax year 2026-27 this is Form 130' });
+    return docs;
+  };
+  D.notesOf = function (p) { return p.notes || []; };
+  D.balancesOf = function (p) {
+    var out = {}, ym = D.today.slice(0, 7), from = p.start && p.start.slice(0, 4) === '2026' ? +p.start.slice(5, 7) : 1;
+    var months = !p.start || p.start > D.today ? 0 : p.start < '2026' ? +ym.slice(5) : +ym.slice(5) - from + 1, n = D.people.indexOf(p);
+    ['casual', 'sick', 'earned', 'compoff'].forEach(function (t) {
+      var yearly = D.timeoff.types.filter(function (x) { return x.id === t; })[0].yearly;
+      var sum = function (s) { return D.timeoff.requests.filter(function (r) { return r.person === p.id && r.type === t && r.status === s; }).reduce(function (a, r) { return a + r.days; }, 0); };
+      var b;
+      if (p.id === 'aarav' && D.timeoff.mine[t]) { var m = D.timeoff.mine[t]; b = { yearly: yearly, accrued: m.accrued, used: m.used, pending: m.pending, future: m.future }; }
+      else {
+        var accrued = Math.round(yearly * months / 12 * 2) / 2, earlier = t === 'casual' || t === 'sick' ? Math.min(n % 4, Math.floor(accrued / 2)) : 0; /* invented earlier leave */
+        b = { yearly: yearly, accrued: accrued, used: earlier + sum('Approved'), pending: sum('Pending'), future: 0 };
+      }
+      b.available = Math.max(0, b.accrued - b.used - b.future - b.pending);
+      out[t] = b;
+    });
+    return out;
+  };
+
   /* Derive every pay figure from the people list. Call again after any change to people, start dates or salary. */
   D.recompute = function () {
+    D.people.forEach(deriveProfile);
     D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
     var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
     D.run.people = nov.people; D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;

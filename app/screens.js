@@ -318,21 +318,21 @@
 
     /* ---------- person profile: page on web, drawer on phone ---------- */
     var SECTIONS = {
-      job: [['start', 'Start date', 'date'], ['empNo', 'Employee number'], ['position', 'Position'], ['location', 'Location', 'select', ['Bengaluru', 'Pune']], ['department', 'Department', 'select', DEPTS], ['managerId', 'Manager', 'select', 'MGR'], ['division', 'Division', 'select', ['Product', 'Customer', 'Business', 'Corporate']], ['empType', 'Employment type', 'select', ['Full-Time', 'Contract', 'Intern']], ['empStatus', 'Employment status', 'select', ['Active', 'On notice', 'Inactive']]],
-      payroll: [['pan', 'PAN', 'masked'], ['uan', 'UAN', 'masked'], ['esic', 'ESIC number'], ['bank', 'Bank account', 'masked'], ['ifsc', 'IFSC'], ['payMode', 'Payment mode', 'select', ['Bank transfer', 'Cheque', 'Cash']], ['regime', 'Income tax regime', 'select', ['New', 'Old']], ['pf', 'PF applicability', 'select', ['Yes', 'No']], ['esi', 'ESI applicability', 'select', ['Yes', 'No']], ['pt', 'Professional tax applicable']],
-      personal: [['first', 'First name'], ['middle', 'Middle name'], ['last', 'Last name'], ['nickname', 'Nickname'], ['email', 'Account email', 'email'], ['phone', 'Phone', 'tel'], ['gender', 'Gender', 'select', ['Female', 'Male', 'Non-binary', 'Prefer not to say']], ['dob', 'Date of birth', 'date'], ['education', 'Education level', 'select', ['Class 12', 'Diploma', 'Bachelor’s degree', 'Master’s degree', 'Doctorate']], ['addr1', 'Address 1'], ['addr2', 'Address 2'], ['city', 'City'], ['state', 'State'], ['pin', 'PIN code'], ['country', 'Country']],
+      job: [['start', 'Start date', 'date'], ['empNo', 'Employee number'], ['position', 'Position'], ['location', 'Location', 'select', ['Bengaluru', 'Pune']], ['department', 'Department', 'select', DEPTS], ['managerId', 'Manager', 'select', 'MGR'], ['division', 'Division', 'select', ['Product', 'Customer', 'Business', 'Corporate']], ['empType', 'Employment type', 'select', ['Full-Time', 'Contract', 'Intern']], ['empStatus', 'Employment status', 'select', ['Active', 'On notice', 'Inactive']], ['grade', 'Grade', 'derived'], ['costCentre', 'Cost centre', 'derived'], ['probationEnd', 'Probation ends', 'derived'], ['noticePeriod', 'Notice period', 'derived']],
+      payroll: [['pan', 'PAN', 'masked'], ['uan', 'UAN', 'masked'], ['esic', 'ESIC number'], ['bank', 'Bank account', 'masked'], ['ifsc', 'IFSC'], ['payMode', 'Payment mode', 'select', ['Bank transfer', 'Cheque', 'Cash']], ['regime', 'Income tax regime', 'select', ['New', 'Old']], ['pf', 'PF applicability', 'select', ['Yes', 'No']], ['esi', 'ESI applicability', 'select', ['Yes', 'No']], ['pt', 'Professional tax applicable'], ['pfNumber', 'PF number', 'masked'], ['ptState', 'Professional tax state', 'derived']],
+      personal: [['first', 'First name'], ['middle', 'Middle name'], ['last', 'Last name'], ['nickname', 'Nickname'], ['email', 'Account email', 'email'], ['phone', 'Phone', 'tel'], ['gender', 'Gender', 'select', ['Female', 'Male', 'Non-binary', 'Prefer not to say']], ['dob', 'Date of birth', 'date'], ['education', 'Education level', 'select', ['Class 12', 'Diploma', 'Bachelor’s degree', 'Master’s degree', 'Doctorate']], ['addr1', 'Address 1'], ['addr2', 'Address 2'], ['city', 'City'], ['state', 'State'], ['pin', 'PIN code'], ['country', 'Country'], ['aadhaar', 'Aadhaar', 'masked'], ['maritalStatus', 'Marital status', 'select', ['Single', 'Married', 'Prefer not to say']], ['bloodGroup', 'Blood group', 'select', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not known']]],
       account: [['email', 'Account email', 'email'], ['secRole', 'Security role', 'select', ['Employee', 'Manager', 'HR User']], ['empStatus', 'Account status', 'select', ['Active', 'On notice', 'Inactive']]]
     };
     var INLINE = { start: 1, position: 1, empStatus: 1 };
-    var PTABS = [['bio', 'Bio'], ['job', 'Job'], ['payroll', 'Payroll'], ['personal', 'Personal'], ['timeline', 'Timeline'], ['account', 'Account'], ['emergency', 'Emergency']];
+    var PTABS = [['bio', 'Bio'], ['job', 'Job'], ['payroll', 'Payroll'], ['comp', 'Compensation'], ['timeoff', 'Time off'], ['documents', 'Documents'], ['personal', 'Personal'], ['timeline', 'Timeline'], ['account', 'Account'], ['emergency', 'Emergency']];
     function shown(p, k, type) {
-      var v = p[k]; if (type === 'date') return fmtD(v); if (k === 'managerId') return v ? person(v).name : 'No manager'; return v || '—';
+      var v = p[k]; if (type === 'date' || k === 'probationEnd') return fmtD(v); if (k === 'managerId') return v ? person(v).name : 'No manager'; return v || '—';
     }
     function opts4(o) { return o === 'MGR' ? [['', 'No manager']].concat(D.people.filter(function (x) { return x.secRole === 'Manager'; }).map(function (x) { return [x.id, x.name]; })) : o; }
     function section(p, key, title) {
       var defs = SECTIONS[key];
       if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="n-form-grid">' +
-        defs.map(function (d) { return d[2] === 'masked' ? field(d[0], d[1], 'text', p[d[0]], { readonly: 'Masked. Changes need a verified document.' }) : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], p[d[0]], { options: opts4(d[3]), required: d[0] === 'first' || d[0] === 'last' || d[0] === 'email' }); }).join('') +
+        defs.map(function (d) { return d[2] === 'masked' ? field(d[0], d[1], 'text', p[d[0]], { readonly: 'Masked. Changes need a verified document.' }) : d[2] === 'derived' ? field(d[0], d[1], 'text', shown(p, d[0], d[2]), { readonly: 'Worked out from salary, department, office or start date.' }) : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], p[d[0]], { options: opts4(d[3]), required: d[0] === 'first' || d[0] === 'last' || d[0] === 'email' }); }).join('') +
         '</div><div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
       return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="iconbtn iconbtn--plain" data-act="edit" data-v="' + key + '" aria-label="Edit ' + esc(title.toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button></div><dl class="kv kv--grid">' +
         defs.map(function (d) {
@@ -368,6 +368,43 @@
       items.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       return '<section class="psec" aria-labelledby="ps-tl-' + uid + '"><h2 class="psec__h" id="ps-tl-' + uid + '">Timeline</h2><ol class="tl">' + items.map(function (h) { return '<li><span class="tl__d">' + esc(fmtD(h.date)) + '</span><span><b>' + esc(h.what) + '</b><small>' + esc(h.who) + '</small></span></li>'; }).join('') + '</ol></section>';
     }
+    function nEmpty(h, t) { return '<div class="n-empty"><h3>' + esc(h) + '</h3><p>' + esc(t) + '</p></div>'; }
+    function psec(id, title, inner) { return '<section class="psec" aria-labelledby="ps-' + id + '-' + uid + '"><h2 class="psec__h" id="ps-' + id + '-' + uid + '">' + esc(title) + '</h2>' + inner + '</section>'; }
+    function line(t, sub, end) { return '<li class="row row--static row--2"><span class="row__t">' + t + '<small class="row__s">' + sub + '</small></span>' + (end || '') + '</li>'; }
+    var DOC_TONE = { Signed: 'success', Verified: 'success', 'Pending signature': 'warning', 'Needs check': 'warning', 'Not submitted': 'danger' };
+    function notes(p) {
+      var list = D.notesOf(p);
+      return psec('nt', 'Notes', list.length ? '<ol class="tl">' + list.map(function (x) { return '<li><span class="tl__d">' + esc(fmtD(x.date)) + '</span><span><b>' + esc(x.text) + '</b><small>' + esc(x.who) + '</small></span></li>'; }).join('') + '</ol>' : nEmpty('No notes yet', 'HR notes about ' + p.first + ' show here.'));
+    }
+    function payslips(p) {
+      var s = payStatus(p), rows = ['2026-11', '2026-10', '2026-09', '2026-08'].map(function (ym) { var x = D.payOf(p, ym); return x && { ym: ym, x: x, st: ym === '2026-11' ? (s === 'Ready' ? 'Draft' : 'On hold') : 'Paid' }; }).filter(Boolean);
+      return psec('slip', 'Payslips', rows.length ? '<ul class="rows">' + rows.map(function (r) {
+        return line(MONTH[+r.ym.slice(5) - 1] + ' 2026', 'Gross ' + inr(r.x.gross) + ' · Deductions ' + inr(r.x.ded) + ' · Net ' + inr(r.x.net), badge(r.st, r.st === 'Paid' ? 'success' : r.st === 'On hold' ? 'warning' : ''));
+      }).join('') + '</ul>' : nEmpty('No payslips yet', p.first + ' was not paid from August to November.'));
+    }
+    function comp(p) {
+      var s = p.salary, g = s.basic + s.hra + s.special;
+      if (!g) return psec('cmp', 'Compensation', nEmpty('Salary not added yet', 'Add a salary before ' + p.first + ' joins a payroll run.'));
+      var kv = function (l, v) { return '<div><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>'; };
+      return psec('cmp', 'Compensation', '<dl class="kv kv--grid">' + kv('Annual CTC (gross + employer PF), simplified', '<b>' + inr(D.ctcOf(p)) + '</b>') + kv('Monthly gross', inr(g)) + kv('Employer PF (12% of basic)', inr(Math.round(s.basic * 0.12))) +
+          kv('Basic', inr(s.basic)) + kv('HRA', inr(s.hra)) + kv('Special allowance', inr(s.special)) + '</dl><p class="psec__p muted">Simplified. Verify before use.</p>') +
+        psec('cmh', 'Change history', '<ol class="tl">' + D.salaryHistory(p).reverse().map(function (h) {
+          return '<li><span class="tl__d">' + esc(fmtD(h.date)) + '</span><span><b>' + inr(h.gross) + ' a month' + (h.pct == null ? '' : ', ' + (h.pct < 0 ? 'down ' : 'up ') + Math.abs(h.pct) + '%') + '</b><small>' + esc(h.reason) + '</small></span></li>';
+        }).join('') + '</ol>');
+    }
+    function personTimeoff(p) {
+      var b = D.balancesOf(p), reqs = D.timeoff.requests.filter(function (r) { return r.person === p.id; }).sort(function (x, y) { return x.start < y.start ? 1 : -1; });
+      var d = function (n) { return n + (n === 1 ? ' day' : ' days'); };
+      return psec('tob', 'Balances', '<ul class="tocards">' + ['casual', 'sick', 'earned', 'compoff'].map(function (t) { var x = b[t];
+          return '<li class="tocard pbal"><p class="tocard__t">' + esc(typeName(t)) + '</p><p class="tocard__n">' + x.available + '<small> ' + (x.available === 1 ? 'day' : 'days') + ' available</small></p><p class="row__s">Yearly ' + x.yearly + ' · Accrued ' + x.accrued + ' · Used ' + x.used + ' · Pending ' + x.pending + '</p></li>';
+        }).join('') + '</ul><p class="psec__p muted">Accrual is prorated by months worked in 2026. Simplified.</p>') +
+        psec('tor', 'Requests', reqs.length ? '<ul class="rows">' + reqs.map(function (r) { return line(esc(typeName(r.type)), esc(fmtD(r.start)) + (r.days > 1 ? ' to ' + esc(fmtD(r.end)) : '') + ' · ' + d(r.days), badge(r.status, statusTone(r.status))); }).join('') + '</ul>' : nEmpty('No time off requests', p.first + ' has not asked for time off.'));
+    }
+    function documents(p) {
+      return psec('doc', 'Documents', '<p class="psec__p muted">Read only. Files can’t be opened or downloaded in this prototype.</p><ul class="rows">' + D.documentsOf(p).map(function (x) {
+        return line(esc(x.title), esc(x.category) + ' · ' + esc(fmtD(x.date)) + (x.note ? '<br>' + esc(x.note) : ''), badge(x.status, DOC_TONE[x.status]));
+      }).join('') + '</ul>');
+    }
     function rail(p) {
       var tasks = D.tasks.filter(function (t) { return t.person === p.id; }), open = tasks.filter(function (t) { return t.state !== 'done' && !st.resolved[t.id]; }), late = open.filter(function (t) { return t.dueISO && t.dueISO < NOW; });
       var reports = D.people.filter(function (x) { return x.managerId === p.id; });
@@ -375,7 +412,7 @@
       var soon = function (what) { return 'data-act="soon" data-v="' + what + '"'; };
       return '<div class="prail"><ul class="plate rail__list">' +
         item('Tasks', late.length + ' overdue · ' + tasks.length + ' total', 'data-go="tasks"') +
-        item('Recurring SmartFlows', p.counts.smartflows, soon('SmartFlows')) + item('Notes', p.counts.notes, soon('Notes')) + item('Documents', p.counts.documents, soon('Documents')) + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
+        item('Recurring SmartFlows', p.counts.smartflows, soon('SmartFlows')) + item('Notes', D.notesOf(p).length, 'data-act="ptab" data-v="timeline"') + item('Documents', D.documentsOf(p).length, 'data-act="ptab" data-v="documents"') + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
         item('History log', p.history.length + ' changes', 'data-act="ptab" data-v="timeline"') + '</ul>' +
         '<section class="plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (p.managerId ? '<button type="button" class="org__p" data-go="person-' + p.managerId + '">' + avatar(person(p.managerId), 'n-avatar--sm') + '<span><b>' + esc(person(p.managerId).name) + '</b><small>' + esc(person(p.managerId).position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') +
           '<button type="button" class="linkbtn" data-act="orgof">Open org chart</button></section>' +
@@ -383,8 +420,8 @@
     }
     function profile(p, asPage) {
       var tab = st.ptab, s = payStatus(p);
-      var body = tab === 'bio' ? bio(p) : tab === 'emergency' ? emergency(p) : tab === 'timeline' ? timeline(p) : section(p, tab, { job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[tab]);
-      if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="kv kv--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>';
+      var body = tab === 'bio' ? bio(p) : tab === 'emergency' ? emergency(p) : tab === 'timeline' ? timeline(p) + notes(p) : tab === 'comp' ? comp(p) : tab === 'timeoff' ? personTimeoff(p) : tab === 'documents' ? documents(p) : section(p, tab, { job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[tab]);
+      if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="kv kv--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>' + payslips(p);
       var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus.toUpperCase(), 'success') +
         '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">Started on ' + esc(fmtD(p.start)) + '</p></div>' +
         '<div class="phead__act"><a class="iconbtn" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="iconbtn" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="iconbtn" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
@@ -574,11 +611,13 @@
     function render() {
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person' && !WEB() && !st.drawer) st.drawer = arg;
-      if (st.drawer && WEB()) { st.route = name = 'person'; arg = st.drawer; st.drawer = null; }
+      if (st.drawer && WEB()) { name = 'person'; arg = st.drawer; st.route = 'person-' + arg; st.drawer = null; }
       var body = name === 'task' ? S.task(arg) : name === 'person' ? (WEB() ? S.person(arg) : S.people()) : (S[name] || S.today)();
       root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
+      var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-pressed="true"]'); /* keep the active profile tab in view inside its strip */
+      if (pa) { var r1 = pt.getBoundingClientRect(), r2 = pa.getBoundingClientRect(); pt.scrollLeft += r2.left - r1.left - (r1.width - r2.width) / 2; }
       if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.sheet h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
     }
     function go(target, push) {
@@ -655,7 +694,7 @@
       var p = curPerson(), err = {};
       var need = function (names) { names.forEach(function (n) { if (!val(n)) err[n] = 'Enter ' + (f.querySelector('label[for="f-' + n + '-' + uid + '"]') || { textContent: n }).textContent.replace(' *', '').toLowerCase() + '.'; }); return Object.keys(err).length === 0; };
       var bad = function () { st.dlgErr = err; render(); refocus('[aria-invalid="true"]'); };
-      if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; } SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && f.elements[d[0]]) p[d[0]] = val(d[0]); }); syncPerson(p); st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
+      if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; } SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && d[2] !== 'derived' && f.elements[d[0]]) p[d[0]] = val(d[0]); }); syncPerson(p); st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
       else if (kind === 'inline') { var ik = f.getAttribute('data-k'); p[ik] = val(ik); syncPerson(p); st.inline = null; render(); toast('Saved.'); refocus('[data-act="inline"][data-v="' + ik + '"]'); }
       else if (kind === 'bio') { p.bio.about = val('about'); p.bio.duties = val('duties'); p.bio.links = val('link') ? [{ label: val('link').replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: val('link') }] : []; st.edit = null; render(); toast('Bio saved.'); refocus('[data-act="edit"][data-v="bio"]'); }
       else if (kind === 'skill') { if (val('skill')) p.bio.skills.push(val('skill')); st.addSkill = false; render(); refocus('[data-act="addskill"]'); }
@@ -667,7 +706,7 @@
         var np = { id: id, first: val('first'), last: val('last'), middle: '', nickname: '', position: val('position'), department: val('department'), division: DIV[val('department')], location: val('location'), start: val('start'), empType: val('empType'), empStatus: 'Active', secRole: 'Employee', managerId: val('managerId') || null,
           status: 'ready', tags: ['new'], empNo: 'MI-' + String(D.people.length + 1).padStart(4, '0'), pay: 0, pan: 'Not added', bank: 'Not added', uan: 'Not added', esic: 'Not applicable', esicApplicable: false, ifsc: '', payMode: 'Bank transfer', regime: 'New', pf: 'Yes', esi: 'No', pt: 'Yes',
           email: (val('first') + '.' + val('last')).toLowerCase().replace(/\s/g, '') + '@meridian.example', phone: '', gender: 'Prefer not to say', dob: '', education: '', addr1: '', addr2: '', city: val('location'), state: val('location') === 'Pune' ? 'Maharashtra' : 'Karnataka', pin: '', country: 'India',
-          emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
+          pfNumber: 'Not added', maritalStatus: 'Prefer not to say', bloodGroup: 'Not known', notes: [], emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
         D.people.push(np); D.person[id] = np; syncPerson(np); st.dialog = null; toast(np.name + ' added. Payroll details are still needed.'); go('person-' + id);
       }
       else if (kind === 'request') {

@@ -524,3 +524,8 @@ button.chip[aria-pressed="true"]{background:var(--action);color:var(--on-action)
 .paychg small{font-size:var(--fs-xs);color:var(--text-muted)}
 /* five payroll tabs: wrap to two rows on phones instead of squeezing words */
 @media (max-width:1023.98px){.seg[aria-label="Payroll section"]{flex-wrap:wrap;border-radius:var(--r-xl)}.seg[aria-label="Payroll section"] button{flex:1 1 auto;padding:0 var(--s-3)}}
+/* profile tabs: compensation, time off, documents, payslips */
+.row--2{grid-template-columns:minmax(0,1fr) auto}
+.row--2 .row__t{white-space:normal}
+.pbal{background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s-3)}
+.pmain .n-empty{padding:var(--s-6) var(--s-4)}
