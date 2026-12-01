@@ -120,6 +120,23 @@ components:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.xl}"
     padding: "20px"
+  button-soft:
+    backgroundColor: "{colors.surface-3}"
+    textColor: "{colors.text-strong}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  entry:
+    textColor: "{colors.text-strong}"
+    height: "48px"
+  plate:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.xl}"
+    padding: "20px"
+  avatar:
+    backgroundColor: "{colors.mark}"
+    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
+    size: "32px"
   badge-success:
     backgroundColor: "{colors.success-bg}"
     textColor: "{colors.success-ink}"
@@ -194,9 +211,20 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Search and jump | `n-palette` | Ctrl/Cmd+K or sidebar Search; pages and people |
 | Calendar events | `n-ev--TYPE` | type colours from `--ev-*`; time off is hatched |
 | Status | `n-badge--TONE` | word + colour |
-| Person | flyout over the current screen on web, bottom sheet on phone; close button top right |
+| Person | `n-drawer n-drawer--wide n-drawer--tinted`: flyout on web, bottom sheet on phone; close button top right |
+| Person picture | `n-avatar` with an `<img>` inside, initials underneath | photos only where the face fits the person |
+| Rows people open (tasks, agenda, contacts, upcoming time off) | `n-entries` / `n-entry` (`--static`, `--2`) | |
+| Label/value pairs | `n-dl`; two columns with `n-dl--grid` | |
+| Stat tiles | `n-kpis` grid of `n-kpi` | same size on every screen |
+| Approval chains, history, notes | `n-timeline` (`is-current`, `is-done`) | |
+| Records that disagree (bank vs PAN) | `n-compare` with `<mark>` on the differing letters | |
+| The one blocking item | `n-evidence` | one per page |
+| Chat | `n-thread`, `n-msg--me`, `n-msg--naya`, `n-bubble`, `n-mark`, `n-composer` | |
+| Buttons | `n-btn` + `--primary/--secondary/--ghost/--glass/--soft`, `--sm/--lg`, `--icon`, `--block`, `n-btn__meta` | `--glass` on the canvas, `--soft` on plates |
+| Filters | `n-filter` (`aria-pressed`) | |
+| Toasts | `NayaUI.toast(msg)` | lives in `<body>`, survives re-renders |
 
-Known drift to finish (tracked in the 1 Dec 2026 audit): the screens still carry their own versions of some library parts (`.bubble`, `.composer`, `.thread`, `.sheet`, `.toast`, `.cal`, `.org`, `.tile`, `.cta`). Move each onto its `n-` counterpart when that screen is next touched; do not add new local copies.
+Still app-local, by decision (1 Dec 2026): the calendar grids (`.month`, `.week`, `.strip`, `.mini`) because `NayaCalendar` has no day or week view yet, and the org chart (`.org`) because `NayaOrg` cannot open a profile. Extend those library parts first, then move the screens. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
 
 ## Do's and Don'ts
 

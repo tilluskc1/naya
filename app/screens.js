@@ -53,7 +53,7 @@
     function head(title, sub, opt) {
       opt = opt || {};
       return '<header class="top' + (opt.back ? ' top--back' : '') + (opt.greet ? ' top--greet' : '') + '">' +
-        (opt.back ? '<button type="button" class="iconbtn" data-act="back" aria-label="Back">' + icon('back') + '</button>' : '') +
+        (opt.back ? '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="back" aria-label="Back">' + icon('back') + '</button>' : '') +
         '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '</header>';
     }
     function greet() { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + D.me.name.split(' ')[0]; }
@@ -75,22 +75,22 @@
     }
     function dock() {
       var tab = TAB_OF[st.route.split('-')[0]] || 'today';
-      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
+      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="n-mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
         (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') + DOCK.concat(MORE.map(function (d, i) { return d.concat(1, !i); })).map(function (d) {
         var on = d[0] === tab;
         return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + (d[4] ? ' dock__item--more' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
       }).join('') + '</nav>';
     }
-    function cta(label, go, extra) { return '<button type="button" class="cta"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
+    function cta(label, go, extra) { return '<button type="button" class="n-btn n-btn--primary n-btn--lg"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
 
     /* ---------- screens ---------- */
     var S = {};
     S.today = function () {
       var list = todo(), t = list[0], next = list[1];
-      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span>· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
+      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
-        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="iconbtn areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="iconbtn me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
+        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="n-btn n-btn--icon n-btn--glass me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
@@ -108,11 +108,11 @@
         days += '<li class="' + (isT ? 'is-today' : '') + (isP ? ' is-pay' : '') + '"' + (isT ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b><span class="sr">' + DAYS[i] + ' </span>' + d.getDate() + '</b>' + (isT ? '<em>Today</em>' : isP ? '<em>Payday</em>' : '') + '</li>';
         if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(a.title) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(a.title) + '</b>') + '</li>'; }
       }
-      var focus = t ? '<article class="tw-focus" aria-labelledby="tw-f-' + uid + '"><div class="tw-focus__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? '<span class="tw-avatar" aria-hidden="true">' + esc(initials(D.person[t.person].name)) + '</span>' : '') + '</div>' +
+      var focus = t ? '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? avatar(D.person[t.person], 'tw-avatar') : '') + '</div>' +
           '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + ' Fix it by ' + esc(t.due) + ' to keep it in the ' + esc(D.run.paydayLabel.split(' ')[0]) + ' run.</p>' +
-          '<dl class="tw-fields">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' +
-          '<div class="tw-act"><button type="button" class="tw-fix" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span>· ' + t.mins + ' min</span></button><span class="tw-due">Due ' + esc(t.due) + '</span></div></article>'
-        : '<article class="tw-focus" aria-labelledby="tw-f-' + uid + '"><div class="tw-focus__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>Every decision is made. Approve the run next.</p><div class="tw-act"><button type="button" class="tw-fix" data-go="payroll">Review the run</button></div></article>';
+          '<dl class="n-compare">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' +
+          '<div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span></button><span class="n-muted">Due ' + esc(t.due) + '</span></div></article>'
+        : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>Every decision is made. Approve the run next.</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Review the run</button></div></article>';
       return '<div class="tw">' +
         '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(D.run.netShort) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
           '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
@@ -121,15 +121,15 @@
             focus +
             (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="task-' + x.id + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">by ' + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
           '</section>' +
-          '<button type="button" class="tw-ask" data-go="chat"><span class="tw-ask__n" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya...</span>' + icon('mic', 'tw-ask__mic') + '<span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
+          '<button type="button" class="tw-ask" data-go="chat"><span class="n-mark" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya...</span>' + icon('mic', 'tw-ask__mic') + '<span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
         '</div><div class="tw-side">' +
           '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><ul class="tw-ev">' + ev + '</ul></section>' +
           '<section class="tw-appr" aria-labelledby="tw-a-' + uid + '"><div class="tw-sh"><h2 id="tw-a-' + uid + '">Approvals</h2>' + icon('lock', 'ic--sm') + '</div>' +
-            '<p class="tw-appr__n"><b>' + D.run.approvalsDone + ' of ' + D.run.approvals.length + '</b>before pay is released</p><ol class="tw-steps">' + D.run.approvals.map(function (a, i) {
-              return '<li><span class="tw-step" aria-hidden="true"><span>' + (i + 1) + '</span></span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="tw-r"><b>' + esc(i === 0 && left.length ? 'After fixes' : a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';
+            '<p class="tw-appr__n"><b>' + D.run.approvalsDone + ' of ' + D.run.approvals.length + '</b>before pay is released</p><ol class="n-timeline">' + D.run.approvals.map(function (a, i) {
+              return '<li' + (i === D.run.approvalsDone ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (i + 1) + '</span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="n-r"><b>' + esc(i === 0 && left.length ? 'After fixes' : a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';
             }).join('') + '</ol>' +
             '<button type="button" class="tw-open" data-go="payroll">Open the run' + icon('next', 'ic--sm') + '</button>' +
-            '<p class="tw-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never releases pay on its own.</b> It drafts, checks and reminds. People approve.</span></p></section>' +
+            '<p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never releases pay on its own.</b> It drafts, checks and reminds. People approve.</span></p></section>' +
         '</div></div></div>';
     }
     S.tasks = function () {
@@ -140,54 +140,54 @@
       var list = groups.map(function (g) {
         var gr = rows.filter(function (t) { return t.group === g[0]; }).slice(0, Math.max(0, 6 - shown)); shown += gr.length;
         if (!gr.length) return '';
-        return '<section class="group" aria-label="' + g[1] + '"><h2 class="group__h">' + g[1] + '</h2><ul class="rows">' + gr.map(function (t) {
+        return '<section class="group" aria-label="' + g[1] + '"><h2 class="group__h">' + g[1] + '</h2><ul class="n-entries">' + gr.map(function (t) {
           var state = st.resolved[t.id] ? 'done' : t.state, sr = { todo: 'To do', waiting: 'Waiting', done: 'Done' }[state];
-          var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="row__t">' + esc(t.title) + '</span><span class="row__d">' + esc(t.due) + '</span><span class="sr">, ' + sr + '</span>';
-          return '<li>' + (t.state === 'todo' && !st.resolved[t.id] ? '<button type="button" class="row" data-go="task-' + t.id + '">' + inner + '</button>' : '<div class="row row--static">' + inner + '</div>') + '</li>';
+          var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="n-entry__t">' + esc(t.title) + '</span><span class="n-entry__d">' + esc(t.due) + '</span><span class="sr">, ' + sr + '</span>';
+          return '<li>' + (t.state === 'todo' && !st.resolved[t.id] ? '<button type="button" class="n-entry" data-go="task-' + t.id + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
         }).join('') + '</ul></section>';
       }).join('');
       if (WEB()) return '<section class="screen" aria-label="Tasks">' + head('Tasks', counts.todo + ' to do') + taskStats() + tasksTable() + '</section>';
       return '<section class="screen" aria-label="Tasks">' + head('Tasks', counts.todo + ' to do') + taskStats() +
-        '<div class="cols"><div class="col-main">' + '<div class="seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="cols"><div class="col-main">' + '<div class="n-seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (hero ? '<article class="hero hero--compact" aria-labelledby="t-now-' + uid + '"><p class="eyebrow">Do now</p><h2 id="t-now-' + uid + '">' + esc(hero.hero || hero.title) + '</h2>' + cta(esc(hero.cta), 'task-' + hero.id) + '</article>' : '') +
-        '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="empty">Nothing here yet.</p>') + '</div></div></section>';
+        '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="n-empty">Nothing here yet.</p>') + '</div></div></section>';
     };
     S.task = function (id) {
       var t = D.task[id]; if (!t) return S.tasks();
       var done = !!st.resolved[id];
-      var recs = '<div class="pair" role="group" aria-label="Records compared">' + t.records.map(function (r) {
+      var recs = '<dl class="n-compare" aria-label="Records compared">' + t.records.map(function (r) {
         var plain = r.parts.map(function (p) { return p[0]; }).join('');
-        return '<div class="tile"><p class="tile__l">' + esc(r.label) + '</p><p class="tile__v" aria-label="' + esc(plain) + '">' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</p></div>';
-      }).join('') + '</div>';
+        return '<div><dt>' + esc(r.label) + '</dt><dd aria-label="' + esc(plain) + '">' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>';
+      }).join('') + '</dl>';
       return '<section class="screen" aria-label="Task">' + head(t.title, null, { back: true }) +
         '<div class="cols"><div class="col-main">' + '<article class="hero" aria-labelledby="t-issue-' + uid + '"><p class="eyebrow">' + (done ? 'Done' : 'Due ' + esc(t.due)) + '</p><h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + recs +
           '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is ' + (t.person && D.person[t.person] ? 'she' : 'this') + ' flagged?</button>' +
           '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p><button type="button" class="source" data-go="' + (t.person ? 'person-' + t.person : 'payroll') + '">' + icon('file', 'ic--sm') + esc(t.source) + '</button></div>' +
         '</article></div><div class="col-side">' +
-        '<div class="actions">' + (done ? '<p class="note">' + icon('lock', 'ic--sm') + 'Decision logged. Finance sees it on the run.</p>' : cta(esc(t.cta), null, ' data-act="resolve" data-id="' + id + '"') + '<button type="button" class="quiet" data-act="resolve" data-id="' + id + '" data-alt="1">' + esc(t.alt) + '</button>') + '</div></div></div></section>';
+        '<div class="actions">' + (done ? '<p class="n-note">' + icon('lock', 'ic--sm') + '<span>Decision logged. Finance sees it on the run.</span></p>' : cta(esc(t.cta), null, ' data-act="resolve" data-id="' + id + '"') + '<button type="button" class="quiet" data-act="resolve" data-id="' + id + '" data-alt="1">' + esc(t.alt) + '</button>') + '</div></div></div></section>';
     };
     function thread() { return st.threads.filter(function (t) { return t.id === st.chatId; })[0]; }
     function chatList() {
       var q = st.chatQ.toLowerCase(), list = st.threads.filter(function (t) { var last = t.msgs[t.msgs.length - 1]; return (st.chatTag === 'all' || t.tag === st.chatTag) && (!q || (t.title + ' ' + (last ? last.text : '')).toLowerCase().indexOf(q) > -1); });
-      return '<section class="chatlist" aria-label="Chats"><div class="chatlist__top"><label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search chats</span><input type="search" data-chatq value="' + esc(st.chatQ) + '" placeholder="Search chats" autocomplete="off"></label><button type="button" class="iconbtn" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button></div>' +
+      return '<section class="chatlist" aria-label="Chats"><div class="chatlist__top"><label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search chats</span><input type="search" data-chatq value="' + esc(st.chatQ) + '" placeholder="Search chats" autocomplete="off"></label><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button></div>' +
         seg('chattag', [['all', 'All'], ['payroll', 'Payroll'], ['people', 'People']], st.chatTag, 'Filter chats') +
-        (list.length ? '<ul class="chatlist__ul">' + list.map(function (t) { var last = t.msgs[t.msgs.length - 1]; return '<li><button type="button" class="chatitem" data-act="chatopen" data-v="' + t.id + '"' + (t.id === st.chatId && WEB() ? ' aria-current="true"' : '') + '><span class="chatitem__top"><b>' + esc(t.title) + '</b><small>' + esc(t.when) + '</small></span><span class="chatitem__p">' + esc(last ? (last.who === 'me' ? 'You: ' : 'Naya: ') + last.text : 'No messages yet') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="empty">No chats match.</p>') + '</section>';
+        (list.length ? '<ul class="chatlist__ul">' + list.map(function (t) { var last = t.msgs[t.msgs.length - 1]; return '<li><button type="button" class="chatitem" data-act="chatopen" data-v="' + t.id + '"' + (t.id === st.chatId && WEB() ? ' aria-current="true"' : '') + '><span class="chatitem__top"><b>' + esc(t.title) + '</b><small>' + esc(t.when) + '</small></span><span class="chatitem__p">' + esc(last ? (last.who === 'me' ? 'You: ' : 'Naya: ') + last.text : 'No messages yet') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="n-empty">No chats match.</p>') + '</section>';
     }
     S.chat = function () {
       var web = WEB(), t = thread();
       if (!web && !t) return '<section class="screen screen--chat" aria-label="Chat">' + head('Chats') + chatList() + '</section>';
       var msgs = t ? t.msgs : [];
-      var body = msgs.length ? '<ol class="thread" aria-live="polite">' + msgs.map(function (m) {
-        if (m.who === 'me') return '<li class="bubble bubble--me"><p>' + esc(m.text) + '</p></li>';
-        return '<li class="bubble bubble--naya"><span class="mark" aria-hidden="true">N</span><div><p>' + esc(m.text) + '</p>' +
-          (m.source ? '<button type="button" class="source" data-go="' + m.source.go + '">' + icon('file', 'ic--sm') + esc(m.source.label) + '</button>' : '') +
-          (m.actions ? '<div class="chips">' + m.actions.map(function (a) { return '<button type="button" class="chip chip--act" data-go="' + a.go + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') + '</div></li>';
+      var body = msgs.length ? '<ol class="n-thread" aria-live="polite">' + msgs.map(function (m) {
+        if (m.who === 'me') return '<li class="n-msg n-msg--me"><p>' + esc(m.text) + '</p></li>';
+        return '<li class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><p>' + esc(m.text) + '</p>' +
+          (m.source ? '<div class="n-row"><button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="' + m.source.go + '">' + icon('file', 'ic--sm') + esc(m.source.label) + '</button></div>' : '') +
+          (m.actions ? '<div class="n-row">' + m.actions.map(function (a) { return '<button type="button" class="n-btn n-btn--sm n-btn--secondary" data-go="' + a.go + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') + '</div></li>';
       }).join('') + '</ol>'
-        : '<div class="chat-empty"><span class="mark mark--lg" aria-hidden="true">N</span><h2>Ask about November payroll</h2><ul class="prompts">' + D.chat.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
+        : '<div class="chat-empty"><span class="n-mark n-mark--lg" aria-hidden="true">N</span><h2>Ask about November payroll</h2><ul class="prompts">' + D.chat.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
       var main = '<div class="chatmain">' + body + '<div class="composer-wrap"><p class="lockline">' + icon('lock', 'ic--sm') + 'Naya drafts. People approve.</p>' +
-        '<form class="composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off">' +
-        '<button type="button" class="iconbtn iconbtn--plain" data-act="mic" aria-label="Speak">' + icon('mic') + '</button><button type="submit" class="send" aria-label="Send">' + icon('send', 'ic--sm') + '</button></form></div></div>';
-      return '<section class="screen screen--chat" aria-label="Chat">' + head(web ? 'Ask Naya' : (t && t.msgs.length ? t.title : 'Ask Naya'), null, { end: web ? '' : '<button type="button" class="iconbtn" data-act="chatlist" aria-label="All chats">' + icon('list') + '</button><button type="button" class="iconbtn" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button>' }) +
+        '<form class="n-composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off">' +
+        '<button type="button" class="n-btn n-btn--icon n-btn--ghost" data-act="mic" aria-label="Speak">' + icon('mic') + '</button><button type="submit" class="n-btn n-btn--icon n-btn--primary" aria-label="Send">' + icon('send', 'ic--sm') + '</button></form></div></div>';
+      return '<section class="screen screen--chat" aria-label="Chat">' + head(web ? 'Ask Naya' : (t && t.msgs.length ? t.title : 'Ask Naya'), null, { end: web ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="chatlist" aria-label="All chats">' + icon('list') + '</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button>' }) +
         (web ? '<div class="chatgrid">' + chatList() + main + '</div>' : main) + '</section>';
     };
     S.payroll = function () {
@@ -204,22 +204,22 @@
         '<p class="runline">Gross ' + inr(R.gross) + '</p><p class="runline runline--due">' + esc(due) + '</p>' +
         '<ol class="n-stepper runsteps" style="--n:6" aria-label="Run stages">' + STAGES.map(function (x, i) { return '<li' + (i < cur ? ' class="is-done"' : i === cur ? ' class="is-current" aria-current="step"' : '') + '><b>' + x + '</b>' + (i < cur ? 'Done' : i === cur ? 'Now' : '') + '</li>'; }).join('') + '</ol>' +
         '<ul class="runfacts"><li><button type="button" class="linkbtn" data-go="tasks">' + pl(n, 'person needs a decision', 'people need a decision') + '</button></li><li>' + pl(R.joiners, 'joiner on payroll', 'joiners on payroll') + '</li><li>' + R.leaving + ' leaving soon</li><li>' + pl(R.people, 'person paid', 'people paid') + (R.notInRun ? ' · ' + R.notInRun + ' not in this run' : '') + '</li></ul></article>';
-      var appr = '<section class="card" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="card__h">' + R.approvalsDone + ' of ' + R.approvals.length + ' approved</h2><ol class="steps">' + R.approvals.map(function (a, i) {
-          return '<li><span class="step" aria-hidden="true">' + (i + 1) + '</span><span class="row__t">' + esc(a.name) + (a.name === 'You' ? '' : ', ' + esc(a.role)) + '</span><span class="row__d">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
+      var appr = '<section class="n-plate" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="n-section-title">' + R.approvalsDone + ' of ' + R.approvals.length + ' approved</h2><ol class="n-timeline">' + R.approvals.map(function (a, i) {
+          return '<li' + (i === R.approvalsDone ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (i + 1) + '</span><span><b>' + esc(a.name) + '</b><small>' + esc(a.name === 'You' ? 'Payroll admin' : a.role) + '</small></span><span class="n-r">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
         }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section>' +
-        '<div class="actions"><button type="button" class="cta cta--wide" data-act="approve"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Approve run</button>' +
+        '<div class="actions"><button type="button" class="n-btn n-btn--primary n-btn--lg n-btn--block" data-act="approve"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Approve run</button>' +
         (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div>';
       var diffs = D.payDiffs('2026-10', '2026-11');
-      var changes = '<section class="plate psec" aria-labelledby="pc-' + uid + '"><h2 class="psec__h" id="pc-' + uid + '">Biggest changes since October</h2>' +
+      var changes = '<section class="n-plate psec" aria-labelledby="pc-' + uid + '"><h2 class="psec__h" id="pc-' + uid + '">Biggest changes since October</h2>' +
         (diffs.length ? '<ul class="paychg">' + diffs.slice(0, 5).map(function (d) {
           return '<li><button type="button" class="linkbtn" data-go="person-' + d.p.id + '">' + esc(d.p.name) + '</button><span class="paychg__amt">' + inr(d.from) + ' to ' + inr(d.to) + ' <b>' + (d.diff > 0 ? 'up ' : 'down ') + Math.abs(d.pct) + '%</b></span><small>' + esc(d.reason) + '</small></li>';
         }).join('') + '</ul>' : '<p class="psec__p">No pay changes from October.</p>') +
         (R.joiners ? '<p class="psec__p muted">' + (R.joiners === 1 ? '1 new joiner is' : R.joiners + ' new joiners are') + ' not listed.</p>' : '') + '</section>';
-      var dates = '<section class="plate psec" aria-labelledby="dd-' + uid + '"><h2 class="psec__h" id="dd-' + uid + '">Due dates</h2><ul class="n-dates">' + D.dueDates.map(function (x) {
+      var dates = '<section class="n-plate psec" aria-labelledby="dd-' + uid + '"><h2 class="psec__h" id="dd-' + uid + '">Due dates</h2><ul class="n-dates">' + D.dueDates.map(function (x) {
           var d = toD(x.date);
           return '<li class="n-date"><time class="n-date__tile" datetime="' + x.date + '"><span class="n-date__day">' + d.getDate() + '</span><span class="n-date__mon">' + MON[d.getMonth()] + '</span></time><span class="n-date__body"><b>' + esc(x.title) + '</b><small>' + esc(x.note) + '</small>' + (x.confirmed ? '' : badge('Date not confirmed', 'warning')) + '</span></li>';
         }).join('') + '</ul><p class="psec__p muted">Statutory dates are illustrative. Verify before use.</p></section>';
-      var last = '<section class="plate psec" aria-labelledby="lr-' + uid + '"><h2 class="psec__h" id="lr-' + uid + '">October run</h2><ol class="n-timeline">' + D.lastRun.map(function (x) {
+      var last = '<section class="n-plate psec" aria-labelledby="lr-' + uid + '"><h2 class="psec__h" id="lr-' + uid + '">October run</h2><ol class="n-timeline">' + D.lastRun.map(function (x) {
           return '<li class="is-done"><span class="n-tl-dot">' + icon('check', 'ic--sm') + '</span><div><b>' + esc(x.title) + '</b><small>Done</small></div><span class="n-r">' + esc(dayLabel(x.date)) + '</span></li>';
         }).join('') + '</ol></section>';
       return '<section class="screen" aria-label="Payroll">' + head(R.name, 'Provisional', { back: !WEB() }) + ptabsHtml +
@@ -240,7 +240,7 @@
     var person = function (id) { return D.person[id]; };
     function badge(text, tone) { return '<span class="n-badge' + (tone ? ' n-badge--' + tone : '') + '">' + esc(text) + '</span>'; }
     function seg(act, items, cur, label) {
-      return '<div class="seg" role="group" aria-label="' + esc(label) + '">' + items.map(function (x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      return '<div class="n-seg" role="group" aria-label="' + esc(label) + '">' + items.map(function (x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
     }
     /* page sections: the library's n-tabs (tablist/tab/tabpanel). seg() stays for view switches (Day/Week/Month, List/Directory). */
     function tabs(act, items, cur, label, cls) {
@@ -278,7 +278,8 @@
     var DEPTS = ['Engineering', 'Design', 'Support', 'Sales', 'Operations', 'Finance', 'People', 'Leadership'];
     var DIV = { Engineering: 'Product', Design: 'Product', Support: 'Customer', Sales: 'Business', Operations: 'Business', Finance: 'Corporate', People: 'Corporate', Leadership: 'Corporate' };
     function payStatus(p) { return D.payStatusOf(p, notReady()); }
-    function avatar(p, cls) { return '<span class="n-avatar ' + (cls || '') + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>'; }
+    /* library n-avatar: initials underneath, the photo on top when there is one (it removes itself if it fails to load) */
+    function avatar(p, cls) { return '<span class="n-avatar ' + (cls || '') + '" aria-hidden="true">' + esc(initials(p.name)) + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>'; }
     function peopleTable() {
       return table('people', {
         label: 'People', rowHeader: true, sort: 'first',
@@ -311,9 +312,9 @@
       return '<div class="dir__tools"><label class="searchpill">' + icon('search', 'ic--sm') + '<span class="sr">Search the directory</span><input type="search" data-act="q" value="' + esc(st.q) + '" placeholder="Search people" autocomplete="off"></label>' +
         '<label class="dir__by"><span class="sr">Search by</span><span class="n-select"><select class="n-input" data-act="dirby">' + [['all', 'Everything'], ['name', 'Name'], ['location', 'Location'], ['position', 'Position'], ['department', 'Department']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === by ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>' +
         seg('dirlayout', [['grid', icon('grid', 'ic--sm') + '<span class="sr">Grid</span>'], ['list', icon('list', 'ic--sm') + '<span class="sr">List</span>']], st.dirLayout, 'Layout') + '</div>' +
-        '<div class="chips" role="group" aria-label="Filter people">' + [['all', 'All'], ['new', 'New'], ['leaving', 'Leaving'], ['attention', 'Needs attention']].map(function (x) { return '<button type="button" class="chip" data-act="filter" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="chips" role="group" aria-label="Filter people">' + [['all', 'All'], ['new', 'New'], ['leaving', 'Leaving'], ['attention', 'Needs attention']].map(function (x) { return '<button type="button" class="n-filter" data-act="filter" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (list.length ? '<ul class="cards' + (st.dirLayout === 'list' ? ' cards--list' : '') + '">' + shown.map(card).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="quiet" data-act="dirmore">Show all ' + list.length + '</button>' : '')
-          : '<p class="empty">No one matches. Try another name or filter.</p>');
+          : '<p class="n-empty">No one matches. Try another name or filter.</p>');
     }
     function orgNode(p, level) {
       var kids = D.people.filter(function (x) { return x.managerId === p.id; });
@@ -323,12 +324,12 @@
     }
     function orgChart() {
       var root = D.people.filter(function (p) { return !p.managerId; })[0];
-      return '<section class="plate org" aria-label="Org chart"><p class="org__hint">Reporting lines for ' + D.company.people + ' people. Choose a person to open their profile.</p><ul class="org__tree">' + orgNode(root, 0) + '</ul></section>';
+      return '<section class="n-plate org" aria-label="Org chart"><p class="org__hint">Reporting lines for ' + D.company.people + ' people. Choose a person to open their profile.</p><ul class="org__tree">' + orgNode(root, 0) + '</ul></section>';
     }
     S.people = function () {
       var v = st.peopleView || (WEB() ? 'list' : 'directory');
       return '<section class="screen" aria-label="People">' + head('People', D.company.people + ' people', { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="addemp">' + icon('plus', 'ic--sm') + 'Add employee</button>' }) +
-        (v === 'directory' ? '<dl class="stats"><div><dt>Ready</dt><dd>' + ready() + '</dd></div><div><dt>Needs decision</dt><dd>' + notReady().length + '</dd></div><div><dt>New joiners</dt><dd>' + D.company.newJoiners + '</dd></div></dl>' : '') +
+        (v === 'directory' ? '<dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Ready</dt><dd class="n-kpi__value">' + ready() + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Needs decision</dt><dd class="n-kpi__value">' + notReady().length + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">New joiners</dt><dd class="n-kpi__value">' + D.company.newJoiners + '</dd></div></dl>' : '') +
         seg('peopleview', [['list', 'List'], ['directory', 'Directory'], ['org', 'Org chart']], v, 'People view') +
         (v === 'list' ? peopleTable() : v === 'org' ? orgChart() : directory()) + '</section>';
     };
@@ -351,21 +352,21 @@
       if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="n-form-grid">' +
         defs.map(function (d) { return d[2] === 'masked' ? field(d[0], d[1], 'text', p[d[0]], { readonly: 'Masked. Changes need a verified document.' }) : d[2] === 'derived' ? field(d[0], d[1], 'text', shown(p, d[0], d[2]), { readonly: 'Worked out from salary, department, office or start date.' }) : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], p[d[0]], { options: opts4(d[3]), required: d[0] === 'first' || d[0] === 'last' || d[0] === 'email' }); }).join('') +
         '</div><div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
-      return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="iconbtn iconbtn--plain" data-act="edit" data-v="' + key + '" aria-label="Edit ' + esc(title.toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button></div><dl class="kv kv--grid">' +
+      return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="edit" data-v="' + key + '" aria-label="Edit ' + esc(title.toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button></div><dl class="n-dl n-dl--grid">' +
         defs.map(function (d) {
           var k = d[0];
-          if (key === 'job' && st.inline === k) return '<div class="kv__inline"><dt><label for="in-' + k + '-' + uid + '">' + esc(d[1]) + '</label></dt><dd><form data-form="inline" data-k="' + k + '" class="inline">' +
+          if (key === 'job' && st.inline === k) return '<div class="n-dl__inline"><dt><label for="in-' + k + '-' + uid + '">' + esc(d[1]) + '</label></dt><dd><form data-form="inline" data-k="' + k + '" class="inline">' +
             (d[2] === 'select' ? '<span class="n-select"><select class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '">' + opts4(d[3]).map(function (o) { return '<option' + (o === p[k] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>' : '<input class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '" type="' + (d[2] || 'text') + '" value="' + esc(p[k]) + '">') +
             '<button type="submit" class="n-btn n-btn--primary">Save</button><button type="button" class="n-btn n-btn--secondary" data-act="inlinecancel">Cancel</button></form></dd></div>';
           var val = k === 'managerId' && p[k] ? '<button type="button" class="linkbtn" data-go="person-' + p[k] + '">' + esc(person(p[k]).name) + '</button>' : esc(shown(p, k, d[2]));
-          return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + (key === 'job' && INLINE[k] ? '<button type="button" class="iconbtn iconbtn--plain" data-act="inline" data-v="' + k + '" aria-label="Edit ' + esc(d[1].toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button>' : '') + '</dd></div>';
+          return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + (key === 'job' && INLINE[k] ? '<button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="inline" data-v="' + k + '" aria-label="Edit ' + esc(d[1].toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button>' : '') + '</dd></div>';
         }).join('') + '</dl></section>';
     }
     function bio(p) {
       var b = p.bio;
       if (st.edit === 'bio') return '<form class="psec" data-form="bio" aria-label="Edit bio"><h2 class="psec__h">Edit bio</h2>' + field('about', 'About me', 'textarea', b.about) + field('duties', 'Day-to-day responsibilities', 'textarea', b.duties) + field('link', 'Social link (URL)', 'url', b.links[0] ? b.links[0].url : '') +
         '<div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
-      return '<section class="psec" aria-labelledby="ps-bio-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-bio-' + uid + '">Bio</h2><button type="button" class="iconbtn iconbtn--plain" data-act="edit" data-v="bio" aria-label="Edit bio">' + icon('edit', 'ic--sm') + '</button></div>' +
+      return '<section class="psec" aria-labelledby="ps-bio-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-bio-' + uid + '">Bio</h2><button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="edit" data-v="bio" aria-label="Edit bio">' + icon('edit', 'ic--sm') + '</button></div>' +
         '<h3 class="psec__sub">Skills</h3><ul class="chips">' + b.skills.map(function (s) { return '<li class="chip">' + esc(s) + '</li>'; }).join('') + '</ul>' +
         (st.addSkill ? '<form class="inline" data-form="skill"><label class="sr" for="sk-' + uid + '">New skill</label><input class="n-input" id="sk-' + uid + '" name="skill" placeholder="Skill" required><button type="submit" class="n-btn n-btn--primary">Add</button><button type="button" class="n-btn n-btn--secondary" data-act="skillcancel">Cancel</button></form>' : btn('Add skill', 'data-act="addskill"', '', 'plus')) +
         '<h3 class="psec__sub">About me</h3><p class="psec__p">' + (b.about ? esc(b.about) : '<span class="muted">Not added yet</span>') + '</p>' +
@@ -375,27 +376,27 @@
     function emergency(p) {
       var list = p.emergency;
       return '<section class="psec" aria-labelledby="ps-em-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-em-' + uid + '">Emergency contacts</h2>' + btn('Add contact', 'data-act="dialog" data-v="contact"', '', 'plus') + '</div>' +
-        (list.length ? '<ul class="rows">' + list.map(function (c, i) { return '<li class="row row--static"><span class="n-avatar n-avatar--sm" aria-hidden="true">' + esc(initials(c.name)) + '</span><span class="row__t">' + esc(c.name) + '<small class="row__s">' + esc(c.relation) + ' · ' + esc(c.phone) + '</small></span><button type="button" class="iconbtn iconbtn--plain" data-act="rmcontact" data-v="' + i + '" aria-label="Remove ' + esc(c.name) + '">' + icon('x', 'ic--sm') + '</button></li>'; }).join('') + '</ul>'
-          : '<p class="empty empty--plate">No emergency contacts added</p>') + '</section>';
+        (list.length ? '<ul class="n-entries">' + list.map(function (c, i) { return '<li class="n-entry n-entry--static"><span class="n-avatar n-avatar--sm" aria-hidden="true">' + esc(initials(c.name)) + '</span><span class="n-entry__t">' + esc(c.name) + '<small class="n-entry__s">' + esc(c.relation) + ' · ' + esc(c.phone) + '</small></span><button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="rmcontact" data-v="' + i + '" aria-label="Remove ' + esc(c.name) + '">' + icon('x', 'ic--sm') + '</button></li>'; }).join('') + '</ul>'
+          : '<p class="n-empty n-empty--plate">No emergency contacts added</p>') + '</section>';
     }
     function timeline(p) {
       var items = p.history.slice();
       D.timeoff.requests.filter(function (r) { return r.person === p.id; }).forEach(function (r) { items.push({ date: r.start, who: p.name, what: typeName(r.type) + ' · ' + r.status }); });
       D.tasks.filter(function (t) { return t.person === p.id; }).forEach(function (t) { items.push({ date: (t.dueISO || NOW).slice(0, 10), who: t.owner, what: t.title + (st.resolved[t.id] ? ' · done' : '') }); });
       items.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      return '<section class="psec" aria-labelledby="ps-tl-' + uid + '"><h2 class="psec__h" id="ps-tl-' + uid + '">Timeline</h2><ol class="tl">' + items.map(function (h) { return '<li><span class="tl__d">' + esc(fmtD(h.date)) + '</span><span><b>' + esc(h.what) + '</b><small>' + esc(h.who) + '</small></span></li>'; }).join('') + '</ol></section>';
+      return '<section class="psec" aria-labelledby="ps-tl-' + uid + '"><h2 class="psec__h" id="ps-tl-' + uid + '">Timeline</h2><ol class="n-timeline">' + items.map(function (h) { return '<li><span class="n-tl-dot" aria-hidden="true"></span><span><b>' + esc(h.what) + '</b><small>' + esc(h.who) + '</small></span><span class="n-r">' + esc(fmtD(h.date)) + '</span></li>'; }).join('') + '</ol></section>';
     }
     function nEmpty(h, t) { return '<div class="n-empty"><h3>' + esc(h) + '</h3><p>' + esc(t) + '</p></div>'; }
     function psec(id, title, inner) { return '<section class="psec" aria-labelledby="ps-' + id + '-' + uid + '"><h2 class="psec__h" id="ps-' + id + '-' + uid + '">' + esc(title) + '</h2>' + inner + '</section>'; }
-    function line(t, sub, end) { return '<li class="row row--static row--2"><span class="row__t">' + t + '<small class="row__s">' + sub + '</small></span>' + (end || '') + '</li>'; }
+    function line(t, sub, end) { return '<li class="n-entry n-entry--static n-entry--2"><span class="n-entry__t">' + t + '<small class="n-entry__s">' + sub + '</small></span>' + (end || '') + '</li>'; }
     var DOC_TONE = { Signed: 'success', Verified: 'success', 'Pending signature': 'warning', 'Needs check': 'warning', 'Not submitted': 'danger' };
     function notes(p) {
       var list = D.notesOf(p);
-      return psec('nt', 'Notes', list.length ? '<ol class="tl">' + list.map(function (x) { return '<li><span class="tl__d">' + esc(fmtD(x.date)) + '</span><span><b>' + esc(x.text) + '</b><small>' + esc(x.who) + '</small></span></li>'; }).join('') + '</ol>' : nEmpty('No notes yet', 'HR notes about ' + p.first + ' show here.'));
+      return psec('nt', 'Notes', list.length ? '<ol class="n-timeline">' + list.map(function (x) { return '<li><span class="n-tl-dot" aria-hidden="true"></span><span><b>' + esc(x.text) + '</b><small>' + esc(x.who) + '</small></span><span class="n-r">' + esc(fmtD(x.date)) + '</span></li>'; }).join('') + '</ol>' : nEmpty('No notes yet', 'HR notes about ' + p.first + ' show here.'));
     }
     function payslips(p) {
       var rows = ['2026-11', '2026-10', '2026-09', '2026-08'].map(function (ym) { var x = D.payOf(p, ym); return x && { ym: ym, x: x, st: slipStatus(p, ym) }; }).filter(Boolean);
-      return psec('slip', 'Payslips', rows.length ? '<ul class="rows">' + rows.map(function (r) {
+      return psec('slip', 'Payslips', rows.length ? '<ul class="n-entries">' + rows.map(function (r) {
         return line(MONTH[+r.ym.slice(5) - 1] + ' 2026', 'Gross ' + inr(r.x.gross) + ' · Deductions ' + inr(r.x.ded) + ' · Net ' + inr(r.x.net), badge(r.st, r.st === 'Paid' ? 'success' : r.st === 'On hold' ? 'warning' : ''));
       }).join('') + '</ul>' : nEmpty('No payslips yet', p.first + ' was not paid from August to November.'));
     }
@@ -403,7 +404,7 @@
       var s = p.salary, g = s.basic + s.hra + s.special;
       if (!g) return psec('cmp', 'Compensation', nEmpty('Salary not added yet', 'Add a salary before ' + p.first + ' joins a payroll run.'));
       var kv = function (l, v) { return '<div><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>'; };
-      return psec('cmp', 'Compensation', '<dl class="kv kv--grid">' + kv('Annual CTC (gross + employer PF), simplified', '<b>' + inr(D.ctcOf(p)) + '</b>') + kv('Monthly gross', inr(g)) + kv('Employer PF (12% of basic)', inr(Math.round(s.basic * 0.12))) +
+      return psec('cmp', 'Compensation', '<dl class="n-dl n-dl--grid">' + kv('Annual CTC (gross + employer PF), simplified', '<b>' + inr(D.ctcOf(p)) + '</b>') + kv('Monthly gross', inr(g)) + kv('Employer PF (12% of basic)', inr(Math.round(s.basic * 0.12))) +
           kv('Basic', inr(s.basic)) + kv('HRA', inr(s.hra)) + kv('Special allowance', inr(s.special)) + '</dl><p class="psec__p muted">Simplified. Verify before use.</p>') +
         psec('cmh', 'Change history', '<ol class="tl">' + D.salaryHistory(p).reverse().map(function (h) {
           return '<li><span class="tl__d">' + esc(fmtD(h.date)) + '</span><span><b>' + inr(h.gross) + ' a month' + (h.pct == null ? '' : ', ' + (h.pct < 0 ? 'down ' : 'up ') + Math.abs(h.pct) + '%') + '</b><small>' + esc(h.reason) + '</small></span></li>';
@@ -413,12 +414,12 @@
       var b = D.balancesOf(p), reqs = D.timeoff.requests.filter(function (r) { return r.person === p.id; }).sort(function (x, y) { return x.start < y.start ? 1 : -1; });
       var d = function (n) { return n + (n === 1 ? ' day' : ' days'); };
       return psec('tob', 'Balances', '<ul class="tocards">' + ['casual', 'sick', 'earned', 'compoff'].map(function (t) { var x = b[t];
-          return '<li class="tocard pbal"><p class="tocard__t">' + esc(typeName(t)) + '</p><p class="tocard__n">' + x.available + '<small> ' + (x.available === 1 ? 'day' : 'days') + ' available</small></p><p class="row__s">Yearly ' + x.yearly + ' · Accrued ' + x.accrued + ' · Used ' + x.used + ' · Pending ' + x.pending + (x.future > 0 ? ' · Approved for future ' + x.future : '') + '</p></li>';
+          return '<li class="tocard pbal"><p class="tocard__t">' + esc(typeName(t)) + '</p><p class="tocard__n">' + x.available + '<small> ' + (x.available === 1 ? 'day' : 'days') + ' available</small></p><p class="n-entry__s">Yearly ' + x.yearly + ' · Accrued ' + x.accrued + ' · Used ' + x.used + ' · Pending ' + x.pending + (x.future > 0 ? ' · Approved for future ' + x.future : '') + '</p></li>';
         }).join('') + '</ul><p class="psec__p muted">Accrual is prorated by months worked in 2026. Used includes leave taken before these records. Simplified.</p>') +
-        psec('tor', 'Requests', reqs.length ? '<ul class="rows">' + reqs.map(function (r) { return line(esc(typeName(r.type)), esc(fmtD(r.start)) + (r.days > 1 ? ' to ' + esc(fmtD(r.end)) : '') + ' · ' + d(r.days), badge(r.status, statusTone(r.status))); }).join('') + '</ul>' : nEmpty('No time off requests', 'No requests for ' + p.first + ' are recorded here.'));
+        psec('tor', 'Requests', reqs.length ? '<ul class="n-entries">' + reqs.map(function (r) { return line(esc(typeName(r.type)), esc(fmtD(r.start)) + (r.days > 1 ? ' to ' + esc(fmtD(r.end)) : '') + ' · ' + d(r.days), badge(r.status, statusTone(r.status))); }).join('') + '</ul>' : nEmpty('No time off requests', 'No requests for ' + p.first + ' are recorded here.'));
     }
     function documents(p) {
-      return psec('doc', 'Documents', '<p class="psec__p muted">Read only. Files can’t be opened or downloaded in this prototype.</p><ul class="rows">' + D.documentsOf(p).map(function (x) {
+      return psec('doc', 'Documents', '<p class="psec__p muted">Read only. Files can’t be opened or downloaded in this prototype.</p><ul class="n-entries">' + D.documentsOf(p).map(function (x) {
         return line(esc(x.title), esc(x.category) + (x.date ? ' · ' + esc(fmtD(x.date)) : '') + (x.note ? '<br>' + esc(x.note) : ''), badge(x.status, DOC_TONE[x.status]));
       }).join('') + '</ul>');
     }
@@ -427,28 +428,28 @@
       var reports = D.people.filter(function (x) { return x.managerId === p.id; });
       var item = function (label, value, attrs) { return '<li><button type="button" class="rail__i" ' + attrs + '><span>' + esc(label) + '</span><b>' + value + '</b>' + icon('next', 'ic--sm') + '</button></li>'; };
       var soon = function (what) { return 'data-act="soon" data-v="' + what + '"'; };
-      return '<div class="prail"><ul class="plate rail__list">' +
+      return '<div class="prail"><ul class="n-plate rail__list">' +
         item('Tasks', late.length + ' overdue · ' + tasks.length + ' total', 'data-go="tasks"') +
         item('Recurring SmartFlows', p.counts.smartflows, soon('SmartFlows')) + item('Notes', D.notesOf(p).length, 'data-act="ptab" data-v="timeline"') + item('Documents', D.documentsOf(p).length, 'data-act="ptab" data-v="documents"') + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
         item('History log', p.history.length + (p.history.length === 1 ? ' change' : ' changes'), 'data-act="ptab" data-v="timeline"') + '</ul>' +
-        '<section class="plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (p.managerId ? '<button type="button" class="org__p" data-go="person-' + p.managerId + '">' + avatar(person(p.managerId), 'n-avatar--sm') + '<span><b>' + esc(person(p.managerId).name) + '</b><small>' + esc(person(p.managerId).position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') +
+        '<section class="n-plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (p.managerId ? '<button type="button" class="org__p" data-go="person-' + p.managerId + '">' + avatar(person(p.managerId), 'n-avatar--sm') + '<span><b>' + esc(person(p.managerId).name) + '</b><small>' + esc(person(p.managerId).position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') +
           '<button type="button" class="linkbtn" data-act="orgof">Open org chart</button></section>' +
-        '<section class="plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more in the org chart</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
+        '<section class="n-plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more in the org chart</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
     }
     function profile(p, asPage) {
       var tab = st.ptab, s = payStatus(p);
       var body = tab === 'bio' ? bio(p) : tab === 'emergency' ? emergency(p) : tab === 'timeline' ? timeline(p) + notes(p) : tab === 'comp' ? comp(p) : tab === 'timeoff' ? personTimeoff(p) : tab === 'documents' ? documents(p) : section(p, tab, { job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[tab]);
-      if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="kv kv--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>' + payslips(p);
+      if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="n-dl n-dl--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>' + payslips(p);
       var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus, p.empStatus === 'Active' ? 'success' : 'plain') +
         '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">Started on ' + esc(fmtD(p.start)) + '</p></div>' +
-        '<div class="phead__act"><a class="iconbtn" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="iconbtn" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="iconbtn" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
+        '<div class="phead__act"><a class="n-btn n-btn--icon n-btn--soft" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
           '<span class="n-tb__wrap"><button type="button" class="n-btn n-btn--secondary" data-act="pmenu" aria-expanded="' + !!st.pmenu + '" aria-controls="pm-' + uid + '">Actions' + icon('down', 'ic--sm') + '</button>' + (st.pmenu ? '<ul class="n-tb__menu" id="pm-' + uid + '">' + ['Edit profile', 'Change manager', 'Start offboarding', 'Reset password'].map(function (a) { return '<li><button type="button" class="n-tb__opt" data-act="paction" data-v="' + a + '">' + a + '</button></li>'; }).join('') + '</ul>' : '') + '</span>' +
-          '</div>' + (asPage ? '' : '<button type="button" class="iconbtn phead__close" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</header>';
-      return hd + tabs('ptab', PTABS, tab, 'Profile sections', 'ptabs') + '<div class="pbody" ' + panelAttrs('ptab', tab) + '><div class="pmain plate">' + body + '</div>' + rail(p) + '</div>';
+          '</div>' + (asPage ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--soft phead__close" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</header>';
+      return hd + tabs('ptab', PTABS, tab, 'Profile sections', 'ptabs') + '<div class="pbody" ' + panelAttrs('ptab', tab) + '><div class="pmain n-plate">' + body + '</div>' + rail(p) + '</div>';
     }
     function drawer(id) {
       var p = person(id); if (!p) return '';
-      return '<div class="scrim" data-act="close"></div><section class="sheet sheet--profile" role="dialog" aria-modal="true" aria-labelledby="sh-' + uid + '">' + profile(p, false) + '</section>';
+      return '<div class="n-scrim" data-act="close"></div><section class="n-drawer n-drawer--wide n-drawer--tinted profile-drawer" role="dialog" aria-modal="true" aria-labelledby="sh-' + uid + '">' + profile(p, false) + '</section>';
     }
 
     /* ---------- Calendar ---------- */
@@ -488,10 +489,10 @@
     function agendaFor(k) {
       var evs = evOn(k);
       return '<section class="agenda" aria-live="polite" aria-labelledby="ag-' + uid + '"><h2 class="group__h" id="ag-' + uid + '">' + esc(dayLabel(k)) + (k === D.run.payday ? ' · payday' : '') + '</h2>' +
-        (evs.length ? '<ul class="rows">' + evs.map(function (e) {
-          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="row__t">' + esc(e.title) + '<small class="row__s">' + esc(e.note || '') + '</small></span>';
-          return '<li>' + (e.go ? '<button type="button" class="row row--agenda" data-go="' + e.go + '">' + inner + '</button>' : e.person ? '<button type="button" class="row row--agenda" data-go="person-' + e.person + '">' + inner + '</button>' : '<div class="row row--agenda row--static">' + inner + '</div>') + '</li>';
-        }).join('') + '</ul>' : '<p class="empty">Nothing planned.</p>') + '</section>';
+        (evs.length ? '<ul class="n-entries">' + evs.map(function (e) {
+          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="n-entry__t">' + esc(e.title) + '<small class="n-entry__s">' + esc(e.note || '') + '</small></span>';
+          return '<li>' + (e.go ? '<button type="button" class="n-entry n-entry--agenda" data-go="' + e.go + '">' + inner + '</button>' : e.person ? '<button type="button" class="n-entry n-entry--agenda" data-go="person-' + e.person + '">' + inner + '</button>' : '<div class="n-entry n-entry--agenda n-entry--static">' + inner + '</div>') + '</li>';
+        }).join('') + '</ul>' : '<p class="n-empty">Nothing planned.</p>') + '</section>';
     }
     S.calendar = function () {
       if (st.calTab === 'absence') return '<section class="screen" aria-label="Calendar">' + head('Calendar', 'Absence tracking') + tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'absence', 'Calendar section') + tabpanel('caltab', 'absence', requestsTable('absence')) + '</section>';
@@ -502,10 +503,10 @@
       return '<section class="screen" aria-label="Calendar">' + head('Calendar', title, { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="event">' + icon('plus', 'ic--sm') + 'Add event</button>' }) +
         tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'calendar', 'Calendar section') + '<div class="tabpanel" ' + panelAttrs('caltab', 'calendar') + '>' +
         '<div class="cal__bar">' + seg('calview', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], st.calView, 'Calendar view') +
-          '<span class="cal__nav"><button type="button" class="iconbtn" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="n-btn n-btn--secondary" data-act="calnav" data-v="0">Today</button><button type="button" class="iconbtn" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
+          '<span class="cal__nav"><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="n-btn n-btn--secondary" data-act="calnav" data-v="0">Today</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
           '<label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>' +
           btn('Advanced filters', 'data-act="calfilters" aria-expanded="' + st.calFilters + '" aria-controls="cf-' + uid + '"', 'glass', 'filter') + '</div>' +
-        (st.calFilters ? '<fieldset class="plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
+        (st.calFilters ? '<fieldset class="n-plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
         legend + (st.calView === 'week' && WEB() /* the week needs the full width to show readable events; the day's agenda follows below */
           ? calBody(days) + agendaFor(st.calSel)
           : '<div class="cols"><div class="col-main">' + calBody(days) + (st.calView === 'day' ? agendaFor(st.calSel) : '') + '</div><div class="col-side">' + (st.calView === 'day' ? '' : agendaFor(st.calSel)) + '</div></div>') + '</div></section>';
@@ -546,7 +547,7 @@
         { k: 'assign', label: 'Assignment type', filter: true, get: function (t) { return t.id === 'maternity' || t.id === 'paternity' ? 'Eligible employees' : 'All employees'; } },
         { k: 'by', label: 'Assigned by', get: function (t) { return t.id === 'lop' || t.id === 'compoff' ? 'System' : 'Aarav Rao'; } }] });
       else {
-        var cards = D.timeoff.types.filter(function (t) { return t.unit === 'Days' && t.id !== 'lop'; }).map(function (t) { var b = balanceOf(t); return '<li class="plate tocard"><p class="tocard__t">' + esc(t.name) + '</p><p class="tocard__n">' + b.available + '<small> ' + (b.available === 1 ? 'day' : 'days') + ' available</small></p></li>'; }).join('');
+        var cards = D.timeoff.types.filter(function (t) { return t.unit === 'Days' && t.id !== 'lop'; }).map(function (t) { var b = balanceOf(t); return '<li class="n-plate tocard"><p class="tocard__t">' + esc(t.name) + '</p><p class="tocard__n">' + b.available + '<small> ' + (b.available === 1 ? 'day' : 'days') + ' available</small></p></li>'; }).join('');
         var first = toD('2026-11-01'), lead = dow(first), cells = '';
         for (var i = 0; i < lead; i++) cells += '<li aria-hidden="true"></li>';
         for (var dd = 1; dd <= 30; dd++) {
@@ -555,9 +556,9 @@
           cells += '<li class="mini__d' + (cls ? ' mini__d--' + cls : '') + (k === D.today ? ' is-today' : '') + '">' + dd + (cls ? '<span class="sr">, ' + { hol: 'holiday', pen: 'pending time off', apr: 'approved time off' }[cls] + '</span>' : '') + '</li>';
         }
         var up = D.timeoff.requests.filter(function (r) { return r.end >= D.today && (r.status === 'Approved' || r.status === 'Pending'); }).sort(function (a, b) { return a.start > b.start ? 1 : -1; });
-        body = '<ul class="tocards">' + cards + '</ul><div class="cols"><div class="col-main"><section class="plate mini" aria-labelledby="mini-' + uid + '"><h2 class="psec__h" id="mini-' + uid + '">November 2026</h2><ol class="mini__dow" aria-hidden="true">' + DAYS.map(function (x) { return '<li>' + x[0] + '</li>'; }).join('') + '</ol><ol class="mini__grid">' + cells + '</ol>' +
+        body = '<ul class="tocards">' + cards + '</ul><div class="cols"><div class="col-main"><section class="n-plate mini" aria-labelledby="mini-' + uid + '"><h2 class="psec__h" id="mini-' + uid + '">November 2026</h2><ol class="mini__dow" aria-hidden="true">' + DAYS.map(function (x) { return '<li>' + x[0] + '</li>'; }).join('') + '</ol><ol class="mini__grid">' + cells + '</ol>' +
           '<ul class="legend legend--mini"><li><span class="mini__k mini__k--apr"></span>Approved</li><li><span class="mini__k mini__k--pen"></span>Pending</li><li><span class="mini__k mini__k--hol"></span>Holidays</li></ul></section></div>' +
-          '<div class="col-side"><section class="plate" aria-labelledby="up-' + uid + '"><h2 class="psec__h" id="up-' + uid + '">Upcoming time off</h2><ul class="rows">' + up.map(function (r) { return '<li><button type="button" class="row" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span class="row__t">' + esc(person(r.person).name) + '<small class="row__s">' + esc(typeName(r.type)) + ' · ' + esc(fmtRange(r.start, r.end)) + '</small></span>' + badge(r.status, statusTone(r.status)) + '</button></li>'; }).join('') + '</ul></section></div></div>';
+          '<div class="col-side"><section class="n-plate" aria-labelledby="up-' + uid + '"><h2 class="psec__h" id="up-' + uid + '">Upcoming time off</h2><ul class="n-entries">' + up.map(function (r) { return '<li><button type="button" class="n-entry" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span class="n-entry__t">' + esc(person(r.person).name) + '<small class="n-entry__s">' + esc(typeName(r.type)) + ' · ' + esc(fmtRange(r.start, r.end)) + '</small></span>' + badge(r.status, statusTone(r.status)) + '</button></li>'; }).join('') + '</ul></section></div></div>';
       }
       return '<section class="screen" aria-label="Time off">' + head('Time off', 'Apr 2026 – Mar 2027', { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="request">' + icon('plus', 'ic--sm') + 'Request time off</button>' }) +
         tabs('totab', [['overview', 'Overview'], ['requests', 'Requests'], ['balances', 'Balances'], ['policies', 'Policies']], tab, 'Time off section') + tabpanel('totab', tab, body) + '</section>';
@@ -569,7 +570,7 @@
       var inc = D.tasks.filter(function (t) { return taskState(t) === 'todo'; });
       return { incomplete: inc.length, past: inc.filter(function (t) { return t.dueISO && t.dueISO < NOW; }).length, soon: inc.filter(function (t) { return t.dueISO && t.dueISO >= NOW && t.dueISO <= '2026-11-25T09:00'; }).length, approvals: D.tasks.filter(function (t) { return t.state === 'waiting'; }).length };
     }
-    function taskStats() { var c = taskCounts(); return '<dl class="stats stats--4"><div><dt>Incomplete</dt><dd>' + c.incomplete + '</dd></div><div><dt>Past due</dt><dd>' + c.past + '</dd></div><div><dt>Due soon</dt><dd>' + c.soon + '</dd></div><div><dt>Approvals</dt><dd>' + c.approvals + '</dd></div></dl>'; }
+    function taskStats() { var c = taskCounts(); return '<dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Incomplete</dt><dd class="n-kpi__value">' + c.incomplete + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Past due</dt><dd class="n-kpi__value">' + c.past + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Due soon</dt><dd class="n-kpi__value">' + c.soon + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Approvals</dt><dd class="n-kpi__value">' + c.approvals + '</dd></div></dl>'; }
     function tasksTable() {
       return table('tasks', { label: 'Tasks', sort: 'due', rows: D.tasks, views: [['open', 'Open tasks', function (t) { return taskState(t) !== 'done'; }], ['mine', 'Assigned to me', function (t) { return t.assignee === 'You'; }], ['all', 'All tasks', function () { return true; }]],
         cols: [
@@ -593,7 +594,7 @@
       if (tab === 'payslips') return table('slips', { label: 'Payslips, November 2026', rowHeader: true, rows: D.people.filter(function (p) { return D.payOf(p); }), cols: [{ k: 'slip', label: 'Payslip ID', fixed: true, get: slipId }, { k: 'name', label: 'Full name', fmt: function (p) { return '<button type="button" class="linkbtn" data-go="person-' + p.id + '">' + esc(p.name) + '</button>'; } }, { k: 'run', label: 'Run ID', get: function () { return 'PAY-NOV-2026'; } }, { k: 'gross', label: 'Gross earnings', num: true, get: grossOf, fmt: function (p) { return inr(grossOf(p)); } }, { k: 'ded', label: 'Total deductions', num: true, get: dedOf, fmt: function (p) { return inr(dedOf(p)); } }, { k: 'status', label: 'Status', filter: true, get: function (p) { return slipStatus(p); }, fmt: function (p) { var s = slipStatus(p); return badge(s, s === 'Draft' ? '' : 'warning'); } }] });
       if (tab === 'salary') {
         var x = D.sample, gross = x.basic + x.hra + x.special, ded = x.epf + x.pt + x.tds;
-        return '<section class="plate worked" aria-labelledby="wk-' + uid + '"><h2 class="psec__h" id="wk-' + uid + '">Worked example</h2><dl class="kv kv--grid"><div><dt>Basic</dt><dd>' + inr(x.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(x.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(x.special) + '</dd></div><div><dt>Gross</dt><dd>' + inr(gross) + '</dd></div><div><dt>EPF (12% of basic)</dt><dd>− ' + inr(x.epf) + '</dd></div><div><dt>Professional tax</dt><dd>− ' + inr(x.pt) + '</dd></div><div><dt>TDS</dt><dd>− ' + inr(x.tds) + '</dd></div><div><dt>Net pay</dt><dd><b>' + inr(gross - ded) + '</b></dd></div></dl><p class="psec__p muted">Illustrative. Check PF, ESI, PT and TDS against current rules before use.</p></section>' +
+        return '<section class="n-plate worked" aria-labelledby="wk-' + uid + '"><h2 class="psec__h" id="wk-' + uid + '">Worked example</h2><dl class="n-dl n-dl--grid"><div><dt>Basic</dt><dd>' + inr(x.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(x.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(x.special) + '</dd></div><div><dt>Gross</dt><dd>' + inr(gross) + '</dd></div><div><dt>EPF (12% of basic)</dt><dd>− ' + inr(x.epf) + '</dd></div><div><dt>Professional tax</dt><dd>− ' + inr(x.pt) + '</dd></div><div><dt>TDS</dt><dd>− ' + inr(x.tds) + '</dd></div><div><dt>Net pay</dt><dd><b>' + inr(gross - ded) + '</b></dd></div></dl><p class="psec__p muted">Illustrative. Check PF, ESI, PT and TDS against current rules before use.</p></section>' +
           table('salary', { label: 'Salary structure', rowHeader: true, rows: D.people, cols: [{ k: 'name', label: 'Full name', fixed: true }, { k: 'basic', label: 'Basic', num: true, get: function (p) { return p.salary.basic; }, fmt: function (p) { return inr(p.salary.basic); } }, { k: 'hra', label: 'HRA', num: true, get: function (p) { return p.salary.hra; }, fmt: function (p) { return inr(p.salary.hra); } }, { k: 'special', label: 'Special allowance', num: true, get: function (p) { return p.salary.special; }, fmt: function (p) { return inr(p.salary.special); } }] });
       }
       var rows = []; D.people.forEach(function (p) { D.deductionsOf(p).forEach(function (d) { rows.push({ p: p, c: d.c, amt: d.amt }); }); });
@@ -635,12 +636,12 @@
     };
     function reportOverview() {
       var R = D.run, j = D.company.newJoiners, k = function (label, value, note) { return '<div class="n-kpi"><span class="n-kpi__label">' + esc(label) + '</span><span class="n-kpi__value">' + esc(value) + '</span><span class="n-kpi__delta">' + esc(note) + '</span></div>'; };
-      return '<h2 class="sr">November at a glance</h2><div class="rep-kpis">' + k('People', D.company.people, R.people + ' paid in November') + k('November gross', lakhs(R.gross), inr(R.gross)) + k('November net', lakhs(R.net), inr(R.net)) +
+      return '<h2 class="sr">November at a glance</h2><div class="n-kpis">' + k('People', D.company.people, R.people + ' paid in November') + k('November gross', lakhs(R.gross), inr(R.gross)) + k('November net', lakhs(R.net), inr(R.net)) +
         k('New joiners in November', j, 'Start date in November') + k('Leaving soon', R.leaving, 'Last day is set') + k('Leave requests pending', pendingLeave(), 'Waiting for a decision') + '</div>' +
         '<div class="rep-charts">' + chartFig('dept', 'Headcount by department', 'People on the books') + chartFig('net', 'Net pay by month', 'August to November, ₹ lakh') + chartFig('leave', 'Leave days by type', 'Approved and pending requests') + '</div>';
     }
     function reportList() {
-      return '<section class="plate replist" aria-label="All reports"><ul>' + REPORTS.map(function (r) {
+      return '<section class="n-plate replist" aria-label="All reports"><ul>' + REPORTS.map(function (r) {
         return '<li><button type="button" class="replist__go" data-act="report" data-v="' + r[0] + '"><span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span>' + icon('next', 'ic--sm') + '</button></li>';
       }).join('') + '</ul></section>';
     }
@@ -685,7 +686,7 @@
         (id === 'bank' ? '<p class="psec__p">' + icon('lock', 'ic--sm') + ' Preview only. Naya never releases pay.</p>' : '') +
         (id === 'leave' ? '<p class="psec__p muted">Available days as of ' + esc(fmtD(D.today)) + '.</p>' : '');
       return '<div class="rep-head"><button type="button" class="n-btn n-btn--secondary rep-back" data-act="report" data-v="">' + icon('back', 'ic--sm') + 'All reports</button>' +
-        '<div class="plate psec"><h2 class="psec__h">' + esc(r[1]) + ', November 2026</h2><p class="psec__p">' + esc(r[2]) + '</p>' + notes + '</div></div>' + reportTable(id, r[1]);
+        '<div class="n-plate psec"><h2 class="psec__h">' + esc(r[1]) + ', November 2026</h2><p class="psec__p">' + esc(r[2]) + '</p>' + notes + '</div></div>' + reportTable(id, r[1]);
     }
     S.reports = function () {
       var open = REPORTS.some(function (x) { return x[0] === st.report; }), tab = open ? 'all' : st.repTab;
@@ -696,8 +697,8 @@
     /* ---------- Settings ---------- */
     var ROLE_CAN = { 'HR User': 'Edits people and pay inputs, locks the payroll run', Manager: 'Sees their team and approves their time off', Employee: 'Sees their own profile, payslips and time off' };
     var NOTIFS = [['deadlines', 'Payroll deadlines'], ['approvals', 'Approval requests'], ['leave', 'Leave requests'], ['joinerDocs', 'New joiner documents']];
-    function setSec(id, title, inner, end) { return '<section class="plate psec" aria-labelledby="ss-' + id + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ss-' + id + '-' + uid + '">' + esc(title) + '</h2>' + (end || '') + '</div>' + inner + '</section>'; }
-    function kvs(rows, cls) { return '<dl class="kv' + (cls ? ' ' + cls : '') + '">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+    function setSec(id, title, inner, end) { return '<section class="n-plate psec" aria-labelledby="ss-' + id + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ss-' + id + '-' + uid + '">' + esc(title) + '</h2>' + (end || '') + '</div>' + inner + '</section>'; }
+    function kvs(rows, cls) { return '<dl class="n-dl' + (cls ? ' ' + cls : '') + '">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
     function ent(t) { return t.yearly + ' ' + t.unit.toLowerCase(); } /* sorts by days (weeks x 7), shows the policy unit */
     function settingsTab(tab) {
       var c = D.settings.company, P = D.settings.payroll, e = st.setErr || {}, v = st.setVals || P;
@@ -712,7 +713,7 @@
         return setSec('roles', 'Roles', '<p class="psec__p">HR locks the run, Finance approves it.</p>' + table('roles', { label: 'Roles', rowHeader: true, rows: roles.map(function (r) { return { role: r, can: ROLE_CAN[r] || '', n: D.people.filter(function (p) { return p.secRole === r; }).length }; }), cols: [{ k: 'role', label: 'Role', fixed: true }, { k: 'can', label: 'What it can do' }, { k: 'n', label: 'Members', num: true }] })); }
       if (tab === 'appearance') return setSec('ap', 'Appearance', '<div data-ap-panel></div><p class="psec__p">Saved in this browser only.</p>');
       if (tab === 'notifications') return setSec('nt', 'Notifications', '<div class="psec" data-notifs>' + NOTIFS.map(function (n) { return field(n[0], n[1], 'switch', D.settings.notifications[n[0]]); }).join('') + '</div><p class="psec__p">Prototype: no messages are sent.</p>');
-      return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; })), 'kv--free'), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
+      return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; })), 'n-dl--wrap'), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
         setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') + '</div>';
     }
     S.settings = function () {
@@ -753,14 +754,14 @@
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = 'people'; arg = ''; }
       var body = name === 'task' ? S.task(arg) : (S[name] || S.today)();
-      root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
+      root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); /* keep the active profile tab in view inside its strip */
       if (pa) { var r1 = pt.getBoundingClientRect(), r2 = pa.getBoundingClientRect(); pt.scrollLeft += r2.left - r1.left - (r1.width - r2.width) / 2; }
-      if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.sheet h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
+      if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.n-drawer h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
     }
     function go(target, push) {
       if (!target) return;
@@ -772,13 +773,13 @@
       if (opts.hash) { try { history.replaceState(null, '', '#' + target); } catch (e) { /* hash optional */ } }
       render(); window.scrollTo(0, 0);
     }
-    function toast(msg) { var r = root.querySelector('.toasts'); if (!r) return; var t = document.createElement('p'); t.className = 'toast'; t.textContent = msg; r.appendChild(t); setTimeout(function () { t.remove(); }, 3600); }
+    function toast(msg) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg); } /* library n-toasts: lives in <body>, so it survives re-renders */
     function answer(q) {
       var known = q === D.chat.thread[0].text ? D.chat.thread[1] : D.chat.answers[q];
       var th = thread(); if (th && th.title === 'New chat') th.title = q.length > 32 ? q.slice(0, 30) + '…' : q;
       st.chat.push({ who: 'me', text: q });
       st.chat.push(known ? { who: 'naya', text: known.text, source: known.source, actions: known.actions } : { who: 'naya', text: 'In this prototype I can answer questions about November payroll, the 4 open items and approvals.' });
-      render(); var i = root.querySelector('.composer input'); if (i) i.focus();
+      render(); var i = root.querySelector('.n-composer input'); if (i) i.focus();
     }
 
     if (opts.inert) { render(); return { go: go }; }
@@ -797,7 +798,7 @@
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
       else if (act === 'resolve') { var id = a.getAttribute('data-id'), tk = D.task[id]; st.resolved[id] = true; render(); toast(a.hasAttribute('data-alt') ? tk.alt + ': logged for Finance.' : tk.cta + ': done. Logged for Finance.'); refocus('.title'); }
       else if (act === 'approve') { toast('Run approved. Rohit Sen can approve next.'); }
-      else if (act === 'newchat') { var nt = { id: 't' + Date.now(), title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; rerender('.composer input'); }
+      else if (act === 'newchat') { var nt = { id: 't' + Date.now(), title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; rerender('.n-composer input'); }
       else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
       else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
@@ -906,7 +907,7 @@
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
       if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
-      if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); trap(e, f); }
+      if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.n-drawer button, .n-drawer a, .n-drawer input, .n-drawer select, .n-drawer textarea')); trap(e, f); }
     });
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });

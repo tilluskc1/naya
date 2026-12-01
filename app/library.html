@@ -244,6 +244,43 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
     </div>
   </section>
 
+  <section class="sec" id="app-parts" aria-labelledby="h-ap2">
+    <h2 id="h-ap2">From the app (1 Dec 2026)</h2>
+    <p>Parts the screens used to carry on their own, now in the library. Use these instead of local copies.</p>
+    <div class="cols2">
+      <div class="demo"><h3>Avatar with photo</h3>
+        <div class="n-row"><span class="n-avatar n-avatar--xl" aria-hidden="true">KM<img src="img/people/kavya.jpg" alt=""></span><span class="n-avatar n-avatar--lg" aria-hidden="true">AR<img src="img/people/arjun.jpg" alt=""></span><span class="n-avatar" aria-hidden="true">PN<img src="img/people/pooja.jpg" alt=""></span><span class="n-avatar n-avatar--sm" aria-hidden="true">AQ</span></div>
+        <p class="n-muted">Initials sit underneath; the photo covers them and removes itself if it fails to load. Photos only where they fit the person.</p>
+      </div>
+      <div class="demo"><h3>Entries (rows people open)</h3>
+        <ul class="n-entries">
+          <li><button type="button" class="n-entry"><span class="n-avatar n-avatar--sm" aria-hidden="true">MG</span><span class="n-entry__t">Meera Ghosh<small class="n-entry__s">Earned leave · 24–27 Nov</small></span><span class="n-badge n-badge--success">Approved</span></button></li>
+          <li><button type="button" class="n-entry"><span class="n-avatar n-avatar--sm" aria-hidden="true">TJ</span><span class="n-entry__t">Tanvi Joshi<small class="n-entry__s">Casual leave · 26 Nov</small></span><span class="n-badge n-badge--warning">Pending</span></button></li>
+          <li class="n-entry n-entry--static n-entry--2"><span class="n-entry__t">Payslips go out</span><span class="n-entry__d">Thu 9 am</span></li>
+        </ul>
+      </div>
+      <div class="demo"><h3>Field grid</h3>
+        <dl class="n-dl n-dl--grid"><div><dt>Start date</dt><dd>3 Mar 2024</dd></div><div><dt>Employee number</dt><dd>MI-0004</dd></div><div><dt>Department</dt><dd>Engineering</dd></div><div><dt>Grade</dt><dd>L4</dd></div></dl>
+      </div>
+      <div class="demo"><h3>Stat tiles</h3>
+        <div style="padding:var(--s-4);border-radius:var(--r-lg);background:var(--surface-2)"><dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Incomplete</dt><dd class="n-kpi__value">6</dd></div><div class="n-kpi"><dt class="n-kpi__label">Past due</dt><dd class="n-kpi__value">1</dd></div><div class="n-kpi"><dt class="n-kpi__label">Approvals</dt><dd class="n-kpi__value">2</dd></div></dl></div>
+      </div>
+      <div class="demo"><h3>Button variants</h3>
+        <div class="n-btn-group">
+          <button type="button" class="n-btn n-btn--primary n-btn--lg">Fix Kavya <span class="n-btn__meta">· 2 min</span></button>
+          <button type="button" class="n-btn n-btn--soft n-btn--icon" aria-label="Edit job"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-edit"/></svg></button>
+          <button type="button" class="n-btn n-btn--soft n-btn--sm"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-file"/></svg>Kavya’s record</button>
+        </div>
+        <div class="n-stack" style="margin-top:var(--s-4)"><button type="button" class="n-btn n-btn--primary n-btn--lg n-btn--block" disabled aria-describedby="lib-why">Approve run</button><p class="n-muted" id="lib-why">Resolve 4 open items first.</p></div>
+      </div>
+      <div class="demo"><h3>Empty on a plate, large mark</h3>
+        <p class="n-empty n-empty--plate">No emergency contacts added</p>
+        <div class="n-row" style="margin-top:var(--s-4)"><span class="n-mark n-mark--lg" aria-hidden="true">N</span><span class="n-muted">Naya, empty chat</span></div>
+      </div>
+    </div>
+    <p class="n-muted">Also new: <code>n-drawer--wide</code> (46rem, for records with sections) and <code>n-drawer--tinted</code> (surface-2, when the drawer holds plates), the <code>n-palette-pick</code> event, and <code>n-filter</code>/<code>n-composer</code> at 44px.</p>
+  </section>
+
   <!-- ============ CHARTS ============ -->
   <section class="sec" id="charts" aria-labelledby="h-ch">
     <h2 id="h-ch">Charts and reports</h2>

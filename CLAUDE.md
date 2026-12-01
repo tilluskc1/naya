@@ -1,7 +1,7 @@
 # Naya
 
-HR and payroll web app prototype. Current build: v8, shell locked 27 Nov 2026.
-Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it is the baseline).
+HR and payroll web app prototype. The product is built in `app/`; its design system is written up in `DESIGN.md`.
+The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archived: see `src/ARCHIVED.md`.
 
 ## New base: `app/` (28 Nov 2026)
 
@@ -25,7 +25,10 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
   Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
 - `app/foundations.html` – living reference of every token in the current look.
-- `app/components.css` + `app/components.js` – component library v1.2, LOCKED 1 Dec 2026 (v1.2: one grid standard, see Rules) (class prefix `n-`). `NayaUI.init()` wires menus,
+- `app/components.css` + `app/components.js` – component library v1.3, RELEASE CANDIDATE 1 Dec 2026 (class prefix `n-`). The screens now use it
+  for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
+  compare and the evidence card. Lock it once the calendar and org chart move onto `NayaCalendar`/`NayaOrg` (they need day/week views and
+  open-a-profile first). Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
   selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
@@ -37,6 +40,9 @@ hairline edges only on floating layers (dialogs, drawers, menus, listboxes, pale
 Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTable) has a 44px header, 60px rows (48px
 compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
 cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
+Visual regression: `npm run visual` renders all 11 routes in 4 looks/widths and diffs against `tests/visual/golden`;
+`npm run visual -- --update` rewrites the goldens after you have looked at the diffs. Profile photos: `app/img/people/<id>.jpg`
+(AI-generated faces supplied by the owner), set in `data.js` (`PHOTO`); only faces that fit the person's name, gender and age.
 Design audit fixes (1 Dec 2026, owner approved "ok fix it"): `DESIGN.md` at the root is the written design system for `app/`
 (tokens, type, layout, components, do's and don'ts); keep it current. Glass Light now has a light canvas (the night-hero top is gone;
 Glass Dark keeps the night canvas). Page sections use the library's `n-tabs` (tablist/tab/tabpanel, arrow keys, scroll, never wrap);
@@ -62,7 +68,9 @@ axe must stay clean. Build other pages only when the owner asks.
 No build step. Open `index.html` directly or serve the folder statically.
 Stylesheet order and script order matter: `data.js` must load before `app.js`.
 
-## Locked: design system v1.1 (28 Nov 2026)
+## Archived: v8 design system v1.1 (28 Nov 2026)
+
+Everything in this section describes the archived v8 prototype in `src/`, not `app/`.
 
 `src/styles/tokens.css` and `src/styles/components.css` are locked.
 Do not add, rename or change tokens or component styles without explicit approval from the owner.

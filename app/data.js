@@ -131,8 +131,12 @@
     { date: '2026-06-18', who: 'Aarav Rao', text: 'Asked to add {contact} emergency contact. Sent the form.' }
   ];
   var BIRTHDAY_NOV = { kavya: '1998-11-27', ishita: '1999-11-24', rahul: '1986-12-02', harsh: '1997-11-30' };
+  /* Profile photos: AI-generated faces of people who do not exist (supplied by the owner, 1 Dec 2026).
+     Only faces that fit the person's name, gender and age are used; everyone else shows initials, as in a real directory. */
+  var PHOTO = ['aarav', 'arjun', 'rohit', 'harsh', 'rahul', 'aman', 'irfan-ghosh', 'dev-kumar', 'kavya', 'pooja', 'sneha', 'tanvi', 'leela', 'fatima-naidu'];
   D.people.forEach(function (p, n) {
     var det = DETAIL[p.id], parts = p.name.split(' ');
+    if (PHOTO.indexOf(p.id) > -1) p.photo = 'img/people/' + p.id + '.jpg';
     p.first = parts[0]; p.last = parts.slice(1).join(' '); p.middle = p.id === 'kavya' ? 'R' : '';
     p.nickname = p.id === 'kavya' ? 'Kav' : '';
     p.empNo = 'MI-' + pad(n + 1, 4);

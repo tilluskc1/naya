@@ -32,7 +32,7 @@ fs.mkdirSync(GOLD, { recursive: true }); fs.rmSync(OUT, { recursive: true, force
 const browser = await playwright.chromium.launch();
 let changed = 0, added = 0, same = 0;
 for (const c of COMBOS) {
-  const ctx = await browser.newContext({ viewport: { width: c.w, height: c.w === 390 ? 844 : 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({ viewport: { width: c.w, height: c.w === 390 ? 844 : 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata' });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-11-23T18:30:00+05:30'));
   await page.addInitScript(([look, mode]) => { try { localStorage.clear(); } catch (e) { /* file: */ }
@@ -43,6 +43,7 @@ for (const c of COMBOS) {
     await page.goto(url + '#' + r); await page.reload();
     await page.evaluate(([look, mode]) => { const h = document.documentElement; h.dataset.look = look; h.dataset.mode = mode; h.dataset.theme = 'blue'; }, [c.look, c.mode]);
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
+    await page.evaluate(() => Promise.all([...document.images].map(i => { i.loading = 'eager'; return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); })));
     await page.waitForTimeout(150);
     const buf = await page.screenshot();
     const gold = path.join(GOLD, name);
