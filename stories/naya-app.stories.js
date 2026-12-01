@@ -42,6 +42,18 @@ export const SalaryStructure = { name: 'Payroll, salary structure', render: scre
 export const TableLoading = { name: 'Table, loading', render: screen('payroll', { state: { payTab: 'payslips', tbStatus: { slips: 'loading' } } }) };
 export const TableError = { name: 'Table, error', render: screen('payroll', { state: { payTab: 'payslips', tbStatus: { slips: 'error' } } }) };
 export const Deductions = { name: 'Payroll, deductions', render: screen('payroll', { state: { payTab: 'deductions' } }) };
+export const AllAreas = { name: 'Today, all areas sheet', render: screen('today', { state: { dialog: 'areas' } }) };
+export const Reports = { name: 'Reports, overview', render: screen('reports') };
+export const ReportsAll = { name: 'Reports, all reports', render: screen('reports', { state: { repTab: 'all' } }) };
+export const ReportSalary = { name: 'Reports, salary register', render: screen('reports', { state: { repTab: 'all', report: 'salary' } }) };
+export const ReportPF = { name: 'Reports, provident fund', render: screen('reports', { state: { repTab: 'all', report: 'pf' } }) };
+export const ReportESI = { name: 'Reports, ESI', render: screen('reports', { state: { repTab: 'all', report: 'esi' } }) };
+export const ReportPT = { name: 'Reports, professional tax', render: screen('reports', { state: { repTab: 'all', report: 'pt' } }) };
+export const ReportTDS = { name: 'Reports, TDS', render: screen('reports', { state: { repTab: 'all', report: 'tds' } }) };
+export const ReportBank = { name: 'Reports, bank payment advice', render: screen('reports', { state: { repTab: 'all', report: 'bank' } }) };
+export const ReportHeadcount = { name: 'Reports, headcount', render: screen('reports', { state: { repTab: 'all', report: 'headcount' } }) };
+export const ReportMoves = { name: 'Reports, joiners and leavers', render: screen('reports', { state: { repTab: 'all', report: 'moves' } }) };
+export const ReportLeave = { name: 'Reports, leave balances', render: screen('reports', { state: { repTab: 'all', report: 'leave' } }) };
 
 /* ---------- flow map: every screen as a small phone frame, arrows labelled with the tap target ---------- */
 const FRAMES = [

@@ -273,13 +273,16 @@
     if (!full || paidDays <= 0) return null;
     var basic = Math.round(s.basic * k), bonus = (ONE_OFF[ym] || {})[p.id] || 0;
     if (bonus) reasons.push(ONE_OFF_WHY[ym]);
-    var gross = basic + Math.round(s.hra * k) + Math.round(s.special * k) + bonus;
+    var hra = Math.round(s.hra * k), special = Math.round(s.special * k), gross = basic + hra + special + bonus;
     var lines = [{ c: 'EPF', amt: Math.round(basic * 0.12) }];
-    if (full <= 21000) lines.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) }); /* ESI and TDS band use the full monthly salary */
+    var esi = full <= 21000; /* ESI and TDS band use the full monthly salary */
+    if (esi) lines.push({ c: 'ESI', amt: Math.ceil(gross * 0.0075) });
     lines.push({ c: 'PT', amt: 200 });
     lines.push({ c: 'TDS', amt: Math.round(gross * (full < 60000 ? 44 : 100) / 1000) });
     var ded = lines.reduce(function (a, l) { return a + l.amt; }, 0);
-    return { month: ym, days: days, paidDays: paidDays, gross: gross, lines: lines, ded: ded, net: gross - ded, reasons: reasons };
+    /* er: employer contributions, not taken from pay. PF employer share is one 12% figure (no pension split). */
+    return { month: ym, days: days, paidDays: paidDays, basic: basic, hra: hra, special: special, bonus: bonus, gross: gross, lines: lines, ded: ded, net: gross - ded, reasons: reasons,
+      er: { epf: Math.round(basic * 0.12), esi: esi ? Math.ceil(gross * 0.0325) : 0 } };
   };
   D.deductionsOf = function (p, ym) { var s = D.payOf(p, ym); return s ? s.lines : []; };
   D.payTotals = function (ym) {

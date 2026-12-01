@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const src = (f) => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
+const loadTable = () => { const w = {}; vm.runInNewContext(src('components.js'), { window: w }); return w.NayaTable; };
+const loadData = () => { const w = {}; vm.runInNewContext(src('data.js'), { window: w }); return w.NayaData; };
+const T = loadTable();
+
+const rows = [
+  { id: 'a', name: 'Asha', city: 'Pune', note: '=SUM(A1)', net: 500, tag: '-5' },
+  { id: 'b', name: 'Bo "B" Rao', city: 'Pune', note: '@home', net: -20, tag: '+1' },
+  { id: 'c', name: 'Chitra', city: 'Bengaluru', note: '\tx', net: 300, tag: '\rx' },
+  { id: 'd', name: 'Dev', city: 'Pune', note: 'plain', net: 100, tag: '' },
+  { id: 'e', name: 'Esha', city: 'Pune', note: '', net: 200, tag: null }
+];
+const cfg = () => ({
+  label: 'Salary register', size: 2, rows,
+  cols: [
+    { k: 'name', label: 'Full name', fmt: (r) => '<b>' + r.name + '</b>' },
+    { k: 'city', label: 'City', filter: true },
+    { k: 'note', label: 'Note' },
+    { k: 'tag', label: 'Tag' },
+    { k: 'hid', label: 'Hidden', hidden: true },
+    { k: 'net', label: 'Net pay', money: true, total: true, fmt: () => '<i>money</i>' },
+    { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: () => '<button>Approve</button>' }
+  ]
+});
+const lines = (out) => out.text.slice(1).split('\r\n');
+
+test('csv: BOM, CRLF, file name from label, raw values, no HTML, no action or hidden columns', () => {
+  const c = cfg(), t = T.state(c), out = T.csv(c, t);
+  assert.equal(out.name, 'salary-register.csv');
+  assert.equal(out.text.charAt(0), '﻿');
+  assert.ok(!/<|Approve|Hidden/.test(out.text), out.text);
+  const L = lines(out);
+  assert.equal(L[0], '"Full name","City","Note","Tag"');
+  assert.equal(L.length, 1 + 5 + 1); /* header, 5 rows (all pages), trailing CRLF */
+  assert.equal(L[6], '');
+  assert.ok(!out.text.replace(/\r\n/g, '').includes('\n'), 'only CRLF line ends');
+});
+
+test('csv: money columns are left out while pay is hidden and included with raw numbers when shown', () => {
+  const c = cfg(), t = T.state(c);
+  let out = T.csv(c, t);
+  assert.equal(out.omitted, true); assert.ok(!/Net pay/.test(out.text));
+  t.pay = true; out = T.csv(c, t);
+  assert.equal(out.omitted, false);
+  const L = lines(out);
+  assert.equal(L[0], '"Full name","City","Note","Tag","Net pay"');
+  assert.ok(L[2].endsWith(',"-20"'), L[2]); /* numbers stay numbers, even negative */
+});
+
+test('csv: quotes doubled and formula starts escaped', () => {
+  const c = cfg(), t = T.state(c), L = lines(T.csv(c, t));
+  assert.equal(L[1], '"Asha","Pune","\'=SUM(A1)","\'-5"');
+  assert.equal(L[2], '"Bo ""B"" Rao","Pune","\'@home","\'+1"');
+  assert.equal(L[3], '"Chitra","Bengaluru","\'\tx","\'\rx"');
+  assert.equal(L[5], '"Esha","Pune","",""');
+});
+
+test('csv: follows filters, search and sort across all pages', () => {
+  const c = cfg(), t = T.state(c);
+  t.f.city = 'Pune'; t.sort = 'name'; t.dir = -1; t.page = 1;
+  const out = T.csv(c, t), L = lines(out);
+  assert.equal(out.rows, 4);
+  assert.deepEqual(L.slice(1, 5).map((l) => l.split(',')[0]), ['"Esha"', '"Dev"', '"Bo ""B"" Rao"', '"Asha"']);
+  t.q = 'dev'; assert.equal(T.csv(c, t).rows, 1);
+});
+
+test('csv: selected rows only when the table has a selection and rows are selected', () => {
+  const c = cfg(); c.select = true; const t = T.state(c);
+  assert.equal(T.csv(c, t).rows, 5);
+  t.sel = { b: true, d: true, e: false };
+  const out = T.csv(c, t);
+  assert.equal(out.rows, 2); assert.equal(out.selected, true);
+  assert.match(lines(out)[1], /^"Bo/);
+  t.hide = { city: true };
+  assert.equal(lines(T.csv(c, t))[0], '"Full name","Note","Tag"');
+});
+
+test('reports: statutory figures agree with the payslip lines and the run totals', () => {
+  const D = loadData();
+  let pfEe = 0, pfEr = 0, esiEe = 0, ded = 0, net = 0, esiN = 0;
+  D.people.forEach((p) => {
+    const s = D.payOf(p); if (!s) return;
+    const line = (c) => (s.lines.find((l) => l.c === c) || { amt: 0 }).amt;
+    assert.equal(s.basic + s.hra + s.special + s.bonus, s.gross, p.id);
+    assert.equal(s.er.epf, Math.round(s.basic * 0.12), p.id);
+    assert.equal(line('EPF'), Math.round(s.basic * 0.12), p.id);
+    if (line('ESI')) { esiN++; assert.equal(s.er.esi, Math.ceil(s.gross * 0.0325), p.id); } else assert.equal(s.er.esi, 0, p.id);
+    pfEe += line('EPF'); pfEr += s.er.epf; esiEe += line('ESI'); ded += s.ded; net += s.net;
+  });
+  const t = D.payTotals('2026-11');
+  assert.equal(ded, t.ded); assert.equal(net, t.net); assert.equal(net, D.run.net);
+  assert.equal(pfEe, pfEr); assert.ok(esiN > 0 && esiEe > 0);
+});
+
+test('reports: a person added at runtime with no salary has no pay and is left out of pay reports', () => {
+  const D = loadData();
+  const np = { id: 'new-hire', name: 'New Hire', first: 'New', last: 'Hire', position: 'Engineer', department: 'Engineering', office: 'Pune', location: 'Pune', start: '2026-11-20', tags: ['new'], pan: 'Not added', bank: 'Not added', notes: [], emergency: [], history: [], counts: {}, salary: { basic: 0, hra: 0, special: 0 } };
+  const before = D.payTotals('2026-11');
+  D.people.push(np); D.person[np.id] = np; D.recompute();
+  assert.equal(D.payOf(np), null);
+  assert.deepEqual(D.payTotals('2026-11'), before);
+  assert.equal(D.company.people, 73);
+});

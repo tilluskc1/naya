@@ -26,7 +26,10 @@
   function ensureSprite() { if (window.NayaIcons) window.NayaIcons.mount(); }
 
   var DOCK = [['today', 'Today', 'today'], ['tasks', 'Tasks', 'tasks'], ['calendar', 'Calendar', 'calendar'], ['timeoff', 'Time off', 'leave', 1], ['people', 'People', 'people'], ['payroll', 'Payroll', 'pay', 1], ['chat', 'Chat', 'chat']];
-  var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat' };
+  /* web-only areas, grouped apart after Chat in the sidebar and listed in the phone's All areas sheet. Task 5 adds Settings here. */
+  var MORE = [['reports', 'Reports', 'report']];
+  var AREAS = [['payroll', 'Payroll', 'pay'], ['timeoff', 'Time off', 'leave']].concat(MORE);
+  var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat', reports: 'reports' };
   var BLOCKERS = { kavya: ['kavya'], pooja: ['pooja'], checkouts: ['arjun', 'sneha'] };
 
   function mount(root, start, opts) {
@@ -34,7 +37,7 @@
     ensureSprite();
     var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: '2026-11-24', filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
-      ptab: 'job', edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
+      ptab: 'job', repTab: 'overview', report: null, edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }); st.chatId = 'tnew'; }
@@ -72,9 +75,9 @@
     }
     function dock() {
       var tab = TAB_OF[st.route.split('-')[0]] || 'today';
-      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' + DOCK.map(function (d) {
+      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' + DOCK.concat(MORE.map(function (d, i) { return d.concat(1, !i); })).map(function (d) {
         var on = d[0] === tab;
-        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
+        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + (d[4] ? ' dock__item--more' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
       }).join('') + '</nav>';
     }
     function cta(label, go, extra) { return '<button type="button" class="cta"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
@@ -86,7 +89,7 @@
       var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span>· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
-        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Appearance settings, signed in as ' + esc(D.me.name) + '">' + esc(D.me.initials) + '</button>' }) +
+        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="iconbtn areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Appearance settings, signed in as ' + esc(D.me.name) + '">' + esc(D.me.initials) + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
@@ -241,8 +244,8 @@
     function tableEvent(e) { var r = NayaTable.handle(e, st.tb); if (!r) return false; if (r.retry) st.tbStatus[r.retry] = null; if (r.toast) toast(r.toast); if (!r.stay) rerender(r.focus); return true; }
 
     /* ---------- dialogs ---------- */
-    function dialog(title, body, foot) {
-      return '<div class="n-scrim" data-act="dclose"></div><section class="n-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-' + uid + '"><div class="n-dialog__head"><h2 id="dlg-' + uid + '" tabindex="-1">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="dclose" aria-label="Close">' + icon('x') + '</button></div>' + body + (foot || '') + '</section>';
+    function dialog(title, body, foot, cls) {
+      return '<div class="n-scrim" data-act="dclose"></div><section class="n-dialog' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true" aria-labelledby="dlg-' + uid + '"><div class="n-dialog__head"><h2 id="dlg-' + uid + '" tabindex="-1">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="dclose" aria-label="Close">' + icon('x') + '</button></div>' + body + (foot || '') + '</section>';
     }
     function field(name, label, type, value, extra) {
       extra = extra || {};
@@ -585,11 +588,106 @@
       var rows = []; D.people.forEach(function (p) { D.deductionsOf(p).forEach(function (d) { rows.push({ p: p, c: d.c, amt: d.amt }); }); });
       return table('deductions', { label: 'Deductions, November 2026', rowHeader: true, rows: rows, cols: [{ k: 'name', label: 'Full name', fixed: true, get: function (r) { return r.p.name; } }, { k: 'slip', label: 'Payslip ID', get: function (r) { return slipId(r.p); } }, { k: 'c', label: 'Component', filter: true }, { k: 'amt', label: 'Amount', num: true, fmt: function (r) { return inr(r.amt); } }] });
     }
+    /* ---------- Reports: overview and nine reports, all from NayaData. Simplified figures: verify before use. ---------- */
+    var REPORTS = [
+      ['salary', 'Salary register', 'Earnings, deductions and net pay for each person paid in November.'],
+      ['pf', 'Provident fund (PF)', 'PF wages with the employee and employer shares.'],
+      ['esi', 'ESI', 'State insurance for people earning ₹21,000 a month or less.'],
+      ['pt', 'Professional tax', 'Professional tax taken from each person, by state.'],
+      ['tds', 'TDS', 'Income tax taken from pay this month, with each person’s tax regime.'],
+      ['bank', 'Bank payment advice', 'Net pay to send to each bank account, and who is on hold.'],
+      ['headcount', 'Headcount', 'Everyone on the books, by department, office and type.'],
+      ['moves', 'Joiners and leavers', 'Who joined in November, who starts later and who is leaving.'],
+      ['leave', 'Leave balances', 'Days each person can still take, by leave type.']
+    ];
+    var STAT = ['pf', 'esi', 'pt', 'tds'];
+    var lakhs = function (n) { return '₹' + (n / 1e5).toFixed(1) + ' L'; };
+    function pendingLeave() { return D.timeoff.requests.filter(function (r) { return r.status === 'Pending'; }).length; }
+    function chartFig(key, title, sub) {
+      return '<figure class="n-chart" data-chart="' + key + '"><div class="n-chart__head"><div><h3>' + esc(title) + '</h3><p>' + esc(sub) + '</p></div><div class="n-seg" data-view role="group" aria-label="Show ' + esc(title.toLowerCase()) + ' as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>';
+    }
+    var CHARTS = {
+      dept: function (el) {
+        var by = {}; D.people.forEach(function (p) { by[p.department] = (by[p.department] || 0) + 1; });
+        var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a > b ? 1 : -1); });
+        NayaChart.hbar(el, { title: 'Headcount by department', xLabel: 'Department', categories: cats, series: [{ name: 'People', values: cats.map(function (c) { return by[c]; }) }], padL: 96, format: function (v) { return v + (v === 1 ? ' person' : ' people'); }, summary: 'Bar chart. ' + cats[0] + ' is the largest department with ' + by[cats[0]] + ' people.' });
+      },
+      net: function (el) {
+        var ms = ['2026-08', '2026-09', '2026-10', '2026-11'], v = ms.map(function (m) { return D.payTotals(m).net; });
+        NayaChart.bar(el, { title: 'Net pay by month', xLabel: 'Month', categories: ms.map(function (m) { return MON[+m.slice(5) - 1]; }), series: [{ name: 'Net pay', values: v }], format: lakhs, tick: function (x) { return String(Math.round(x / 1e4) / 10); }, padL: 40, summary: 'Bar chart. Net pay was ' + lakhs(v[0]) + ' in August and ' + lakhs(v[3]) + ' in November.' });
+      },
+      leave: function (el) {
+        var by = {}; D.timeoff.requests.forEach(function (r) { if (r.status === 'Approved' || r.status === 'Pending') by[typeName(r.type)] = (by[typeName(r.type)] || 0) + r.days; });
+        var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a > b ? 1 : -1); });
+        NayaChart.hbar(el, { title: 'Leave days by type', xLabel: 'Leave type', categories: cats, series: [{ name: 'Days', values: cats.map(function (c) { return by[c]; }) }], padL: 104, format: function (v) { return v + (v === 1 ? ' day' : ' days'); }, summary: 'Bar chart of approved and pending leave days. ' + (cats.length ? cats[0] + ' has the most, ' + by[cats[0]] + ' days.' : 'No leave booked.') });
+      }
+    };
+    function reportOverview() {
+      var R = D.run, j = D.company.newJoiners, k = function (label, value, note) { return '<div class="n-kpi"><span class="n-kpi__label">' + esc(label) + '</span><span class="n-kpi__value">' + esc(value) + '</span><span class="n-kpi__delta">' + esc(note) + '</span></div>'; };
+      return '<h2 class="sr">November at a glance</h2><div class="rep-kpis">' + k('People', D.company.people, R.people + ' paid in November') + k('November gross', lakhs(R.gross), inr(R.gross)) + k('November net', lakhs(R.net), inr(R.net)) +
+        k('New joiners in November', j, 'Start date in November') + k('Leaving soon', R.leaving, 'Last day is set') + k('Leave requests pending', pendingLeave(), 'Waiting for a decision') + '</div>' +
+        '<div class="rep-charts">' + chartFig('dept', 'Headcount by department', 'People on the books') + chartFig('net', 'Net pay by month', 'August to November, ₹ lakh') + chartFig('leave', 'Leave days by type', 'Approved and pending requests') + '</div>';
+    }
+    function reportList() {
+      return '<section class="plate replist" aria-label="All reports"><ul>' + REPORTS.map(function (r) {
+        return '<li><button type="button" class="replist__go" data-act="report" data-v="' + r[0] + '"><span><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small></span>' + icon('next', 'ic--sm') + '</button></li>';
+      }).join('') + '</ul></section>';
+    }
+    function isoOf(label) { var x = label.split(' '); return x[2] + '-' + String(MON.indexOf(x[1]) + 1).padStart(2, '0') + '-' + String(+x[0]).padStart(2, '0'); }
+    function reportTable(id, label) {
+      var paid = D.people.map(function (p) { return { id: p.id, p: p, s: D.payOf(p) }; }).filter(function (r) { return r.s; });
+      var line = function (r, c) { return (r.s.lines.filter(function (l) { return l.c === c; })[0] || { amt: 0 }).amt; };
+      var money = function (k, lab, get, hidden) { return { k: k, label: lab, money: true, total: true, get: get, hidden: hidden }; };
+      var name = { k: 'name', label: 'Full name', fixed: true, get: function (r) { return r.p.name; }, fmt: function (r) { return '<button type="button" class="linkbtn" data-go="person-' + r.p.id + '">' + esc(r.p.name) + '</button>'; } };
+      var emp = { k: 'emp', label: 'Employee number', get: function (r) { return r.p.empNo; } };
+      var dept = { k: 'dept', label: 'Department', filter: true, get: function (r) { return r.p.department; } };
+      var office = { k: 'office', label: 'Office', filter: true, get: function (r) { return r.p.location; } };
+      var cfg = { label: label, rowHeader: true, rows: paid };
+      if (id === 'salary') cfg.cols = [name, emp, dept, office, { k: 'days', label: 'Paid days', num: true, get: function (r) { return r.s.paidDays; } },
+        money('basic', 'Basic', function (r) { return r.s.basic; }), money('hra', 'HRA', function (r) { return r.s.hra; }), money('special', 'Special allowance', function (r) { return r.s.special; }), money('bonus', 'Bonus', function (r) { return r.s.bonus; }, true),
+        money('gross', 'Gross earnings', function (r) { return r.s.gross; }), money('epf', 'EPF', function (r) { return line(r, 'EPF'); }), money('esi', 'ESI', function (r) { return line(r, 'ESI'); }), money('pt', 'Professional tax', function (r) { return line(r, 'PT'); }), money('tds', 'TDS', function (r) { return line(r, 'TDS'); }),
+        money('ded', 'Total deductions', function (r) { return r.s.ded; }), money('net', 'Net pay', function (r) { return r.s.net; })];
+      if (id === 'pf') cfg.cols = [name, { k: 'uan', label: 'UAN', get: function (r) { return r.p.uan; } }, money('wages', 'PF wages (earned basic)', function (r) { return r.s.basic; }), money('ee', 'Employee 12%', function (r) { return line(r, 'EPF'); }), money('er', 'Employer 12%', function (r) { return r.s.er.epf; })];
+      if (id === 'esi') { cfg.rows = paid.filter(function (r) { return r.s.er.esi; }); cfg.empty = 'No one is covered by ESI in November.'; cfg.cols = [name, { k: 'esic', label: 'ESIC number', get: function (r) { return r.p.esic; } }, money('wages', 'ESI wages', function (r) { return r.s.gross; }), money('ee', 'Employee 0.75%', function (r) { return line(r, 'ESI'); }), money('er', 'Employer 3.25%', function (r) { return r.s.er.esi; })]; }
+      if (id === 'pt') { cfg.views = [['all', 'All states', function () { return true; }], ['ka', 'Karnataka', function (r) { return r.p.ptState === 'Karnataka'; }], ['mh', 'Maharashtra', function (r) { return r.p.ptState === 'Maharashtra'; }]];
+        cfg.cols = [name, office, { k: 'state', label: 'State', filter: true, get: function (r) { return r.p.ptState; } }, money('gross', 'Gross earnings', function (r) { return r.s.gross; }), money('pt', 'Professional tax', function (r) { return line(r, 'PT'); })]; }
+      if (id === 'tds') cfg.cols = [name, { k: 'pan', label: 'PAN', get: function (r) { return r.p.pan; } }, { k: 'regime', label: 'Tax regime', filter: true, get: function (r) { return r.p.regime; } }, money('gross', 'Gross earnings', function (r) { return r.s.gross; }), money('tds', 'TDS', function (r) { return line(r, 'TDS'); })];
+      if (id === 'bank') { var bs = function (r) { return payStatus(r.p) === 'Ready' ? 'Ready' : 'On hold'; };
+        cfg.views = [['all', 'Everyone', function () { return true; }], ['ready', 'Ready', function (r) { return bs(r) === 'Ready'; }], ['hold', 'On hold', function (r) { return bs(r) === 'On hold'; }]];
+        cfg.cols = [name, { k: 'acct', label: 'Bank account', get: function (r) { return r.p.bank; } }, { k: 'ifsc', label: 'IFSC', get: function (r) { return r.p.ifsc || 'Not added'; } }, money('net', 'Net pay', function (r) { return r.s.net; }), { k: 'status', label: 'Status', filter: true, get: bs, fmt: function (r) { var v = bs(r); return badge(v, v === 'Ready' ? 'success' : 'warning'); } }]; }
+      if (id === 'headcount') { cfg.rows = D.people.map(function (p) { return { id: p.id, p: p }; });
+        cfg.cols = [name, emp, dept, office, { k: 'type', label: 'Employment type', filter: true, get: function (r) { return r.p.empType; } }, { k: 'start', label: 'Start date', get: function (r) { return r.p.start; }, fmt: function (r) { return esc(fmtD(r.p.start)); } }]; }
+      if (id === 'moves') { var mv = [];
+        D.people.forEach(function (p) { if (p.start && p.start >= '2026-11-01') mv.push({ id: p.id + '-in', p: p, ev: p.start < '2026-12-01' ? 'Joined in November' : 'Joining later', date: p.start }); if (p.lastDay) mv.push({ id: p.id + '-out', p: p, ev: 'Leaving', date: isoOf(p.lastDay) }); });
+        cfg.rows = mv; cfg.sort = 'date'; cfg.empty = 'No joiners or leavers.';
+        cfg.views = [['all', 'Joiners and leavers', function () { return true; }], ['in', 'Joiners', function (r) { return r.ev !== 'Leaving'; }], ['out', 'Leavers', function (r) { return r.ev === 'Leaving'; }]];
+        cfg.cols = [name, dept, { k: 'ev', label: 'Change', filter: true, get: function (r) { return r.ev; } }, { k: 'date', label: 'Date', get: function (r) { return r.date; }, fmt: function (r) { return esc(fmtD(r.date)); } }]; }
+      if (id === 'leave') { cfg.rows = D.people.map(function (p) { return { id: p.id, p: p, b: D.balancesOf(p) }; });
+        var bal = function (t, lab) { return { k: t, label: lab, num: true, get: function (r) { return r.b[t].available; } }; };
+        cfg.cols = [name, dept, bal('casual', 'Casual leave'), bal('sick', 'Sick leave'), bal('earned', 'Earned leave'), bal('compoff', 'Comp-off')]; }
+      return table('rep-' + id, cfg);
+    }
+    function reportView(id) {
+      var r = REPORTS.filter(function (x) { return x[0] === id; })[0];
+      var notes = (STAT.indexOf(id) > -1 ? '<p class="psec__p muted">Simplified figures. Verify before use.</p>' : '') +
+        (id === 'pf' ? '<p class="psec__p muted">The employer 12% is shown as one figure, without the split into pension (EPS) and provident fund.</p>' : '') +
+        (id === 'bank' ? '<p class="psec__p">' + icon('lock', 'ic--sm') + ' Preview only. Naya never releases pay.</p>' : '') +
+        (id === 'leave' ? '<p class="psec__p muted">Available days as of ' + esc(fmtD(D.today)) + '.</p>' : '');
+      return '<div class="rep-head"><button type="button" class="n-btn n-btn--secondary rep-back" data-act="report" data-v="">' + icon('back', 'ic--sm') + 'All reports</button>' +
+        '<div class="plate psec"><h2 class="psec__h">' + esc(r[1]) + ', November 2026</h2><p class="psec__p">' + esc(r[2]) + '</p>' + notes + '</div></div>' + reportTable(id, r[1]);
+    }
+    S.reports = function () {
+      var open = REPORTS.some(function (x) { return x[0] === st.report; }), tab = open ? 'all' : st.repTab;
+      return '<section class="screen" aria-label="Reports">' + head('Reports', 'Meridian India · November 2026') +
+        seg('reptab', [['overview', 'Overview'], ['all', 'All reports']], tab, 'Reports section') +
+        (open ? reportView(st.report) : tab === 'all' ? reportList() : reportOverview()) + '</section>';
+    };
     function appearance() { return st.ap ? '<div class="pop pop--ap" role="dialog" aria-labelledby="ap-' + uid + '"><h2 id="ap-' + uid + '">Appearance</h2><div data-ap-panel></div></div>' : ''; }
 
     function curPerson() { return person(st.drawer || (st.route.indexOf('person-') === 0 ? st.route.slice(7) : '')); }
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
+      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '">' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
       if (d === 'event') return dialog('Add event', '<form data-form="event" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('title', 'Title', 'text', '', { required: true, error: e.title }) +
         field('starts', 'Starts', 'datetime-local', st.calSel + 'T10:00') + field('ends', 'Ends', 'datetime-local', st.calSel + 'T11:00') + field('allday', 'All day', 'switch', false) +
         field('tz', 'Time zone', 'select', 'Asia/Kolkata', { options: [['Asia/Kolkata', 'India (IST, UTC+5:30)'], ['Asia/Dubai', 'Dubai (UTC+4)'], ['Europe/London', 'London'], ['America/New_York', 'New York']] }) +
@@ -616,6 +714,7 @@
       if (st.drawer && WEB()) { name = 'person'; arg = st.drawer; st.route = 'person-' + arg; st.drawer = null; }
       var body = name === 'task' ? S.task(arg) : name === 'person' ? (WEB() ? S.person(arg) : S.people()) : (S[name] || S.today)();
       root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
+      if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-pressed="true"]'); /* keep the active profile tab in view inside its strip */
@@ -684,6 +783,8 @@
       else if (act === 'calnav') { var cd = toD(st.calSel), n = +v; if (!n) cd = toD(D.today); else if (st.calView === 'day') cd.setDate(cd.getDate() + n); else if (st.calView === 'week') cd.setDate(cd.getDate() + 7 * n); else cd = new Date(cd.getFullYear(), cd.getMonth() + n, 1); st.calSel = iso(cd); rerender('[data-act="calnav"][data-v="' + v + '"]'); }
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
       else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
+      else if (act === 'reptab') { st.repTab = v; st.report = null; rerender('[data-act="reptab"][data-v="' + v + '"]'); }
+      else if (act === 'report') { var was = st.report; st.report = v || null; st.repTab = 'all'; rerender(v ? '.rep-back' : '[data-act="report"][data-v="' + was + '"]'); }
       else if (act === 'paytab') { st.payTab = v; rerender('[data-act="paytab"][data-v="' + v + '"]'); }
       else if (act === 'ask') { answer(a.getAttribute('data-q')); }
       else if (act === 'mic') { toast('Voice isn’t available in this prototype.'); }
@@ -733,7 +834,7 @@
       if (t.hasAttribute('data-chatq')) { st.chatQ = t.value; rerender('[data-chatq]'); return; }
       if (e.target.getAttribute('data-act') === 'q') { st.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-act="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
     root.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && st.dialog) { st.dialog = null; render(); return; }
+      if (e.key === 'Escape' && st.dialog) { st.dialog = null; rerender('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); if (e.shiftKey && document.activeElement === fd[0]) { e.preventDefault(); fd[fd.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === fd[fd.length - 1]) { e.preventDefault(); fd[0].focus(); } return; }
       if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }

@@ -176,28 +176,56 @@
        NayaTable.state(cfg) -> state;  NayaTable.render(key, cfg, state, uid) -> html
        NayaTable.handle(event, states) -> { focus, toast, retry } | null  (host re-renders, then focuses)
        NayaTable.mount(el, cfg)  self-contained host (library, simple pages)
+       NayaTable.csv(cfg, state) -> { name, text, rows, selected, omitted }  what Export downloads
      cfg: label, rows, cols [{ k, label, get(r), fmt(r), filter, hidden, fixed, num, money, total, nosort, sr }],
           views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
           status 'loading' | 'error', empty. */
   function tState(cfg) { return { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null, dense: false, sel: {}, pay: false }; }
+  var tVal = function (c, r) { return c.get ? c.get(r) : r[c.k]; };
+  var tRid = function (cfg) { return cfg.rowId || function (r) { return r.id; }; };
+  var tVis = function (cfg, t) { return cfg.cols.filter(function (c) { return !(c.k in t.hide ? t.hide[c.k] : c.hidden); }); };
+  /* rows after view, search and filters (all = skip them), then sorted */
+  function tRows(cfg, t, all) {
+    var colOf = function (k) { return cfg.cols.filter(function (c) { return c.k === k; })[0]; };
+    var val = tVal, rows = cfg.rows.slice();
+    if (!all) {
+      if (cfg.views) { var vw = cfg.views.filter(function (x) { return x[0] === t.view; })[0] || cfg.views[0]; rows = rows.filter(vw[2]); }
+      if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.filter(function (c) { return !c.money; }).map(function (c) { return val(c, r); }).join(' ').toLowerCase().indexOf(q) > -1; }); }
+      Object.keys(t.f).forEach(function (k) { var c = colOf(k); if (t.f[k] && c) rows = rows.filter(function (r) { return String(val(c, r)) === t.f[k]; }); });
+    }
+    if (t.sort && colOf(t.sort)) { var sc = colOf(t.sort); rows.sort(function (a, b) { var x = val(sc, a), y = val(sc, b); return (x > y ? 1 : x < y ? -1 : 0) * t.dir; }); }
+    return rows;
+  }
+  var tSel = function (t) { return Object.keys(t.sel).filter(function (k) { return t.sel[k]; }).length; };
+  /* CSV of what the table shows: visible columns, filtered and sorted rows on every page, or the selected rows.
+     Raw values only (never fmt HTML); action columns skipped; pay columns left out while pay is hidden. */
+  function tCsv(cfg, t) {
+    var rid = tRid(cfg), selected = !!(cfg.select && tSel(t));
+    var rows = selected ? tRows(cfg, t, true).filter(function (r) { return t.sel[rid(r)]; }) : tRows(cfg, t);
+    var vis = tVis(cfg, t).filter(function (c) { return !(c.nosort && c.sr); }), cols = vis.filter(function (c) { return !c.money || t.pay; });
+    var q = function (v) { if (typeof v !== 'number') { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; } return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var line = function (vals) { return vals.map(q).join(',') + '\r\n'; };
+    var text = '\uFEFF' + line(cols.map(function (c) { return c.label; })) + rows.map(function (r) { return line(cols.map(function (c) { return tVal(c, r); })); }).join('');
+    var name = String(cfg.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'table';
+    return { name: name + '.csv', text: text, rows: rows.length, selected: selected, omitted: cols.length < vis.length };
+  }
+  function tDownload(name, text) {
+    var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
   function tRender(key, cfg, t, uid) {
     uid = uid || 'nt';
-    var colOf = function (k) { return cfg.cols.filter(function (c) { return c.k === k; })[0]; };
-    var val = function (c, r) { return c.get ? c.get(r) : r[c.k]; };
-    var rid = cfg.rowId || function (r) { return r.id; };
-    var rows = cfg.rows.slice();
-    if (cfg.views) { var vw = cfg.views.filter(function (x) { return x[0] === t.view; })[0] || cfg.views[0]; rows = rows.filter(vw[2]); }
-    if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.filter(function (c) { return !c.money; }).map(function (c) { return val(c, r); }).join(' ').toLowerCase().indexOf(q) > -1; }); }
-    Object.keys(t.f).forEach(function (k) { var c = colOf(k); if (t.f[k] && c) rows = rows.filter(function (r) { return String(val(c, r)) === t.f[k]; }); });
-    if (t.sort && colOf(t.sort)) { var sc = colOf(t.sort); rows.sort(function (a, b) { var x = val(sc, a), y = val(sc, b); return (x > y ? 1 : x < y ? -1 : 0) * t.dir; }); }
+    t.cfg = cfg; /* Export reads the rows this table last drew */
+    var val = tVal, rid = tRid(cfg), rows = tRows(cfg, t);
     var size = cfg.size || 50, pages = Math.max(1, Math.ceil(rows.length / size)); t.page = Math.min(t.page, pages - 1);
     var from = t.page * size, view = rows.slice(from, from + size);
-    var vis = cfg.cols.filter(function (c) { return !(c.k in t.hide ? t.hide[c.k] : c.hidden); });
+    var vis = tVis(cfg, t);
     var id = key + '-' + uid, money = cfg.cols.some(function (c) { return c.money; }), status = cfg.status;
     var mask = '<span class="n-masked" aria-label="Hidden. Needs payroll access.">••••••</span>';
     var cell = function (c, r) { return c.money && !t.pay ? mask : c.fmt ? c.fmt(r) : c.money ? inr(val(c, r)) : esc(val(c, r)); };
     var b = function (label, attrs, ic, cls) { return '<button type="button" class="n-btn ' + (cls || 'n-btn--secondary') + '" ' + attrs + '>' + (ic ? icon(ic, 'ic--sm') : '') + label + '</button>'; };
-    var nsel = Object.keys(t.sel).filter(function (k) { return t.sel[k]; }).length;
+    var nsel = tSel(t);
     var tools = '<div class="n-tb__tools">' +
       (cfg.views ? '<label class="n-tb__view"><span class="sr">Saved view</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="view">' + cfg.views.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === t.view ? ' selected' : '') + '>' + esc(v[1]) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>' : '') +
       '<label class="n-tb__q">' + icon('search', 'ic--sm') + '<span class="sr">Search ' + esc(cfg.label) + '</span><input type="search" data-tq="' + key + '" value="' + esc(t.q) + '" placeholder="Search" autocomplete="off"></label>' +
@@ -206,7 +234,7 @@
         (t.cols ? '<fieldset class="n-tb__menu" id="' + id + '-c"><legend class="sr">Show columns</legend>' + cfg.cols.filter(function (c) { return !c.fixed; }).map(function (c) { var on = !(c.k in t.hide ? t.hide[c.k] : c.hidden); return '<label class="n-tb__opt"><input type="checkbox" data-tcol="' + key + '" data-c="' + c.k + '"' + (on ? ' checked' : '') + '>' + esc(c.label) + '</label>'; }).join('') +
           '<label class="n-tb__opt n-tb__opt--sep"><input type="checkbox" data-tdense="' + key + '"' + (t.dense ? ' checked' : '') + '>Compact rows</label></fieldset>' : '') + '</span>' +
       (money ? '<label class="n-switch n-switch--lg n-tb__pay"><input type="checkbox" role="switch" data-tpay="' + key + '"' + (t.pay ? ' checked' : '') + '>Show pay</label>' : '') +
-      b('Export', 'data-act="texport" data-v="' + key + '" data-n="' + rows.length + '"', 'download') + '</div>';
+      b('Export', 'data-act="texport" data-v="' + key + '" data-n="' + (cfg.select && nsel ? nsel : rows.length) + '"', 'download') + '</div>';
     var filters = t.filters ? '<div class="n-tb__filters" id="' + id + '-f">' + cfg.cols.filter(function (c) { return c.filter; }).map(function (c) {
       var opts = []; cfg.rows.forEach(function (r) { var v = String(val(c, r)); if (opts.indexOf(v) < 0) opts.push(v); }); opts.sort();
       return '<label class="n-field"><span class="n-tb__fl">' + esc(c.label) + '</span><span class="n-select"><select class="n-input" data-tsel="' + key + '" data-tk="f:' + c.k + '"><option value="">Any</option>' + opts.map(function (o) { return '<option' + (t.f[c.k] === o ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>';
@@ -245,7 +273,10 @@
     if (act === 'tpage') { s.page += +a.getAttribute('data-d'); return { focus: '[data-act="tpage"][data-v="' + k + '"][data-d="' + a.getAttribute('data-d') + '"]:not([disabled]), [data-tq="' + k + '"]' }; }
     if (act === 'tfilters') { s.filters = !s.filters; return { focus: '[data-act="tfilters"][data-v="' + k + '"]' }; }
     if (act === 'tcols') { s.cols = !s.cols; return { focus: '[data-act="tcols"][data-v="' + k + '"]' }; }
-    if (act === 'texport') return { toast: 'Exported ' + a.getAttribute('data-n') + ' rows to CSV.', stay: true };
+    if (act === 'texport') {
+      var out = tCsv(s.cfg, s); tDownload(out.name, out.text);
+      return { toast: 'Downloaded ' + out.name + ', ' + out.rows + (out.selected ? ' selected' : '') + (out.rows === 1 ? ' row.' : ' rows.') + (out.omitted ? ' Pay columns left out. Turn on Show pay to include them.' : ''), stay: true };
+    }
     var n = Object.keys(s.sel).filter(function (x) { return s.sel[x]; }).length;
     if (act === 'tbulk') return { toast: a.getAttribute('data-b') + ': drafted for ' + n + (n === 1 ? ' row.' : ' rows.'), stay: true };
     if (act === 'tclear') { s.sel = {}; return { focus: '[data-tq="' + k + '"]' }; }
@@ -259,7 +290,7 @@
     ['click', 'change', 'input'].forEach(function (ev) { el.addEventListener(ev, on); });
     draw(); return { state: S[key], redraw: draw };
   }
-  var NayaTable = { state: tState, render: tRender, handle: tHandle, mount: tMount };
+  var NayaTable = { state: tState, render: tRender, handle: tHandle, mount: tMount, csv: tCsv };
 
   /* ---------- charts ---------- */
   function niceMax(v) { if (v <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
