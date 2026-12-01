@@ -568,3 +568,8 @@ span.mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
   .sheet--profile .phead__act{grid-column:1/-1;justify-content:flex-start}
   .sheet--profile .pbody{display:flex;flex-direction:column;align-items:stretch}
 }
+
+/* preferences panel: identity line and a way out to all settings */
+.pop__who{margin:calc(-1 * var(--s-2)) 0 var(--s-3);font-size:var(--fs-sm);color:var(--text)}
+.pop__all{width:100%;margin-top:var(--s-3)}
+.me{background:var(--chip-bg);color:var(--chip-ink)}

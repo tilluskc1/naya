@@ -89,7 +89,7 @@
       var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span>· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
-        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="iconbtn areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Appearance settings, signed in as ' + esc(D.me.name) + '">' + esc(D.me.initials) + '</button>' }) +
+        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="iconbtn areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="iconbtn me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
@@ -705,7 +705,7 @@
       return '<section class="screen" aria-label="Settings">' + head('Settings', D.company.name) +
         seg('settab', [['company', 'Company'], ['payroll', 'Payroll'], ['leave', 'Leave and holidays'], ['roles', 'Roles'], ['appearance', 'Appearance'], ['notifications', 'Notifications']], tab, 'Settings section') + settingsTab(tab) + '</section>';
     };
-    function appearance() { return st.ap ? '<div class="pop pop--ap" role="dialog" aria-labelledby="ap-' + uid + '"><h2 id="ap-' + uid + '">Appearance</h2><div data-ap-panel></div></div>' : ''; }
+    function appearance() { return st.ap ? '<div class="pop pop--ap" role="dialog" aria-labelledby="ap-' + uid + '"><h2 id="ap-' + uid + '">Preferences</h2><p class="pop__who">' + esc(D.me.name) + ' · ' + esc(D.me.role) + '</p><div data-ap-panel></div><button type="button" class="n-btn n-btn--secondary pop__all" data-go="settings" data-close>' + icon('settings', 'ic--sm') + 'All settings</button></div>' : ''; }
 
     function curPerson() { return person(st.drawer || (st.route.indexOf('person-') === 0 ? st.route.slice(7) : '')); }
     function dlg() {
@@ -815,7 +815,7 @@
       else if (act === 'paytab') { st.payTab = v; rerender('[data-act="paytab"][data-v="' + v + '"]'); }
       else if (act === 'ask') { answer(a.getAttribute('data-q')); }
       else if (act === 'mic') { toast('Voice isn’t available in this prototype.'); }
-      else if (act === 'appearance') { st.ap = !st.ap; render(); var p = root.querySelector(st.ap ? '.pop--ap button' : '.me'); if (p) p.focus(); }
+      else if (act === 'appearance') { st.ap = !st.ap; render(); var p = root.querySelector(st.ap ? '.pop--ap button' : '[data-act="appearance"]'); if (p) p.focus(); }
     });
     root.addEventListener('click', function (e) { var d = e.target.closest('[data-day]'); if (!d) return; var k = d.getAttribute('data-day'); if (st.route === 'calendar') { st.calSel = k; render(); var b = root.querySelector('[data-day="' + k + '"]'); if (b) b.focus(); } else { st.calSel = k; go('calendar'); } });
     root.addEventListener('submit', function (e) {
@@ -884,7 +884,7 @@
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; rerender('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
-      if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }
+      if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); trap(e, f); }
     });
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
