@@ -25,7 +25,7 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
   Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
 - `app/foundations.html` – living reference of every token in the current look.
-- `app/components.css` + `app/components.js` – component library v1.1, LOCKED 30 Nov 2026 (class prefix `n-`). `NayaUI.init()` wires menus,
+- `app/components.css` + `app/components.js` – component library v1.2, LOCKED 1 Dec 2026 (v1.2: one grid standard, see Rules) (class prefix `n-`). `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
   selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
@@ -34,6 +34,9 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 - `app/library.html` – catalog of every component with HR examples. New components go here first.
 Edges (owner decision 30 Nov 2026): no borders on cards, panels or plates (separation comes from surface + shadow);
 hairline edges only on floating layers (dialogs, drawers, menus, listboxes, palette) and on controls (inputs, buttons, tags).
+Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTable) has a 44px header, 60px rows (48px
+compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
+cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
 Rules: controls are 44px (n-btn, n-btn--sm, n-switch--lg in forms); dialogs use n-dialog; event chips use n-ev--TYPE.
 Components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated

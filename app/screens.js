@@ -740,6 +740,7 @@
       var body = name === 'task' ? S.task(arg) : (S[name] || S.today)();
       root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
+      var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-pressed="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-pressed="true"]'); /* keep the active profile tab in view inside its strip */
