@@ -123,12 +123,12 @@
   /* invented HR notes; who null = the person's manager */
   var NOTES = [
     { date: '2026-11-12', who: 'Aarav Rao', text: 'Asked to receive payslips by email only. Updated the preference.' },
-    { date: '2026-10-05', who: null, text: 'Talked about a move to the Pune office next quarter. Nothing decided yet.' },
+    { date: '2026-10-05', who: null, text: 'Talked about a move to the {other} office next quarter. Nothing decided yet.' },
     { date: '2026-08-21', who: 'Aarav Rao', text: 'Requested a salary certificate for a home loan. Sent the same day.' },
     { date: '2026-09-14', who: null, text: 'Wants to lead the next intern batch. Revisit at the half-year review.' },
     { date: '2026-07-02', who: 'Aarav Rao', text: 'Confirmed the new home address for tax records.' },
     { date: '2026-11-03', who: null, text: 'Asked how unused earned leave carries into next year. Shared the policy.' },
-    { date: '2026-06-18', who: 'Aarav Rao', text: 'Asked to add a second emergency contact. Sent the form.' }
+    { date: '2026-06-18', who: 'Aarav Rao', text: 'Asked to add {contact} emergency contact. Sent the form.' }
   ];
   var BIRTHDAY_NOV = { kavya: '1998-11-27', ishita: '1999-11-24', rahul: '1986-12-02', harsh: '1997-11-30' };
   D.people.forEach(function (p, n) {
@@ -155,7 +155,7 @@
     p.ifsc = p.bank.split(' ')[0].toUpperCase().slice(0, 4).padEnd(4, 'B') + '0' + pad(n * 977 % 1000000, 6);
     p.payMode = 'Bank transfer';
     p.regime = n % 6 === 2 ? 'Old' : 'New';
-    p.pf = 'Yes'; p.esi = p.esicApplicable ? 'Yes' : 'No'; p.pt = 'Yes (' + c.pt + ')';
+    p.pf = 'Yes'; p.esi = p.esicApplicable ? 'Yes' : 'No'; p.pt = 'Yes'; /* the state is shown as ptState, worked out from the office */
     p.email = (p.first + '.' + p.last).toLowerCase().replace(/\s/g, '') + '@meridian.example';
     p.phone = '+91 90000 ' + pad(10000 + n * 37, 5);
     p.gender = /a$|i$|ya$/.test(p.first) && ['Aarav', 'Ravi', 'Mohit', 'Rahul', 'Rohit', 'Harsh', 'Arjun'].indexOf(p.first) < 0 ? 'Female' : 'Male';
@@ -168,7 +168,7 @@
     p.bio = { skills: p.id === 'kavya' ? ['Customer support', 'Kannada', 'Zendesk'] : [p.department, 'Teamwork'], about: p.id === 'kavya' ? 'Joined Meridian in November after three years in fintech support.' : '', duties: p.id === 'kavya' ? 'Answers payroll and benefits tickets for Bengaluru customers.' : '', links: p.id === 'kavya' ? [{ label: 'LinkedIn', url: 'https://www.linkedin.com/' }] : [] };
     p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: 0, documents: 0, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
     p.notes = p.id === 'kavya' ? [{ date: '2026-11-18', who: 'Aarav Rao', text: 'Bank proof reads K MENON. Asked Kavya for a bank letter with her full name.' }]
-      : NOTES.slice(n % 4 ? n % NOTES.length : 0, n % 4 ? n % NOTES.length + n % 4 : 0).filter(function (x) { return x.date >= p.start; }).map(function (x) { return { date: x.date, who: x.who || p.manager || 'Aarav Rao', text: x.text }; });
+      : NOTES.slice(n % 4 ? n % NOTES.length : 0, n % 4 ? n % NOTES.length + n % 4 : 0).filter(function (x) { return x.date >= p.start; }).map(function (x) { return { date: x.date, who: x.who && p.id !== 'aarav' ? x.who : p.manager || 'Aarav Rao', text: x.text.replace('{other}', p.office === 'Pune' ? 'Bengaluru' : 'Pune').replace('{contact}', p.emergency.length ? 'a second' : 'an') }; });
     p.history = [{ date: '2026-11-17', who: 'Kavya Menon', what: 'Uploaded bank proof' }, { date: p.start, who: 'Aarav Rao', what: 'Created profile' }].filter(function (h, k) { return k || p.id === 'kavya'; });
     delete p._dep; delete p._gross; delete p._start; delete p._mgr; delete p._type;
   });
@@ -328,19 +328,29 @@
     return out;
   };
   D.documentsOf = function (p) {
-    var started = p.start && p.start <= D.today, onFile = p.pan !== 'Not added';
-    var signed = function (d) { return d <= D.today ? 'Signed' : 'Pending signature'; };
+    var cap = function (d) { return d > D.today ? D.today : d; }, NS = function (title, category) { return { title: title, category: category, date: null, status: 'Not submitted' }; };
+    if (p.pan === 'Not added' || !p.start) /* added at runtime: nothing is on file yet */
+      return [{ title: 'Offer letter', category: 'Contract', date: D.today, status: 'Pending signature' }, { title: 'Appointment letter', category: 'Contract', date: D.today, status: 'Pending signature' },
+        NS('PF nomination', 'Payroll'), NS('Aadhaar (masked)', 'Identity'), NS('Bank proof', 'Payroll'), NS('Form 124 (earlier 12BB)', 'Tax')];
+    var started = p.start <= D.today, pf = addDays(p.start, 7);
     var docs = [
-      { title: 'Offer letter', category: 'Contract', date: addDays(p.start || D.today, -21), status: 'Signed' },
-      { title: 'Appointment letter', category: 'Contract', date: p.start || D.today, status: signed(p.start || '9999') },
-      { title: 'PF nomination', category: 'Payroll', date: addDays(p.start || D.today, 7), status: started ? signed(addDays(p.start, 7)) : 'Pending signature' },
-      { title: 'Aadhaar (masked)', category: 'Identity', date: p.start || D.today, status: started && onFile ? 'Verified' : 'Not submitted' },
-      p.id === 'kavya' ? { title: 'Bank proof', category: 'Payroll', date: '2026-11-17', status: 'Needs check' }
-        : { title: 'Bank proof', category: 'Payroll', date: p.start || D.today, status: p.bank === 'Not added' ? 'Not submitted' : 'Verified' },
-      { title: 'Form 124 (earlier 12BB)', category: 'Tax', date: p.start || D.today, status: p.id === 'harsh' || !onFile ? 'Not submitted' : 'Verified' }
+      { title: 'Offer letter', category: 'Contract', date: cap(addDays(p.start, -21)), status: 'Signed' },
+      { title: 'Appointment letter', category: 'Contract', date: cap(p.start), status: started ? 'Signed' : 'Pending signature' },
+      { title: 'PF nomination', category: 'Payroll', date: cap(pf), status: pf <= D.today ? 'Signed' : 'Pending signature' },
+      started ? { title: 'Aadhaar (masked)', category: 'Identity', date: p.start, status: 'Verified' } : NS('Aadhaar (masked)', 'Identity'),
+      p.id === 'kavya' ? { title: 'Bank proof', category: 'Payroll', date: '2026-11-17', status: 'Needs check' } : started ? { title: 'Bank proof', category: 'Payroll', date: p.start, status: 'Verified' } : NS('Bank proof', 'Payroll'),
+      p.id === 'harsh' || !started ? NS('Form 124 (earlier 12BB)', 'Tax') : { title: 'Form 124 (earlier 12BB)', category: 'Tax', date: p.start > '2026-04-01' ? p.start : '2026-04-01', status: 'Verified' } /* declared for FY 2026-27 */
     ];
-    if (p.start && p.start < '2026-04-01') docs.push({ title: 'TDS certificate FY 2025-26 · Form 16', category: 'Tax', date: '2026-06-15', status: 'Signed', note: 'From tax year 2026-27 this is Form 130' });
+    if (p.start < '2026-04-01') docs.push({ title: 'TDS certificate FY 2025-26 · Form 16', category: 'Tax', date: '2026-06-15', status: 'Signed', note: 'From tax year 2026-27 this is Form 130' });
     return docs;
+  };
+  /* Change a request's status; Aarav's own balance (D.timeoff.mine) moves with it. */
+  D.setRequestStatus = function (id, status) {
+    var r = D.timeoff.requests.filter(function (x) { return x.id === id; })[0], m = r && r.person === 'aarav' && D.timeoff.mine[r.type];
+    if (!r) return null;
+    if (m && r.status === 'Pending') m.pending -= r.days;
+    if (m && status === 'Approved') { if (r.start > D.today) m.future += r.days; else m.used += r.days; }
+    r.status = status; D.recompute(); return r;
   };
   D.notesOf = function (p) { return p.notes || []; };
   D.balancesOf = function (p) {
@@ -364,6 +374,8 @@
   /* Derive every pay figure from the people list. Call again after any change to people, start dates or salary. */
   D.recompute = function () {
     D.people.forEach(deriveProfile);
+    var fnf = D.task['tanvi-fnf'], tv = D.person.tanvi; /* one source: her earned leave balance */
+    if (fnf && tv) fnf.records[1].parts[0][0] = D.balancesOf(tv).earned.available + ' days';
     D.people.forEach(function (p) { var s = D.payOf(p); p.pay = s ? s.net : 0; });
     var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
     D.run.people = nov.people; D.run.gross = nov.gross; D.run.ded = nov.ded; D.run.net = nov.net; D.run.prevNet = oct.net;

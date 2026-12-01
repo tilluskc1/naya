@@ -377,7 +377,7 @@
       return psec('nt', 'Notes', list.length ? '<ol class="tl">' + list.map(function (x) { return '<li><span class="tl__d">' + esc(fmtD(x.date)) + '</span><span><b>' + esc(x.text) + '</b><small>' + esc(x.who) + '</small></span></li>'; }).join('') + '</ol>' : nEmpty('No notes yet', 'HR notes about ' + p.first + ' show here.'));
     }
     function payslips(p) {
-      var s = payStatus(p), rows = ['2026-11', '2026-10', '2026-09', '2026-08'].map(function (ym) { var x = D.payOf(p, ym); return x && { ym: ym, x: x, st: ym === '2026-11' ? (s === 'Ready' ? 'Draft' : 'On hold') : 'Paid' }; }).filter(Boolean);
+      var rows = ['2026-11', '2026-10', '2026-09', '2026-08'].map(function (ym) { var x = D.payOf(p, ym); return x && { ym: ym, x: x, st: slipStatus(p, ym) }; }).filter(Boolean);
       return psec('slip', 'Payslips', rows.length ? '<ul class="rows">' + rows.map(function (r) {
         return line(MONTH[+r.ym.slice(5) - 1] + ' 2026', 'Gross ' + inr(r.x.gross) + ' · Deductions ' + inr(r.x.ded) + ' · Net ' + inr(r.x.net), badge(r.st, r.st === 'Paid' ? 'success' : r.st === 'On hold' ? 'warning' : ''));
       }).join('') + '</ul>' : nEmpty('No payslips yet', p.first + ' was not paid from August to November.'));
@@ -397,12 +397,12 @@
       var d = function (n) { return n + (n === 1 ? ' day' : ' days'); };
       return psec('tob', 'Balances', '<ul class="tocards">' + ['casual', 'sick', 'earned', 'compoff'].map(function (t) { var x = b[t];
           return '<li class="tocard pbal"><p class="tocard__t">' + esc(typeName(t)) + '</p><p class="tocard__n">' + x.available + '<small> ' + (x.available === 1 ? 'day' : 'days') + ' available</small></p><p class="row__s">Yearly ' + x.yearly + ' · Accrued ' + x.accrued + ' · Used ' + x.used + ' · Pending ' + x.pending + '</p></li>';
-        }).join('') + '</ul><p class="psec__p muted">Accrual is prorated by months worked in 2026. Simplified.</p>') +
-        psec('tor', 'Requests', reqs.length ? '<ul class="rows">' + reqs.map(function (r) { return line(esc(typeName(r.type)), esc(fmtD(r.start)) + (r.days > 1 ? ' to ' + esc(fmtD(r.end)) : '') + ' · ' + d(r.days), badge(r.status, statusTone(r.status))); }).join('') + '</ul>' : nEmpty('No time off requests', p.first + ' has not asked for time off.'));
+        }).join('') + '</ul><p class="psec__p muted">Accrual is prorated by months worked in 2026. Used includes leave taken before these records. Simplified.</p>') +
+        psec('tor', 'Requests', reqs.length ? '<ul class="rows">' + reqs.map(function (r) { return line(esc(typeName(r.type)), esc(fmtD(r.start)) + (r.days > 1 ? ' to ' + esc(fmtD(r.end)) : '') + ' · ' + d(r.days), badge(r.status, statusTone(r.status))); }).join('') + '</ul>' : nEmpty('No time off requests', 'No requests for ' + p.first + ' are recorded here.'));
     }
     function documents(p) {
       return psec('doc', 'Documents', '<p class="psec__p muted">Read only. Files can’t be opened or downloaded in this prototype.</p><ul class="rows">' + D.documentsOf(p).map(function (x) {
-        return line(esc(x.title), esc(x.category) + ' · ' + esc(fmtD(x.date)) + (x.note ? '<br>' + esc(x.note) : ''), badge(x.status, DOC_TONE[x.status]));
+        return line(esc(x.title), esc(x.category) + (x.date ? ' · ' + esc(fmtD(x.date)) : '') + (x.note ? '<br>' + esc(x.note) : ''), badge(x.status, DOC_TONE[x.status]));
       }).join('') + '</ul>');
     }
     function rail(p) {
@@ -571,10 +571,12 @@
     function grossOf(p) { return D.payOf(p).gross; }
     function dedOf(p) { return D.payOf(p).ded; }
     function runNet(r) { var t = D.payTotals(r.runDate.slice(0, 7)); return t.people ? t.net : null; }
+    /* the one payslip status rule: earlier months are paid, November waits on the run */
+    function slipStatus(p, ym) { return ym && ym < '2026-11' ? 'Paid' : payStatus(p) === 'Ready' ? 'Draft' : 'On hold'; }
     function slipId(p) { return 'PS-NOV-' + p.empNo.slice(3); }
     function payrollTab(tab) {
       if (tab === 'runs') return table('runs', { label: 'Payroll runs', rowHeader: true, sort: 'runDate', dir: -1, rows: D.runs, cols: [{ k: 'id', label: 'Run ID', fixed: true }, { k: 'month', label: 'Pay month' }, { k: 'runDate', label: 'Run date', fmt: function (r) { return esc(fmtD(r.runDate)); } }, { k: 'net', label: 'Net pay', num: true, get: runNet, fmt: function (r) { var v = runNet(r); return v == null ? '' : inr(v); } }, { k: 'status', label: 'Status', filter: true, fmt: function (r) { return badge(r.status, r.status === 'Paid' ? 'success' : r.status === 'Processed' ? 'info' : ''); } }] });
-      if (tab === 'payslips') return table('slips', { label: 'Payslips, November 2026', rowHeader: true, rows: D.people.filter(function (p) { return D.payOf(p); }), cols: [{ k: 'slip', label: 'Payslip ID', fixed: true, get: slipId }, { k: 'name', label: 'Full name', fmt: function (p) { return '<button type="button" class="linkbtn" data-go="person-' + p.id + '">' + esc(p.name) + '</button>'; } }, { k: 'run', label: 'Run ID', get: function () { return 'PAY-NOV-2026'; } }, { k: 'gross', label: 'Gross earnings', num: true, get: grossOf, fmt: function (p) { return inr(grossOf(p)); } }, { k: 'ded', label: 'Total deductions', num: true, get: dedOf, fmt: function (p) { return inr(dedOf(p)); } }, { k: 'status', label: 'Status', filter: true, get: function (p) { return payStatus(p) === 'Ready' ? 'Draft' : 'On hold'; }, fmt: function (p) { var s = payStatus(p) === 'Ready' ? 'Draft' : 'On hold'; return badge(s, s === 'Draft' ? '' : 'warning'); } }] });
+      if (tab === 'payslips') return table('slips', { label: 'Payslips, November 2026', rowHeader: true, rows: D.people.filter(function (p) { return D.payOf(p); }), cols: [{ k: 'slip', label: 'Payslip ID', fixed: true, get: slipId }, { k: 'name', label: 'Full name', fmt: function (p) { return '<button type="button" class="linkbtn" data-go="person-' + p.id + '">' + esc(p.name) + '</button>'; } }, { k: 'run', label: 'Run ID', get: function () { return 'PAY-NOV-2026'; } }, { k: 'gross', label: 'Gross earnings', num: true, get: grossOf, fmt: function (p) { return inr(grossOf(p)); } }, { k: 'ded', label: 'Total deductions', num: true, get: dedOf, fmt: function (p) { return inr(dedOf(p)); } }, { k: 'status', label: 'Status', filter: true, get: function (p) { return slipStatus(p); }, fmt: function (p) { var s = slipStatus(p); return badge(s, s === 'Draft' ? '' : 'warning'); } }] });
       if (tab === 'salary') {
         var x = D.sample, gross = x.basic + x.hra + x.special, ded = x.epf + x.pt + x.tds;
         return '<section class="plate worked" aria-labelledby="wk-' + uid + '"><h2 class="psec__h" id="wk-' + uid + '">Worked example</h2><dl class="kv kv--grid"><div><dt>Basic</dt><dd>' + inr(x.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(x.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(x.special) + '</dd></div><div><dt>Gross</dt><dd>' + inr(gross) + '</dd></div><div><dt>EPF (12% of basic)</dt><dd>− ' + inr(x.epf) + '</dd></div><div><dt>Professional tax</dt><dd>− ' + inr(x.pt) + '</dd></div><div><dt>TDS</dt><dd>− ' + inr(x.tds) + '</dd></div><div><dt>Net pay</dt><dd><b>' + inr(gross - ded) + '</b></dd></div></dl><p class="psec__p muted">Illustrative. Check PF, ESI, PT and TDS against current rules before use.</p></section>' +
@@ -681,7 +683,7 @@
       else if (act === 'calfilters') { st.calFilters = !st.calFilters; rerender('[data-act="calfilters"]'); }
       else if (act === 'calnav') { var cd = toD(st.calSel), n = +v; if (!n) cd = toD(D.today); else if (st.calView === 'day') cd.setDate(cd.getDate() + n); else if (st.calView === 'week') cd.setDate(cd.getDate() + 7 * n); else cd = new Date(cd.getFullYear(), cd.getMonth() + n, 1); st.calSel = iso(cd); rerender('[data-act="calnav"][data-v="' + v + '"]'); }
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
-      else if (act === 'toreq') { var rq = D.timeoff.requests.filter(function (r) { return r.id === v; })[0]; rq.status = a.getAttribute('data-s'); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
+      else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
       else if (act === 'paytab') { st.payTab = v; rerender('[data-act="paytab"][data-v="' + v + '"]'); }
       else if (act === 'ask') { answer(a.getAttribute('data-q')); }
       else if (act === 'mic') { toast('Voice isn’t available in this prototype.'); }
@@ -706,7 +708,7 @@
         var np = { id: id, first: val('first'), last: val('last'), middle: '', nickname: '', position: val('position'), department: val('department'), division: DIV[val('department')], location: val('location'), start: val('start'), empType: val('empType'), empStatus: 'Active', secRole: 'Employee', managerId: val('managerId') || null,
           status: 'ready', tags: ['new'], empNo: 'MI-' + String(D.people.length + 1).padStart(4, '0'), pay: 0, pan: 'Not added', bank: 'Not added', uan: 'Not added', esic: 'Not applicable', esicApplicable: false, ifsc: '', payMode: 'Bank transfer', regime: 'New', pf: 'Yes', esi: 'No', pt: 'Yes',
           email: (val('first') + '.' + val('last')).toLowerCase().replace(/\s/g, '') + '@meridian.example', phone: '', gender: 'Prefer not to say', dob: '', education: '', addr1: '', addr2: '', city: val('location'), state: val('location') === 'Pune' ? 'Maharashtra' : 'Karnataka', pin: '', country: 'India',
-          pfNumber: 'Not added', maritalStatus: 'Prefer not to say', bloodGroup: 'Not known', notes: [], emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
+          pfNumber: 'Not added', aadhaar: 'Not added', maritalStatus: 'Prefer not to say', bloodGroup: 'Not known', notes: [], emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
         D.people.push(np); D.person[id] = np; syncPerson(np); st.dialog = null; toast(np.name + ' added. Payroll details are still needed.'); go('person-' + id);
       }
       else if (kind === 'request') {
