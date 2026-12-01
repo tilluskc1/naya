@@ -101,7 +101,9 @@
       list.innerHTML = shown.map(function (it, i) { return '<li role="option" id="pal-' + i + '" aria-selected="' + (i === sel) + '" data-i="' + i + '">' + icon(it.icon || 'search', 'ic--sm') + '<span>' + esc(it.label) + '</span><small>' + esc(it.kind) + '</small></li>'; }).join('') || '<li role="option" aria-selected="false" aria-disabled="true">No results. Try a person, a check or a page.</li>';
       input.setAttribute('aria-activedescendant', shown.length ? 'pal-' + sel : '');
     }
-    function go(i) { var it = shown[i]; if (!it) return; closeOverlay(); toast('Opened ' + it.label); }
+    function go(i) { var it = shown[i]; if (!it) return; closeOverlay();
+      /* hosts can take the pick (e.g. navigate) by cancelling n-palette-pick; otherwise the demo toast runs */
+      if (el.dispatchEvent(new CustomEvent('n-palette-pick', { detail: it, cancelable: true }))) toast('Opened ' + it.label); }
     input.addEventListener('input', function () { sel = 0; render(); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, shown.length - 1); render(); }
@@ -109,6 +111,7 @@
       else if (e.key === 'Enter') { e.preventDefault(); go(sel); }
     });
     list.addEventListener('click', function (e) { var li = e.target.closest('[data-i]'); if (li) go(+li.getAttribute('data-i')); });
+    el._setItems = function (next) { items = next; };
     el._open = function (opener) { input.value = ''; sel = 0; render(); openOverlay(el, opener); input.focus(); };
   }
 

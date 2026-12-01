@@ -37,6 +37,12 @@ hairline edges only on floating layers (dialogs, drawers, menus, listboxes, pale
 Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTable) has a 44px header, 60px rows (48px
 compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
 cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
+Design audit fixes (1 Dec 2026, owner approved "ok fix it"): `DESIGN.md` at the root is the written design system for `app/`
+(tokens, type, layout, components, do's and don'ts); keep it current. Glass Light now has a light canvas (the night-hero top is gone;
+Glass Dark keeps the night canvas). Page sections use the library's `n-tabs` (tablist/tab/tabpanel, arrow keys, scroll, never wrap);
+segmented controls are only for view switches. `NayaUI.init` runs once for the command palette (Ctrl/Cmd+K, sidebar Search) over pages
+and people; `n-palette` fires a cancellable `n-palette-pick` event. Web sidebar is pinned to the top, aligned with the page header.
+Text floor 11px. `npm test` runs `node --test tests/*.mjs`.
 Rules: controls are 44px (n-btn, n-btn--sm, n-switch--lg in forms); dialogs use n-dialog; event chips use n-ev--TYPE.
 Components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated

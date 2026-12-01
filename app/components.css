@@ -4,6 +4,8 @@
    light and dark, all four themes. Class prefix: n-
    Data components (fields, grids, charts, menus, dialogs, documents) sit on
    solid --surface plates in every look. Summary surfaces may use glass roles.
+   1 Dec 2026 (owner approved, design audit): n-avatar initials have an 11px floor;
+   n-chart__head keeps the Chart/Table switch top right at every title length.
    ===================================================================== */
 
 /* ---------- 1. Layout helpers ---------- */
@@ -113,7 +115,7 @@
 .n-filter{height:2rem;display:inline-flex;align-items:center;gap:6px;padding:0 var(--s-3);border-radius:var(--r-pill);border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font-size:var(--fs-xs)}
 .n-filter[aria-pressed="true"]{background:var(--action);color:var(--on-action);border-color:var(--action)}
 .n-filter .n-count{font-weight:var(--fw-semibold);opacity:.8}
-.n-avatar{--sz:2rem;width:var(--sz);height:var(--sz);border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--mark);color:var(--on-mark);font-size:calc(var(--sz)*.36);font-weight:var(--fw-semibold);border:2px solid var(--surface)}
+.n-avatar{--sz:2rem;width:var(--sz);height:var(--sz);border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--mark);color:var(--on-mark);font-size:max(0.6875rem,calc(var(--sz)*.36));font-weight:var(--fw-semibold);border:2px solid var(--surface)}
 .n-avatar--sm{--sz:1.5rem}.n-avatar--lg{--sz:2.5rem}.n-avatar--xl{--sz:3.5rem}
 .n-avatar[data-tint="1"]{background:var(--neutral-bg);color:var(--text-strong)}
 .n-avatar[data-tint="2"]{background:var(--info-bg);color:var(--info-ink)}
@@ -266,7 +268,7 @@
 
 /* ---------- 8. Charts ---------- */
 .n-chart{display:flex;flex-direction:column;gap:var(--s-3);background:var(--surface);border-radius:var(--r-xl);padding:var(--s-5);min-width:0}
-.n-chart__head{display:flex;align-items:flex-start;gap:var(--s-3);flex-wrap:wrap}
+.n-chart__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--s-3)}
 .n-chart__head h3{font-size:var(--fs-h3);font-weight:var(--fw-semibold);color:var(--text-strong)}
 .n-chart__head p{font-size:var(--fs-xs);color:var(--text-muted)}
 .n-chart__head .n-seg{margin-left:auto}
