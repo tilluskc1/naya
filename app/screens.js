@@ -687,6 +687,7 @@
     var NOTIFS = [['deadlines', 'Payroll deadlines'], ['approvals', 'Approval requests'], ['leave', 'Leave requests'], ['joinerDocs', 'New joiner documents']];
     function setSec(id, title, inner, end) { return '<section class="plate psec" aria-labelledby="ss-' + id + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ss-' + id + '-' + uid + '">' + esc(title) + '</h2>' + (end || '') + '</div>' + inner + '</section>'; }
     function kvs(rows) { return '<dl class="kv">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+    function ent(t) { return t.yearly + ' ' + t.unit.toLowerCase(); } /* sorts by days (weeks x 7), shows the policy unit */
     function settingsTab(tab) {
       var c = D.settings.company, P = D.settings.payroll, e = st.setErr || {}, v = st.setVals || P;
       if (tab === 'payroll') return '<div class="setgrid">' + setSec('pay', 'Pay schedule', '<form data-form="paysettings" class="psec" novalidate>' + kvs([['Pay cycle', 'Monthly']]) +
@@ -694,8 +695,8 @@
           '<p class="psec__p">Changes apply from December. The November run is not affected.</p><div><button type="submit" class="n-btn n-btn--primary">Save pay schedule</button></div></form>') +
         setSec('stat', 'Statutory applicability', kvs([['Provident fund (PF)'], ['Employees’ State Insurance (ESI)'], ['Professional tax (PT)'], ['Tax deducted at source (TDS)']].map(function (r) { return [r[0], badge('On', 'success')]; })) + '<p class="psec__p">Changes need Finance approval.</p>') + '</div>' +
         setSec('forms', 'Tax form names', '<p class="psec__p">Confirm against the official notification. Verify before use.</p>' + table('taxforms', { label: 'Tax form names', rowHeader: true, rows: [{ f: 'Form 124 (earlier 12BB)', u: 'Employee declaration' }, { f: 'Form 130 (earlier 16)', u: 'Salary TDS certificate' }], cols: [{ k: 'f', label: 'Form', fixed: true }, { k: 'u', label: 'Used for' }] }));
-      if (tab === 'leave') return setSec('types', 'Leave types', table('settypes', { label: 'Leave types', rowHeader: true, rows: D.timeoff.types, cols: [{ k: 'name', label: 'Leave type', fixed: true }, { k: 'yearly', label: 'Yearly entitlement', get: function (t) { return t.yearly + ' ' + t.unit.toLowerCase(); } }, { k: 'policy', label: 'Policy' }] }), btn('Time off policies', 'data-act="topolicies"', 'sm')) +
-        setSec('hol', 'Holidays', '<p class="psec__p">Verify before use.</p>' + table('sethol', { label: 'Holidays', rowHeader: true, rows: D.holidays, cols: [{ k: 'title', label: 'Holiday', fixed: true }, { k: 'date', label: 'Date', get: function (h) { return fmtD(h.date); } }, { k: 'note', label: 'Note' }] }));
+      if (tab === 'leave') return setSec('types', 'Leave types', table('settypes', { label: 'Leave types', rowHeader: true, rows: D.timeoff.types, cols: [{ k: 'name', label: 'Leave type', fixed: true }, { k: 'yearly', label: 'Yearly entitlement', get: function (t) { return t.yearly * (t.unit === 'Weeks' ? 7 : 1); }, fmt: ent, csv: ent }, { k: 'policy', label: 'Policy' }] }), btn('Time off policies', 'data-act="topolicies"', 'sm')) +
+        setSec('hol', 'Holidays', '<p class="psec__p">Verify before use.</p>' + table('sethol', { label: 'Holidays', rowHeader: true, rows: D.holidays, cols: [{ k: 'title', label: 'Holiday', fixed: true }, { k: 'date', label: 'Date', fmt: function (h) { return fmtD(h.date); }, csv: function (h) { return fmtD(h.date); } }, { k: 'note', label: 'Note' }] }));
       if (tab === 'roles') { var roles = []; D.people.forEach(function (p) { if (roles.indexOf(p.secRole) < 0) roles.push(p.secRole); });
         return setSec('roles', 'Roles', '<p class="psec__p">HR locks the run, Finance approves it.</p>' + table('roles', { label: 'Roles', rowHeader: true, rows: roles.map(function (r) { return { role: r, can: ROLE_CAN[r] || '', n: D.people.filter(function (p) { return p.secRole === r; }).length }; }), cols: [{ k: 'role', label: 'Role', fixed: true }, { k: 'can', label: 'What it can do' }, { k: 'n', label: 'Members', num: true }] })); }
       if (tab === 'appearance') return setSec('ap', 'Appearance', '<div data-ap-panel></div><p class="psec__p">Saved in this browser only.</p>');
@@ -845,7 +846,7 @@
       }
       else if (kind === 'company') {
         var cv = { displayName: val('displayName'), legalName: val('legalName') }; D.settings.company.offices.forEach(function (o) { cv[o.key] = val(o.key); });
-        var ce = D.saveCompany(cv); Object.keys(ce).forEach(function (k) { err[k] = 'Enter ' + f.querySelector('label[for="f-' + k + '-' + uid + '"]').textContent.replace(' *', '').toLowerCase() + '.'; });
+        err = D.saveCompany(cv);
         if (Object.keys(err).length) { st.dlgVals = cv; return bad(); }
         st.dialog = null; render(); toast('Company details saved.'); refocus('[data-act="dialog"][data-v="company"]');
       }
@@ -866,6 +867,7 @@
     root.addEventListener('change', function (e) {
       var t = e.target, k;
       if (tableEvent(e)) return;
+      if (paydraft(t)) return;
       if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
       else if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
@@ -873,9 +875,11 @@
     root.addEventListener('input', function (e) {
       var t = e.target, k;
       if (tableEvent(e)) return;
+      if (paydraft(t)) return;
       if (t.hasAttribute('data-calq')) { st.calQ = t.value; rerender('[data-calq]'); return; }
       if (t.hasAttribute('data-chatq')) { st.chatQ = t.value; rerender('[data-chatq]'); return; }
       if (e.target.getAttribute('data-act') === 'q') { st.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-act="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
+    function paydraft(t) { var f = t.closest('form[data-form="paysettings"]'); if (!f) return false; st.setVals = { payday: f.elements.payday.value, cutoff: f.elements.cutoff.value }; return true; }
     /* keep Tab inside a dialog or sheet; focus that starts outside the list (the heading) wraps too */
     function trap(e, f) {
       var i = f.indexOf(document.activeElement); if (!f.length) return;

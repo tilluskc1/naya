@@ -208,11 +208,12 @@
   ];
   D.events = [];
   D.holidays.forEach(function (h) { D.events.push({ type: 'holiday', date: h.date, title: h.title, note: h.note }); });
+  var annNote = function (n) { return n + (n === 1 ? ' year' : ' years') + ' at ' + D.company.name; };
   D.people.forEach(function (p) {
     var md = p.dob.slice(5), sd = p.start.slice(5), y = +p.start.slice(0, 4);
     ['11', '12'].forEach(function (m) {
       if (md.slice(0, 2) === m) D.events.push({ type: 'birthday', date: '2026-' + md, title: p.name, note: 'Birthday', person: p.id });
-      if (sd.slice(0, 2) === m && y < 2026) D.events.push({ type: 'anniversary', date: '2026-' + sd, title: p.name, note: (2026 - y) + (2026 - y === 1 ? ' year' : ' years') + ' at Meridian', person: p.id });
+      if (sd.slice(0, 2) === m && y < 2026) D.events.push({ type: 'anniversary', date: '2026-' + sd, title: p.name, years: 2026 - y, note: annNote(2026 - y), person: p.id });
     });
   });
   D.tasks.forEach(function (t) { if (t.dueISO) D.events.push({ type: 'task', date: t.dueISO.slice(0, 10), title: t.title, note: 'Due ' + t.due, go: 'task-' + t.id, task: t.id }); });
@@ -221,7 +222,7 @@
 
   /* ---------- tasks: HRIS columns ---------- */
   var APP = { kavya: 'Payroll', pooja: 'Expenses', checkouts: 'Attendance', december: 'Payroll', 'rohit-claim': 'Expenses', 'rohit-run': 'Payroll', import: 'Attendance', cheque: 'Onboarding' };
-  D.tasks.forEach(function (t) { t.app = APP[t.id] || 'Payroll'; t.assignee = t.owner; t.related = t.person ? D.person[t.person].name : t.id.indexOf('rohit') === 0 ? 'November payroll' : 'Meridian India'; });
+  D.tasks.forEach(function (t) { t.app = APP[t.id] || 'Payroll'; t.assignee = t.owner; t.related = t.person ? D.person[t.person].name : t.id.indexOf('rohit') === 0 ? 'November payroll' : D.company.name; t.ofCompany = t.related === D.company.name; });
   D.tasks.push(
     { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 124 (earlier 12BB) from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Onboarding', assignee: 'You', related: 'Harsh Iyer',
       records: [{ label: 'Form 124 (earlier 12BB)', parts: [['Not submitted', true]] }, { label: 'Regime', parts: [['New', false]] }], reason: 'Without a declaration TDS uses the new regime with no deductions.', source: 'Onboarding checklist', alt: 'Use new regime' },
@@ -420,11 +421,12 @@
   /* Returns errors by field; saves only when there are none. */
   D.saveCompany = function (v) {
     var c = D.settings.company, err = {}, t = {};
-    ['displayName', 'legalName'].concat(c.offices.map(function (o) { return o.key; })).forEach(function (k) { t[k] = String(v[k] || '').trim(); if (!t[k]) err[k] = 'required'; });
+    [['displayName', 'display name'], ['legalName', 'legal name']].concat(c.offices.map(function (o) { return [o.key, o.city + ' office address']; })).forEach(function (f) {
+      t[f[0]] = String(v[f[0]] || '').trim(); if (!t[f[0]]) err[f[0]] = 'Enter ' + f[1] + '.'; });
     if (Object.keys(err).length) return err;
-    var old = D.company.name;
-    D.tasks.forEach(function (x) { if (x.related === old) x.related = t.displayName; });
     c.displayName = D.company.name = t.displayName; c.legalName = t.legalName;
+    D.tasks.forEach(function (x) { if (x.ofCompany) x.related = t.displayName; });
+    D.events.forEach(function (e) { if (e.type === 'anniversary') e.note = annNote(e.years); });
     c.offices.forEach(function (o) { o.address = t[o.key]; });
     return err;
   };

@@ -49,3 +49,28 @@ test('notifications: four stored switches', () => {
   const D = loadData();
   assert.deepEqual(Object.keys(D.settings.notifications), ['deadlines', 'approvals', 'leave', 'joinerDocs']);
 });
+
+test('company: error messages keep proper nouns', () => {
+  const D = loadData(), err = D.saveCompany(company({ displayName: '', blr: '', pune: ' ' }));
+  assert.equal(err.displayName, 'Enter display name.');
+  assert.equal(err.blr, 'Enter Bengaluru office address.');
+  assert.equal(err.pune, 'Enter Pune office address.');
+});
+
+test('company: only tasks marked as company tasks follow the name', () => {
+  const D = loadData();
+  const run = D.tasks.filter((t) => t.related === 'November payroll').map((t) => t.id);
+  const co = D.tasks.filter((t) => t.related === 'Meridian India').map((t) => t.id);
+  D.saveCompany(company({ displayName: 'November payroll' }));
+  D.saveCompany(company({ displayName: 'Acme' }));
+  assert.deepEqual(D.tasks.filter((t) => t.related === 'November payroll').map((t) => t.id), run);
+  assert.deepEqual(D.tasks.filter((t) => t.related === 'Acme').map((t) => t.id), co);
+});
+
+test('company: anniversary notes use the current display name', () => {
+  const D = loadData(), ann = () => D.events.filter((e) => e.type === 'anniversary');
+  assert.ok(ann().length > 0);
+  ann().forEach((e) => assert.match(e.note, / at Meridian India$/));
+  D.saveCompany(company({ displayName: 'Acme' }));
+  ann().forEach((e) => assert.match(e.note, /^\d+ years? at Acme$/));
+});

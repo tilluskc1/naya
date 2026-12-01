@@ -59,8 +59,10 @@
     if (mounts.indexOf(el) < 0) {
       mounts.push(el);
       el.addEventListener('click', function (ev) {
-        var b = ev.target.closest('[data-ap]');
-        if (b) set(b.getAttribute('data-ap'), b.getAttribute('data-v'));
+        var b = ev.target.closest('[data-ap]'); if (!b) return;
+        var k = b.getAttribute('data-ap'), v = b.getAttribute('data-v'), had = document.activeElement === b;
+        set(k, v);
+        if (had) { var n = el.querySelector('[data-ap="' + k + '"][data-v="' + v + '"]'); if (n) n.focus(); } /* re-render replaced the button */
       });
     }
     render();
