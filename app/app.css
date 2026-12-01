@@ -510,3 +510,11 @@ button.chip[aria-pressed="true"]{background:var(--action);color:var(--on-action)
   .top:not(.top--back):not(.top--greet) .title{font-size:var(--fs-h1);line-height:var(--lh-h1)}
   .top:not(.top--back):not(.top--greet) .title span{font-size:var(--fs-lg)}
 }
+
+/* person flyout: a side panel over the current screen on web, a bottom sheet on phones */
+@media (min-width:1024px){
+  .sheet--profile{width:min(46rem,calc(100vw - 2rem));max-height:none;overflow:auto;gap:var(--s-4)}
+  .sheet--profile .phead{grid-template-columns:auto minmax(0,1fr);padding:var(--s-4)}
+  .sheet--profile .phead__act{grid-column:1/-1;justify-content:flex-start}
+  .sheet--profile .pbody{display:flex;flex-direction:column;align-items:stretch}
+}

@@ -353,7 +353,7 @@
       return '<div class="prail"><ul class="plate rail__list">' +
         item('Tasks', late.length + ' overdue · ' + tasks.length + ' total', 'data-go="tasks"') +
         item('Recurring SmartFlows', p.counts.smartflows, soon('SmartFlows')) + item('Notes', p.counts.notes, soon('Notes')) + item('Documents', p.counts.documents, soon('Documents')) + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
-        item('History log', p.history.length + ' changes', 'data-act="ptab" data-v="timeline"') + '</ul>' +
+        item('History log', p.history.length + (p.history.length === 1 ? ' change' : ' changes'), 'data-act="ptab" data-v="timeline"') + '</ul>' +
         '<section class="plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (p.managerId ? '<button type="button" class="org__p" data-go="person-' + p.managerId + '">' + avatar(person(p.managerId), 'n-avatar--sm') + '<span><b>' + esc(person(p.managerId).name) + '</b><small>' + esc(person(p.managerId).position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') +
           '<button type="button" class="linkbtn" data-act="orgof">Open org chart</button></section>' +
         '<section class="plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more in the org chart</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
@@ -370,10 +370,6 @@
       var tabs = '<div class="ptabs" role="group" aria-label="Profile sections">' + PTABS.map(function (t) { return '<button type="button" data-act="ptab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
       return hd + tabs + '<div class="pbody"><div class="pmain plate">' + body + '</div>' + rail(p) + '</div>';
     }
-    S.person = function (id) {
-      var p = person(id); if (!p) return S.people();
-      return '<section class="screen screen--person" aria-label="' + esc(p.name) + '"><div class="top top--back"><button type="button" class="iconbtn" data-act="back" aria-label="Back">' + icon('back') + '</button></div>' + profile(p, true) + '</section>';
-    };
     function drawer(id) {
       var p = person(id); if (!p) return '';
       return '<div class="scrim" data-act="close"></div><section class="sheet sheet--profile" role="dialog" aria-modal="true" aria-labelledby="sh-' + uid + '">' + profile(p, false) + '</section>';
@@ -548,9 +544,8 @@
     var uid = Math.random().toString(36).slice(2, 7), focusNext = false, lastFocus = null;
     function render() {
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
-      if (name === 'person' && !WEB() && !st.drawer) st.drawer = arg;
-      if (st.drawer && WEB()) { st.route = name = 'person'; arg = st.drawer; st.drawer = null; }
-      var body = name === 'task' ? S.task(arg) : name === 'person' ? (WEB() ? S.person(arg) : S.people()) : (S[name] || S.today)();
+      if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = 'people'; arg = ''; }
+      var body = name === 'task' ? S.task(arg) : (S[name] || S.today)();
       root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() + '<div class="toasts" role="status" aria-live="polite"></div>';
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
@@ -560,9 +555,8 @@
       if (!target) return;
       var name = target.split('-')[0];
       st.edit = null; st.inline = null; st.pmenu = false; st.addSkill = false; st.dialog = null;
-      if (name === 'person' && !WEB()) { st.drawer = target.slice(7); if (st.route !== 'people') { if (push !== false) st.back.push(st.route); st.route = 'people'; } focusNext = true; render(); return; }
+      if (name === 'person') { st.drawer = target.slice(7); st.ptab = st.ptab || 'job'; if (st.route.indexOf('person-') === 0) st.route = 'people'; focusNext = true; render(); return; }
       if (push !== false && target !== st.route) st.back.push(st.route);
-      if (name === 'person' && st.route.indexOf('person-') !== 0) st.ptab = 'job';
       st.route = target; st.drawer = null; st.why = false; st.ap = false; focusNext = true;
       if (opts.hash) { try { history.replaceState(null, '', '#' + target); } catch (e) { /* hash optional */ } }
       render(); window.scrollTo(0, 0);
@@ -579,7 +573,7 @@
     if (opts.inert) { render(); return { go: go }; }
     root.addEventListener('click', function (e) {
       var t = e.target;
-      var g = t.closest('[data-go]'); if (g) { e.preventDefault(); if (g.hasAttribute('data-close')) st.drawer = null; go(g.getAttribute('data-go')); return; }
+      var g = t.closest('[data-go]'); if (g) { e.preventDefault(); if (g.hasAttribute('data-close')) st.drawer = null; var tg = g.getAttribute('data-go'); if (tg.indexOf('person-') === 0) { lastFocus = tg.slice(7); st.ptab = (st.drawer === lastFocus) ? st.ptab : 'job'; st.edit = null; st.inline = null; } go(tg); return; }
       if (tableEvent(e)) return;
       var a = t.closest('[data-act]'); if (!a) return;
       var act = a.getAttribute('data-act'), v = a.getAttribute('data-v');
@@ -588,7 +582,7 @@
       else if (act === 'calview') { st.calView = v; rerender('[data-act="calview"][data-v="' + v + '"]'); }
       else if (act === 'filter') { st.filter = v; render(); root.querySelector('[data-act="filter"][data-v="' + v + '"]').focus(); }
       else if (act === 'person') { lastFocus = v; st.drawer = v; focusNext = true; render(); }
-      else if (act === 'close') { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"]'); if (b) b.focus(); }
+      else if (act === 'close') { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); }
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
       else if (act === 'resolve') { var id = a.getAttribute('data-id'), tk = D.task[id]; st.resolved[id] = true; render(); toast(a.hasAttribute('data-alt') ? tk.alt + ': logged for Finance.' : tk.cta + ': done. Logged for Finance.'); refocus('.title'); }
       else if (act === 'approve') { toast('Run approved. Rohit Sen can approve next.'); }
@@ -670,10 +664,10 @@
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; render(); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); if (e.shiftKey && document.activeElement === fd[0]) { e.preventDefault(); fd[fd.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === fd[fd.length - 1]) { e.preventDefault(); fd[0].focus(); } return; }
-      if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }
+      if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
-    if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { if (st.route.indexOf('person-') === 0 && !mq.matches) { st.drawer = st.route.slice(7); st.route = 'people'; } render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
+    if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });
     render();
     return { go: go, state: st };

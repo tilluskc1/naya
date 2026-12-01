@@ -20,8 +20,8 @@ Source of truth for the locked shell: `reference/Naya-v8.html` (do not edit; it 
 - HRIS layer (30 Nov 2026): data.js holds 72 people with job, India payroll (PAN, UAN, ESIC, IFSC, regime, PF/ESI/PT),
   personal, bio and emergency fields, plus time off (India types), calendar events (birthdays, anniversaries, tasks, time off,
   Indian holidays), payroll runs, payslips and deductions. screens.js adds a generic `table()` (saved views, search,
-  per-column filters, column chooser, export, 50 per page), People list/directory/org chart, person profile (page on web,
-  drawer on phone) with Edit forms that write back into NayaData, Calendar (day/week/month, Absence tracking, Add event),
+  per-column filters, column chooser, export, 50 per page), People list/directory/org chart, person profile (a flyout over the current screen on web,
+  bottom sheet on phone) with Edit forms that write back into NayaData, Calendar (day/week/month, Absence tracking, Add event),
   Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
 - `app/foundations.html` – living reference of every token in the current look.
