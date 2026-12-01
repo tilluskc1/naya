@@ -559,3 +559,11 @@ span.mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
 .kv--free dd{min-width:0;overflow-wrap:break-word}
 .dock__brand>span:last-child{min-width:0;overflow-wrap:break-word}
 .top:not(.top--greet) .title span{overflow-wrap:break-word}
+
+/* person flyout: a side panel over the current screen on web, a bottom sheet on phones */
+@media (min-width:1024px){
+  .sheet--profile{width:min(46rem,calc(100vw - 2rem));max-height:none;overflow:auto;gap:var(--s-4)}
+  .sheet--profile .phead{grid-template-columns:auto minmax(0,1fr);padding:var(--s-4)}
+  .sheet--profile .phead__act{grid-column:1/-1;justify-content:flex-start}
+  .sheet--profile .pbody{display:flex;flex-direction:column;align-items:stretch}
+}
