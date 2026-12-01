@@ -404,4 +404,35 @@
     { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', source: { label: 'Harsh’s record', go: 'person-harsh' } }] }
   ];
   D.sample = { basic: 30000, hra: 15000, special: 5000, epf: 3600, pt: 200, tds: 2200 };
+
+  /* ---------- settings: invented, masked registration IDs (never editable) ---------- */
+  D.settings = {
+    company: {
+      displayName: D.company.name, legalName: 'Meridian India Private Limited',
+      ids: [['Company PAN', 'AAB••••41K'], ['TAN', 'BLR••••38E'], ['PF establishment code', 'KN/BNG/••••••/000'], ['ESIC employer code', '53••••••••••01'],
+        ['PT registration, Karnataka', 'PTKA••••7712'], ['PT registration, Maharashtra', 'PTMH••••2045']],
+      offices: [{ key: 'blr', city: 'Bengaluru', address: '4th floor, 12 Residency Road, Bengaluru 560025' }, { key: 'pune', city: 'Pune', address: 'Plot 8, Baner Road, Pune 411045' }]
+    },
+    payroll: { cycle: 'Monthly', payday: '25th', cutoff: 21 },
+    paydays: ['25th', '28th', 'Last working day'],
+    notifications: { deadlines: true, approvals: true, leave: true, joinerDocs: false }
+  };
+  /* Returns errors by field; saves only when there are none. */
+  D.saveCompany = function (v) {
+    var c = D.settings.company, err = {}, t = {};
+    ['displayName', 'legalName'].concat(c.offices.map(function (o) { return o.key; })).forEach(function (k) { t[k] = String(v[k] || '').trim(); if (!t[k]) err[k] = 'required'; });
+    if (Object.keys(err).length) return err;
+    var old = D.company.name;
+    D.tasks.forEach(function (x) { if (x.related === old) x.related = t.displayName; });
+    c.displayName = D.company.name = t.displayName; c.legalName = t.legalName;
+    c.offices.forEach(function (o) { o.address = t[o.key]; });
+    return err;
+  };
+  D.savePayroll = function (v) {
+    var err = {}, cut = String(v.cutoff).trim();
+    if (D.settings.paydays.indexOf(v.payday) < 0) err.payday = 'Choose a payday from the list.';
+    if (!/^\d+$/.test(cut) || +cut < 1 || +cut > 28) err.cutoff = 'Enter a whole number from 1 to 28.';
+    if (!Object.keys(err).length) { D.settings.payroll.payday = v.payday; D.settings.payroll.cutoff = +cut; }
+    return err;
+  };
 })();

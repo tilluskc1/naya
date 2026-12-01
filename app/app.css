@@ -548,3 +548,9 @@ span.mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
 .rep-head .plate{align-self:stretch}
 .rep-head .psec__p .ic{vertical-align:-3px}
 .rep-charts .n-seg button{height:2.75rem;min-width:2.75rem}
+/* settings */
+.mono{font-family:var(--font-mono)}
+.setgrid{display:grid;gap:var(--s-4)}
+@media (min-width:1024px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media (max-width:1023.98px){.seg[aria-label="Settings section"]{flex-wrap:wrap;border-radius:var(--r-xl)}.seg[aria-label="Settings section"] button{flex:1 1 auto;padding:0 var(--s-3)}}
+.screen [data-ap-panel] .ap-seg button{height:2.75rem;min-width:2.75rem}

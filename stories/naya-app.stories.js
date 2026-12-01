@@ -104,3 +104,9 @@ function flow() {
   return el;
 }
 export const Flow = { name: 'Flow map', render: flow };
+export const SettingsCompany = { name: 'Settings, company', render: screen('settings') };
+export const SettingsPayroll = { name: 'Settings, payroll', render: screen('settings', { state: { setTab: 'payroll' } }) };
+export const SettingsLeave = { name: 'Settings, leave and holidays', render: screen('settings', { state: { setTab: 'leave' } }) };
+export const SettingsRoles = { name: 'Settings, roles', render: screen('settings', { state: { setTab: 'roles' } }) };
+export const SettingsAppearance = { name: 'Settings, appearance', render: screen('settings', { state: { setTab: 'appearance' } }) };
+export const SettingsNotifications = { name: 'Settings, notifications', render: screen('settings', { state: { setTab: 'notifications' } }) };

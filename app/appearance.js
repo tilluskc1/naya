@@ -44,9 +44,10 @@
 
   var mounts = [];
   function render() {
-    mounts.forEach(function (el) {
+    mounts.forEach(function (el, i) {
       el.innerHTML = Object.keys(OPTIONS).map(function (k) {
-        return '<div class="ap-row"><span class="ap-label" id="ap-' + k + '">' + LABELS[k] + '</span><div class="ap-seg" role="group" aria-labelledby="ap-' + k + '">' +
+        var id = 'ap-' + k + (i ? '-' + i : ''); /* unique when two panels are on the page */
+        return '<div class="ap-row"><span class="ap-label" id="' + id + '">' + LABELS[k] + '</span><div class="ap-seg" role="group" aria-labelledby="' + id + '">' +
           OPTIONS[k].map(function (o) { return '<button type="button" data-ap="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (state[k] === o[0]) + '">' + o[1] + '</button>'; }).join('') +
           '</div></div>';
       }).join('') + (state.look === 'glass' && root.dataset.transparency === 'reduced' && state.transparency === 'auto'
@@ -54,6 +55,7 @@
     });
   }
   function mount(el) {
+    mounts = mounts.filter(function (m) { return m.isConnected; }); /* the app re-renders its panels; drop the old ones */
     if (mounts.indexOf(el) < 0) {
       mounts.push(el);
       el.addEventListener('click', function (ev) {

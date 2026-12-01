@@ -26,10 +26,10 @@
   function ensureSprite() { if (window.NayaIcons) window.NayaIcons.mount(); }
 
   var DOCK = [['today', 'Today', 'today'], ['tasks', 'Tasks', 'tasks'], ['calendar', 'Calendar', 'calendar'], ['timeoff', 'Time off', 'leave', 1], ['people', 'People', 'people'], ['payroll', 'Payroll', 'pay', 1], ['chat', 'Chat', 'chat']];
-  /* web-only areas, grouped apart after Chat in the sidebar and listed in the phone's All areas sheet. Task 5 adds Settings here. */
-  var MORE = [['reports', 'Reports', 'report']];
+  /* web-only areas, grouped apart after Chat in the sidebar and listed in the phone's All areas sheet */
+  var MORE = [['reports', 'Reports', 'report'], ['settings', 'Settings', 'settings']];
   var AREAS = [['payroll', 'Payroll', 'pay'], ['timeoff', 'Time off', 'leave']].concat(MORE);
-  var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat', reports: 'reports' };
+  var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat', reports: 'reports', settings: 'settings' };
   var BLOCKERS = { kavya: ['kavya'], pooja: ['pooja'], checkouts: ['arjun', 'sneha'] };
 
   function mount(root, start, opts) {
@@ -192,7 +192,7 @@
     S.payroll = function () {
       var n = notReady().length, ok = n === 0;
       var pt = st.payTab, tabs = seg('paytab', [['overview', 'Overview'], ['runs', 'Payroll runs'], ['payslips', 'Payslips'], ['salary', 'Salary structure'], ['deductions', 'Deductions']], pt, 'Payroll section');
-      if (pt !== 'overview') return '<section class="screen" aria-label="Payroll">' + head('Payroll', 'Meridian India · INR') + tabs + payrollTab(pt) + '</section>';
+      if (pt !== 'overview') return '<section class="screen" aria-label="Payroll">' + head('Payroll', D.company.name + ' · INR') + tabs + payrollTab(pt) + '</section>';
       var R = D.run, change = R.net - R.prevNet, pct = R.prevNet ? Math.round(Math.abs(change) / R.prevNet * 1000) / 10 : 0;
       var by = R.approveBy, hr = +by.slice(11, 13), mm = by.slice(14, 16), left = Math.round((toD(by.slice(0, 10)) - toD(D.today)) / 864e5);
       var due = 'Approval due ' + dayLabel(by.slice(0, 10)) + ', ' + (hr % 12 || 12) + (mm === '00' ? '' : ':' + mm) + (hr < 12 ? ' am' : ' pm') + ' · ' + (left > 1 ? left + ' days left' : left === 1 ? '1 day left' : left === 0 ? 'due today' : 'past due');
@@ -678,9 +678,35 @@
     }
     S.reports = function () {
       var open = REPORTS.some(function (x) { return x[0] === st.report; }), tab = open ? 'all' : st.repTab;
-      return '<section class="screen" aria-label="Reports">' + head('Reports', 'Meridian India · November 2026') +
+      return '<section class="screen" aria-label="Reports">' + head('Reports', D.company.name + ' · November 2026') +
         seg('reptab', [['overview', 'Overview'], ['all', 'All reports']], tab, 'Reports section') +
         (open ? reportView(st.report) : tab === 'all' ? reportList() : reportOverview()) + '</section>';
+    };
+    /* ---------- Settings ---------- */
+    var ROLE_CAN = { 'HR User': 'Edits people and pay inputs, locks the payroll run', Manager: 'Sees their team and approves their time off', Employee: 'Sees their own profile, payslips and time off' };
+    var NOTIFS = [['deadlines', 'Payroll deadlines'], ['approvals', 'Approval requests'], ['leave', 'Leave requests'], ['joinerDocs', 'New joiner documents']];
+    function setSec(id, title, inner, end) { return '<section class="plate psec" aria-labelledby="ss-' + id + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ss-' + id + '-' + uid + '">' + esc(title) + '</h2>' + (end || '') + '</div>' + inner + '</section>'; }
+    function kvs(rows) { return '<dl class="kv">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+    function settingsTab(tab) {
+      var c = D.settings.company, P = D.settings.payroll, e = st.setErr || {}, v = st.setVals || P;
+      if (tab === 'payroll') return '<div class="setgrid">' + setSec('pay', 'Pay schedule', '<form data-form="paysettings" class="psec" novalidate>' + kvs([['Pay cycle', 'Monthly']]) +
+          field('payday', 'Payday', 'select', v.payday, { options: D.settings.paydays, error: e.payday }) + field('cutoff', 'Input cut-off day', 'text', v.cutoff, { error: e.cutoff }) +
+          '<p class="psec__p">Changes apply from December. The November run is not affected.</p><div><button type="submit" class="n-btn n-btn--primary">Save pay schedule</button></div></form>') +
+        setSec('stat', 'Statutory applicability', kvs([['Provident fund (PF)'], ['Employees’ State Insurance (ESI)'], ['Professional tax (PT)'], ['Tax deducted at source (TDS)']].map(function (r) { return [r[0], badge('On', 'success')]; })) + '<p class="psec__p">Changes need Finance approval.</p>') + '</div>' +
+        setSec('forms', 'Tax form names', '<p class="psec__p">Confirm against the official notification. Verify before use.</p>' + table('taxforms', { label: 'Tax form names', rowHeader: true, rows: [{ f: 'Form 124 (earlier 12BB)', u: 'Employee declaration' }, { f: 'Form 130 (earlier 16)', u: 'Salary TDS certificate' }], cols: [{ k: 'f', label: 'Form', fixed: true }, { k: 'u', label: 'Used for' }] }));
+      if (tab === 'leave') return setSec('types', 'Leave types', table('settypes', { label: 'Leave types', rowHeader: true, rows: D.timeoff.types, cols: [{ k: 'name', label: 'Leave type', fixed: true }, { k: 'yearly', label: 'Yearly entitlement', get: function (t) { return t.yearly + ' ' + t.unit.toLowerCase(); } }, { k: 'policy', label: 'Policy' }] }), btn('Time off policies', 'data-act="topolicies"', 'sm')) +
+        setSec('hol', 'Holidays', '<p class="psec__p">Verify before use.</p>' + table('sethol', { label: 'Holidays', rowHeader: true, rows: D.holidays, cols: [{ k: 'title', label: 'Holiday', fixed: true }, { k: 'date', label: 'Date', get: function (h) { return fmtD(h.date); } }, { k: 'note', label: 'Note' }] }));
+      if (tab === 'roles') { var roles = []; D.people.forEach(function (p) { if (roles.indexOf(p.secRole) < 0) roles.push(p.secRole); });
+        return setSec('roles', 'Roles', '<p class="psec__p">HR locks the run, Finance approves it.</p>' + table('roles', { label: 'Roles', rowHeader: true, rows: roles.map(function (r) { return { role: r, can: ROLE_CAN[r] || '', n: D.people.filter(function (p) { return p.secRole === r; }).length }; }), cols: [{ k: 'role', label: 'Role', fixed: true }, { k: 'can', label: 'What it can do' }, { k: 'n', label: 'Members', num: true }] })); }
+      if (tab === 'appearance') return setSec('ap', 'Appearance', '<div data-ap-panel></div><p class="psec__p">Saved in this browser only.</p>');
+      if (tab === 'notifications') return setSec('nt', 'Notifications', '<div class="psec" data-notifs>' + NOTIFS.map(function (n) { return field(n[0], n[1], 'switch', D.settings.notifications[n[0]]); }).join('') + '</div><p class="psec__p">Prototype: no messages are sent.</p>');
+      return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; }))), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
+        setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') + '</div>';
+    }
+    S.settings = function () {
+      var tab = st.setTab || 'company';
+      return '<section class="screen" aria-label="Settings">' + head('Settings', D.company.name) +
+        seg('settab', [['company', 'Company'], ['payroll', 'Payroll'], ['leave', 'Leave and holidays'], ['roles', 'Roles'], ['appearance', 'Appearance'], ['notifications', 'Notifications']], tab, 'Settings section') + settingsTab(tab) + '</section>';
     };
     function appearance() { return st.ap ? '<div class="pop pop--ap" role="dialog" aria-labelledby="ap-' + uid + '"><h2 id="ap-' + uid + '">Appearance</h2><div data-ap-panel></div></div>' : ''; }
 
@@ -688,6 +714,9 @@
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
       if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '">' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
+      if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
+        return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
+          co.map(function (o) { return field(o.key, o.city + ' office address', 'text', st.dlgVals ? cv[o.key] : o.address, { required: true, error: e[o.key] }); }).join('') + '</div></div>' + formFoot() + '</form>'); }
       if (d === 'event') return dialog('Add event', '<form data-form="event" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('title', 'Title', 'text', '', { required: true, error: e.title }) +
         field('starts', 'Starts', 'datetime-local', st.calSel + 'T10:00') + field('ends', 'Ends', 'datetime-local', st.calSel + 'T11:00') + field('allday', 'All day', 'switch', false) +
         field('tz', 'Time zone', 'select', 'Asia/Kolkata', { options: [['Asia/Kolkata', 'India (IST, UTC+5:30)'], ['Asia/Dubai', 'Dubai (UTC+4)'], ['Europe/London', 'London'], ['America/New_York', 'New York']] }) +
@@ -724,7 +753,7 @@
     function go(target, push) {
       if (!target) return;
       var name = target.split('-')[0];
-      st.edit = null; st.inline = null; st.pmenu = false; st.addSkill = false; st.dialog = null;
+      st.edit = null; st.inline = null; st.pmenu = false; st.addSkill = false; st.dialog = null; st.setErr = st.setVals = null;
       if (name === 'person' && !WEB()) { st.drawer = target.slice(7); if (st.route !== 'people') { if (push !== false) st.back.push(st.route); st.route = 'people'; } focusNext = true; render(); return; }
       if (push !== false && target !== st.route) st.back.push(st.route);
       if (name === 'person' && st.route.indexOf('person-') !== 0) st.ptab = 'job';
@@ -761,7 +790,7 @@
       else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
       else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
-      else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; focusNext = true; render(); }
+      else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); }
       else if (act === 'dclose') { st.dialog = null; render(); refocus('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); }
       else if (act === 'peopleview') { st.peopleView = v; rerender('[data-act="peopleview"][data-v="' + v + '"]'); }
       else if (act === 'dirlayout') { st.dirLayout = v; rerender('[data-act="dirlayout"][data-v="' + v + '"]'); }
@@ -785,6 +814,8 @@
       else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
       else if (act === 'reptab') { st.repTab = v; st.report = null; rerender('[data-act="reptab"][data-v="' + v + '"]'); }
       else if (act === 'report') { var was = st.report; st.report = v || null; st.repTab = 'all'; rerender(v ? '.rep-back' : '[data-act="report"][data-v="' + was + '"]'); }
+      else if (act === 'settab') { st.setTab = v; st.setErr = st.setVals = null; rerender('[data-act="settab"][data-v="' + v + '"]'); }
+      else if (act === 'topolicies') { st.toTab = 'policies'; go('timeoff'); }
       else if (act === 'paytab') { st.payTab = v; rerender('[data-act="paytab"][data-v="' + v + '"]'); }
       else if (act === 'ask') { answer(a.getAttribute('data-q')); }
       else if (act === 'mic') { toast('Voice isn’t available in this prototype.'); }
@@ -812,6 +843,17 @@
           pfNumber: 'Not added', aadhaar: 'Not added', maritalStatus: 'Prefer not to say', bloodGroup: 'Not known', notes: [], emergency: [], bio: { skills: [], about: '', duties: '', links: [] }, counts: { smartflows: 1, notes: 0, documents: 0, forms: 4, reviews: 0 }, history: [{ date: D.today, who: D.me.name, what: 'Created profile' }], salary: { basic: 0, hra: 0, special: 0 } };
         D.people.push(np); D.person[id] = np; syncPerson(np); st.dialog = null; toast(np.name + ' added. Payroll details are still needed.'); go('person-' + id);
       }
+      else if (kind === 'company') {
+        var cv = { displayName: val('displayName'), legalName: val('legalName') }; D.settings.company.offices.forEach(function (o) { cv[o.key] = val(o.key); });
+        var ce = D.saveCompany(cv); Object.keys(ce).forEach(function (k) { err[k] = 'Enter ' + f.querySelector('label[for="f-' + k + '-' + uid + '"]').textContent.replace(' *', '').toLowerCase() + '.'; });
+        if (Object.keys(err).length) { st.dlgVals = cv; return bad(); }
+        st.dialog = null; render(); toast('Company details saved.'); refocus('[data-act="dialog"][data-v="company"]');
+      }
+      else if (kind === 'paysettings') {
+        var pv = { payday: val('payday'), cutoff: val('cutoff') }, pe = D.savePayroll(pv);
+        if (Object.keys(pe).length) { st.setErr = pe; st.setVals = pv; return rerender('[aria-invalid="true"]'); }
+        st.setErr = st.setVals = null; render(); toast('Pay schedule saved. It applies from December.'); refocus('form[data-form="paysettings"] [type="submit"]');
+      }
       else if (kind === 'request') {
         if (val('end') && val('end') < val('start')) { err.start = 'The start must be on or before the end.'; return bad(); }
         var s0 = val('start'), e0 = val('end') || s0, days = Math.round((toD(e0) - toD(s0)) / 864e5) + 1, rid = 'TO-' + (400 + D.timeoff.requests.length);
@@ -825,6 +867,7 @@
       var t = e.target, k;
       if (tableEvent(e)) return;
       if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
+      else if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
     root.addEventListener('input', function (e) {
