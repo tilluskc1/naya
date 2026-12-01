@@ -686,7 +686,7 @@
     var ROLE_CAN = { 'HR User': 'Edits people and pay inputs, locks the payroll run', Manager: 'Sees their team and approves their time off', Employee: 'Sees their own profile, payslips and time off' };
     var NOTIFS = [['deadlines', 'Payroll deadlines'], ['approvals', 'Approval requests'], ['leave', 'Leave requests'], ['joinerDocs', 'New joiner documents']];
     function setSec(id, title, inner, end) { return '<section class="plate psec" aria-labelledby="ss-' + id + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ss-' + id + '-' + uid + '">' + esc(title) + '</h2>' + (end || '') + '</div>' + inner + '</section>'; }
-    function kvs(rows) { return '<dl class="kv">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+    function kvs(rows, cls) { return '<dl class="kv' + (cls ? ' ' + cls : '') + '">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
     function ent(t) { return t.yearly + ' ' + t.unit.toLowerCase(); } /* sorts by days (weeks x 7), shows the policy unit */
     function settingsTab(tab) {
       var c = D.settings.company, P = D.settings.payroll, e = st.setErr || {}, v = st.setVals || P;
@@ -701,7 +701,7 @@
         return setSec('roles', 'Roles', '<p class="psec__p">HR locks the run, Finance approves it.</p>' + table('roles', { label: 'Roles', rowHeader: true, rows: roles.map(function (r) { return { role: r, can: ROLE_CAN[r] || '', n: D.people.filter(function (p) { return p.secRole === r; }).length }; }), cols: [{ k: 'role', label: 'Role', fixed: true }, { k: 'can', label: 'What it can do' }, { k: 'n', label: 'Members', num: true }] })); }
       if (tab === 'appearance') return setSec('ap', 'Appearance', '<div data-ap-panel></div><p class="psec__p">Saved in this browser only.</p>');
       if (tab === 'notifications') return setSec('nt', 'Notifications', '<div class="psec" data-notifs>' + NOTIFS.map(function (n) { return field(n[0], n[1], 'switch', D.settings.notifications[n[0]]); }).join('') + '</div><p class="psec__p">Prototype: no messages are sent.</p>');
-      return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; }))), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
+      return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; })), 'kv--free'), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
         setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') + '</div>';
     }
     S.settings = function () {

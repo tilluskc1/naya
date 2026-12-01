@@ -74,3 +74,16 @@ test('company: anniversary notes use the current display name', () => {
   D.saveCompany(company({ displayName: 'Acme' }));
   ann().forEach((e) => assert.match(e.note, /^\d+ years? at Acme$/));
 });
+
+test('table search matches displayed text (csv) while sort uses the value', () => {
+  const w = {}; vm.runInNewContext(readFileSync(new URL('../app/components.js', import.meta.url), 'utf8'), { window: w });
+  const T = w.NayaTable, ent = (t) => t.n + ' ' + t.u;
+  const cfg = { label: 'Leave', rows: [{ id: 'a', n: 26, u: 'weeks', date: '2026-11-08' }, { id: 'b', n: 5, u: 'days', date: '2026-12-25' }],
+    cols: [{ k: 'n', label: 'Entitlement', get: (t) => t.n * (t.u === 'weeks' ? 7 : 1), csv: ent }, { k: 'date', label: 'Date', csv: (h) => h.date === '2026-11-08' ? '8 Nov 2026' : '25 Dec 2026' }] };
+  const ids = (q) => { const t = T.state(cfg); t.q = q; return T.csv(cfg, t).text.slice(1).split('\r\n').slice(1).filter(Boolean); };
+  assert.equal(ids('Nov').length, 1);
+  assert.equal(ids('26 weeks').length, 1);
+  assert.equal(ids('25 dec').length, 1);
+  assert.equal(ids('days').length, 1);
+  const t = T.state(cfg); t.sort = 'n'; assert.match(T.csv(cfg, t).text.split('\r\n')[1], /5 days/);
+});

@@ -550,11 +550,11 @@ span.mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
 .rep-charts .n-seg button{height:2.75rem;min-width:2.75rem}
 /* settings */
 .mono{font-family:var(--font-mono)}
-.setgrid{display:grid;gap:var(--s-4)}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4)}
 @media (min-width:1024px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 @media (max-width:1023.98px){.seg[aria-label="Settings section"]{flex-wrap:wrap;border-radius:var(--r-xl)}.seg[aria-label="Settings section"] button{flex:1 1 auto;padding:0 var(--s-3)}}
 .screen [data-ap-panel] .ap-seg button{height:2.75rem;min-width:2.75rem}
-/* long unbroken values (names, addresses) wrap instead of widening the page */
-.kv dd{min-width:0;overflow-wrap:anywhere}
-.dock__brand>span:last-child{min-width:0;overflow-wrap:anywhere}
-.title,.title span{overflow-wrap:anywhere}
+/* free text the user types (company name, addresses): break only a word too long for its line */
+.kv--free dd{min-width:0;overflow-wrap:break-word}
+.dock__brand>span:last-child{min-width:0;overflow-wrap:break-word}
+.top:not(.top--greet) .title span{overflow-wrap:break-word}
