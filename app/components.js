@@ -177,7 +177,7 @@
        NayaTable.handle(event, states) -> { focus, toast, retry } | null  (host re-renders, then focuses)
        NayaTable.mount(el, cfg)  self-contained host (library, simple pages)
        NayaTable.csv(cfg, state) -> { name, text, rows, selected, omitted }  what Export downloads
-     cfg: label, rows, cols [{ k, label, get(r), fmt(r), filter, hidden, fixed, num, money, total, nosort, sr }],
+     cfg: label, rows, cols [{ k, label, get(r), fmt(r), csv(r) export value, filter, hidden, fixed, num, money, total, nosort, sr }],
           views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
           status 'loading' | 'error', empty. */
   function tState(cfg) { return { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null, dense: false, sel: {}, pay: false }; }
@@ -205,7 +205,7 @@
     var vis = tVis(cfg, t).filter(function (c) { return !(c.nosort && c.sr); }), cols = vis.filter(function (c) { return !c.money || t.pay; });
     var q = function (v) { if (typeof v !== 'number') { v = v == null ? '' : String(v); if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(v)) v = "'" + v; } return '"' + String(v).replace(/"/g, '""') + '"'; };
     var line = function (vals) { return vals.map(q).join(',') + '\r\n'; };
-    var text = '\uFEFF' + line(cols.map(function (c) { return c.label; })) + rows.map(function (r) { return line(cols.map(function (c) { return tVal(c, r); })); }).join('');
+    var text = '\uFEFF' + line(cols.map(function (c) { return c.label; })) + rows.map(function (r) { return line(cols.map(function (c) { return c.csv ? c.csv(r) : tVal(c, r); })); }).join('');
     var name = String(cfg.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'table';
     return { name: name + '.csv', text: text, rows: rows.length, selected: selected, omitted: cols.length < vis.length };
   }

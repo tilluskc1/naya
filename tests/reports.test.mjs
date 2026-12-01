@@ -125,7 +125,16 @@ test('csv: tasks with no due date export a readable value that still sorts last'
   assert.ok(di > -1);
   assert.ok(!out.text.includes('9999'), 'no sort placeholder in the CSV');
   const last = L[L.length - 1];
-  assert.match(last, /No due date task/); assert.match(last, /"No set date"/);
+  assert.match(last, /No due date task/); assert.match(last, /"No date"/); /* the due text the screen shows */
+  const undated = D.tasks.filter((t) => !t.dueISO && t.due && t.id !== 'nodue');
+  assert.ok(undated.length > 0);
+  undated.forEach((t) => { const row = L.find((l) => l.includes(t.title.replace(/"/g, '""'))); if (row) assert.ok(row.includes('"' + t.due + '"'), t.id + ' exports ' + t.due); });
+  assert.ok(!out.text.includes('No set date'));
+});
+
+test('csv: a column can give its own export value', () => {
+  const c = { label: 'X', rows: [{ id: 1, a: 'zz', b: 'Tue 6 pm' }], cols: [{ k: 'a', label: 'A', csv: (r) => r.b }] };
+  assert.equal(T.csv(c, T.state(c)).text.slice(1).split('\r\n')[1], '"Tue 6 pm"');
 });
 
 test('csv: formula guard covers leading spaces, new lines and full-width signs, strings only', () => {

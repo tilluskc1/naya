@@ -565,7 +565,7 @@
           { k: 'status', label: 'Status', filter: true, get: function (t) { var s = taskState(t); return s === 'todo' && t.dueISO && t.dueISO < NOW ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s]; }, fmt: function (t) { var s = taskState(t), late = s === 'todo' && t.dueISO && t.dueISO < NOW; return badge(late ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s], late ? 'danger' : s === 'done' ? 'success' : s === 'waiting' ? 'info' : ''); } },
           { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return taskState(t) === 'todo' ? '<button type="button" class="linkbtn" data-go="task-' + t.id + '">' + esc(t.title) + '</button>' : esc(t.title); } },
           { k: 'app', label: 'App', filter: true }, { k: 'assignee', label: 'Assignee', filter: true }, { k: 'related', label: 'Related to' },
-          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, fmt: function (t) { return esc(t.due); } },
+          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, csv: function (t) { return t.dueISO || t.due; }, fmt: function (t) { return esc(t.due); } },
           { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { return taskState(t) === 'todo' && t.records ? btn('Mark done', 'data-act="resolve" data-id="' + t.id + '"', 'sm') : ''; } }
         ] });
     }
