@@ -3,3 +3,4 @@ node_modules/
 *.log
 .impeccable/
 storybook-static/
+tests/visual/out/

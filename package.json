@@ -5,10 +5,13 @@
   "scripts": {
     "test": "node --test tests/*.mjs",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build -o storybook-static"
+    "build-storybook": "storybook build -o storybook-static",
+    "visual": "node tests/visual/visual.mjs"
   },
   "devDependencies": {
     "@storybook/html-vite": "^10.6.9",
+    "pixelmatch": "^7.2.0",
+    "pngjs": "^7.0.0",
     "storybook": "^10.6.9",
     "vite": "^8.4.0"
   }
