@@ -242,7 +242,7 @@ span.mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
 @media (min-width:1024px){
   .app{max-width:80rem;display:grid;grid-template-columns:15rem minmax(0,1fr);column-gap:var(--s-8);align-items:start;padding:var(--s-6) var(--s-8) var(--s-8)}
   .screen{grid-column:2;grid-row:1}
-  .dock{grid-column:1;grid-row:1;position:sticky;top:var(--s-6);bottom:auto;margin:0;align-self:start;flex-direction:column;align-items:stretch;gap:var(--s-1);padding:var(--s-3);border-radius:var(--r-2xl)}
+  .dock{position:fixed;top:50%;left:max(var(--s-8),calc((100vw - 96rem) / 2 + var(--s-8)));width:15rem;transform:translateY(-50%);max-height:calc(100dvh - var(--s-8));overflow-y:auto;scrollbar-width:none;bottom:auto;margin:0;flex-direction:column;align-items:stretch;gap:var(--s-1);padding:var(--s-3);border-radius:var(--r-2xl)}
   .dock__brand{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-2) var(--s-4);font:var(--fw-bold) var(--fs-h3)/1.2 var(--font-display);color:var(--text-strong)}
   .dock__brand small{display:block;font:var(--fw-regular) var(--fs-2xs) var(--font);color:var(--text)}
   .dock__item{justify-content:flex-start;padding:0 var(--s-3);height:2.75rem}
