@@ -132,3 +132,12 @@ test('due dates and last run are listed as given', () => {
     ['Approved by HR and Finance', '2026-10-26'], ['Salaries paid', '2026-10-28'], ['Payslips published', '2026-10-29'],
     ['TDS deposited', '2026-11-07'], ['PF and ESI paid', '2026-11-15']]);
 });
+
+test('a person with a cleared start date is not paid', () => {
+  const N = load(), before = N.run.people;
+  N.person.sneha.start = ''; N.recompute();
+  assert.equal(N.payOf(N.person.sneha), null);
+  assert.equal(N.payOf(N.person.sneha, '2026-10'), null);
+  assert.equal(N.run.people, before - 1);
+  assert.equal(N.person.sneha.pay, 0);
+});

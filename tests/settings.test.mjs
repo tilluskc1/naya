@@ -85,5 +85,6 @@ test('table search matches displayed text (csv) while sort uses the value', () =
   assert.equal(ids('26 weeks').length, 1);
   assert.equal(ids('25 dec').length, 1);
   assert.equal(ids('days').length, 1);
+  assert.equal(ids('182').length, 0, 'hidden sort value');
   const t = T.state(cfg); t.sort = 'n'; assert.match(T.csv(cfg, t).text.split('\r\n')[1], /5 days/);
 });

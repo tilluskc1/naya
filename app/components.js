@@ -177,7 +177,7 @@
        NayaTable.handle(event, states) -> { focus, toast, retry } | null  (host re-renders, then focuses)
        NayaTable.mount(el, cfg)  self-contained host (library, simple pages)
        NayaTable.csv(cfg, state) -> { name, text, rows, selected, omitted }  what Export downloads
-     cfg: label, rows, cols [{ k, label, get(r), fmt(r), csv(r) export value, filter, hidden, fixed, num, money, total, nosort, sr }],
+     cfg: label, rows, cols [{ k, label, get(r), fmt(r), csv(r) export value, find(r) search text if not the export value, filter, hidden, fixed, num, money, total, nosort, sr }],
           views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
           status 'loading' | 'error', empty. */
   function tState(cfg) { return { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null, dense: false, sel: {}, pay: false }; }
@@ -190,7 +190,7 @@
     var val = tVal, rows = cfg.rows.slice();
     if (!all) {
       if (cfg.views) { var vw = cfg.views.filter(function (x) { return x[0] === t.view; })[0] || cfg.views[0]; rows = rows.filter(vw[2]); }
-      if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.filter(function (c) { return !c.money; }).map(function (c) { return val(c, r) + (c.csv ? ' ' + c.csv(r) : ''); }).join(' ').toLowerCase().indexOf(q) > -1; }); } /* value and shown/export text both match */
+      if (t.q) { var q = t.q.toLowerCase(); rows = rows.filter(function (r) { return cfg.cols.filter(function (c) { return !c.money; }).map(function (c) { return (c.find || c.csv) ? (c.find || c.csv)(r) : val(c, r); }).join(' ').toLowerCase().indexOf(q) > -1; }); } /* shown/export text matches, never a hidden sort value */
       Object.keys(t.f).forEach(function (k) { var c = colOf(k); if (t.f[k] && c) rows = rows.filter(function (r) { return String(val(c, r)) === t.f[k]; }); });
     }
     if (t.sort && colOf(t.sort)) { var sc = colOf(t.sort); rows.sort(function (a, b) { var x = val(sc, a), y = val(sc, b); return (x > y ? 1 : x < y ? -1 : 0) * t.dir; }); }

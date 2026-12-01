@@ -262,7 +262,7 @@
   D.payOf = function (p, ym) {
     ym = ym || '2026-11';
     var y = +ym.slice(0, 4), m = +ym.slice(5, 7), days = new Date(y, m, 0).getDate();
-    if (p.start > ym + '-' + pad(days, 2)) return null;
+    if (!p.start || p.start > ym + '-' + pad(days, 2)) return null;
     var s = p.salary, reasons = [], paidDays = days;
     if (OLD_GROSS[p.id]) {
       if (ym < '2026-11') { var og = OLD_GROSS[p.id]; s = { basic: Math.round(og * 0.6), hra: Math.round(og * 0.3) }; s.special = og - s.basic - s.hra; }

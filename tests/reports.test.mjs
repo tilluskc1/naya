@@ -159,3 +159,25 @@ test('reports: a hire starting after today reads Joining later, not Joined in No
   assert.match(L.find((l) => l.startsWith('"Kavya')), /"Joining later"/);
   assert.ok(L.some((l) => /"Joined in November"/.test(l)), 'earlier November joiners still say joined');
 });
+
+const found = (T, s, q) => { s.q = q; const n = T.csv(s.cfg, s).rows; s.q = ''; return n; };
+
+test('search: date columns match the date as shown', () => {
+  [['payroll', { payTab: 'runs' }, 'runs', 'runDate'], ['reports', { repTab: 'all', report: 'headcount' }, 'rep-headcount', 'start'], ['reports', { repTab: 'all', report: 'moves' }, 'rep-moves', 'date']].forEach(([route, state, key, col]) => {
+    const { T, app } = loadApp(route, state);
+    const s = app.state.tb[key], c = s.cfg.cols.find((x) => x.k === col), r = s.cfg.rows[0];
+    const shown = c.fmt(r);
+    assert.match(shown, /^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    assert.ok(found(T, s, shown) > 0, key + ' finds ' + shown);
+    assert.equal(found(T, s, c.get ? c.get(r) : r[col]), 0, key + ' hidden ISO');
+  });
+});
+
+test('search: tasks due column matches the shown text, not the hidden sort value', () => {
+  const { D, T, app } = loadApp('tasks');
+  const s = app.state.tb.tasks; s.view = 'all';
+  const t = D.tasks.find((x) => x.dueISO && x.due !== x.dueISO);
+  assert.ok(found(T, s, t.due) > 0, 'finds ' + t.due);
+  assert.ok(found(T, s, t.dueISO) > 0, 'finds the exported ' + t.dueISO);
+  assert.equal(found(T, s, 'No set date'), 0);
+});
