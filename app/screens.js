@@ -565,7 +565,7 @@
           { k: 'status', label: 'Status', filter: true, get: function (t) { var s = taskState(t); return s === 'todo' && t.dueISO && t.dueISO < NOW ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s]; }, fmt: function (t) { var s = taskState(t), late = s === 'todo' && t.dueISO && t.dueISO < NOW; return badge(late ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s], late ? 'danger' : s === 'done' ? 'success' : s === 'waiting' ? 'info' : ''); } },
           { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return taskState(t) === 'todo' ? '<button type="button" class="linkbtn" data-go="task-' + t.id + '">' + esc(t.title) + '</button>' : esc(t.title); } },
           { k: 'app', label: 'App', filter: true }, { k: 'assignee', label: 'Assignee', filter: true }, { k: 'related', label: 'Related to' },
-          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || '9999'; }, fmt: function (t) { return esc(t.due); } },
+          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, fmt: function (t) { return esc(t.due); } },
           { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { return taskState(t) === 'todo' && t.records ? btn('Mark done', 'data-act="resolve" data-id="' + t.id + '"', 'sm') : ''; } }
         ] });
     }
@@ -658,7 +658,7 @@
       if (id === 'headcount') { cfg.rows = D.people.map(function (p) { return { id: p.id, p: p }; });
         cfg.cols = [name, emp, dept, office, { k: 'type', label: 'Employment type', filter: true, get: function (r) { return r.p.empType; } }, { k: 'start', label: 'Start date', get: function (r) { return r.p.start; }, fmt: function (r) { return esc(fmtD(r.p.start)); } }]; }
       if (id === 'moves') { var mv = [];
-        D.people.forEach(function (p) { if (p.start && p.start >= '2026-11-01') mv.push({ id: p.id + '-in', p: p, ev: p.start < '2026-12-01' ? 'Joined in November' : 'Joining later', date: p.start }); if (p.lastDay) mv.push({ id: p.id + '-out', p: p, ev: 'Leaving', date: isoOf(p.lastDay) }); });
+        D.people.forEach(function (p) { if (p.start && p.start >= '2026-11-01') mv.push({ id: p.id + '-in', p: p, ev: p.start <= D.today ? 'Joined in November' : 'Joining later', date: p.start }); if (p.lastDay) mv.push({ id: p.id + '-out', p: p, ev: 'Leaving', date: isoOf(p.lastDay) }); });
         cfg.rows = mv; cfg.sort = 'date'; cfg.empty = 'No joiners or leavers.';
         cfg.views = [['all', 'Joiners and leavers', function () { return true; }], ['in', 'Joiners', function (r) { return r.ev !== 'Leaving'; }], ['out', 'Leavers', function (r) { return r.ev === 'Leaving'; }]];
         cfg.cols = [name, dept, { k: 'ev', label: 'Change', filter: true, get: function (r) { return r.ev; } }, { k: 'date', label: 'Date', get: function (r) { return r.date; }, fmt: function (r) { return esc(fmtD(r.date)); } }]; }
@@ -833,12 +833,17 @@
       if (t.hasAttribute('data-calq')) { st.calQ = t.value; rerender('[data-calq]'); return; }
       if (t.hasAttribute('data-chatq')) { st.chatQ = t.value; rerender('[data-chatq]'); return; }
       if (e.target.getAttribute('data-act') === 'q') { st.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-act="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
+    /* keep Tab inside a dialog or sheet; focus that starts outside the list (the heading) wraps too */
+    function trap(e, f) {
+      var i = f.indexOf(document.activeElement); if (!f.length) return;
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+    }
     root.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; rerender('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
-      if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); if (e.shiftKey && document.activeElement === fd[0]) { e.preventDefault(); fd[fd.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === fd[fd.length - 1]) { e.preventDefault(); fd[0].focus(); } return; }
+      if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
       if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('.me').focus(); } return; }
-      if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); var first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+      if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.sheet button, .sheet a, .sheet input, .sheet select, .sheet textarea')); trap(e, f); }
     });
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { if (st.route.indexOf('person-') === 0 && !mq.matches) { st.drawer = st.route.slice(7); st.route = 'people'; } render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });

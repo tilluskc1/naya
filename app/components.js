@@ -203,7 +203,7 @@
     var rid = tRid(cfg), selected = !!(cfg.select && tSel(t));
     var rows = selected ? tRows(cfg, t, true).filter(function (r) { return t.sel[rid(r)]; }) : tRows(cfg, t);
     var vis = tVis(cfg, t).filter(function (c) { return !(c.nosort && c.sr); }), cols = vis.filter(function (c) { return !c.money || t.pay; });
-    var q = function (v) { if (typeof v !== 'number') { v = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; } return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var q = function (v) { if (typeof v !== 'number') { v = v == null ? '' : String(v); if (/^\s*[=+\-@＝＋－＠]|^[\t\r\n]/.test(v)) v = "'" + v; } return '"' + String(v).replace(/"/g, '""') + '"'; };
     var line = function (vals) { return vals.map(q).join(',') + '\r\n'; };
     var text = '\uFEFF' + line(cols.map(function (c) { return c.label; })) + rows.map(function (r) { return line(cols.map(function (c) { return tVal(c, r); })); }).join('');
     var name = String(cfg.label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'table';
@@ -274,6 +274,7 @@
     if (act === 'tfilters') { s.filters = !s.filters; return { focus: '[data-act="tfilters"][data-v="' + k + '"]' }; }
     if (act === 'tcols') { s.cols = !s.cols; return { focus: '[data-act="tcols"][data-v="' + k + '"]' }; }
     if (act === 'texport') {
+      if (s.cfg.status) return { toast: 'Nothing to export until the table loads.', stay: true };
       var out = tCsv(s.cfg, s); tDownload(out.name, out.text);
       return { toast: 'Downloaded ' + out.name + ', ' + out.rows + (out.selected ? ' selected' : '') + (out.rows === 1 ? ' row.' : ' rows.') + (out.omitted ? ' Pay columns left out. Turn on Show pay to include them.' : ''), stay: true };
     }

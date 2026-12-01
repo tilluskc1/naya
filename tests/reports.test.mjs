@@ -106,3 +106,47 @@ test('reports: a person added at runtime with no salary has no pay and is left o
   assert.deepEqual(D.payTotals('2026-11'), before);
   assert.equal(D.company.people, 73);
 });
+
+/* screens.js under a stub DOM: enough to render a route and read the table state */
+const loadApp = (route, state) => {
+  const ctx = { innerWidth: 1440, scrollTo() {}, addEventListener() {}, setTimeout, clearTimeout }, w = ctx; ctx.window = ctx;
+  vm.runInNewContext(src('data.js'), ctx); vm.runInNewContext(src('components.js'), ctx); vm.runInNewContext(src('screens.js'), ctx);
+  const root = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  return { D: w.NayaData, T: w.NayaTable, app: w.NayaApp.mount(root, route, { state: state || {} }) };
+};
+
+test('csv: tasks with no due date export a readable value that still sorts last', () => {
+  const { D, T, app } = loadApp('tasks');
+  D.tasks.push({ id: 'nodue', state: 'todo', group: 'later', title: 'No due date task', due: 'No date', app: 'Payroll', assignee: 'You', related: 'Meridian India' });
+  app.go('today'); app.go('tasks');
+  const s = app.state.tb.tasks; s.sort = 'due'; s.dir = 1;
+  const out = T.csv(s.cfg, s), L = out.text.slice(1).split('\r\n').filter(Boolean);
+  const di = L[0].split(',').indexOf('"Due date"');
+  assert.ok(di > -1);
+  assert.ok(!out.text.includes('9999'), 'no sort placeholder in the CSV');
+  const last = L[L.length - 1];
+  assert.match(last, /No due date task/); assert.match(last, /"No set date"/);
+});
+
+test('csv: formula guard covers leading spaces, new lines and full-width signs, strings only', () => {
+  const c = { label: 'X', rows: [{ id: 1, a: '  =1', b: '\n@x', c: '＝SUM(1)', d: '＋1', e: '－1', f: '＠x', g: ' plain', h: -3 }], cols: 'abcdefgh'.split('').map((k) => ({ k, label: k })) };
+  const L = T.csv(c, T.state(c)).text.slice(1).split('\r\n');
+  assert.equal(L[1], `"'  =1","'\n@x","'＝SUM(1)","'＋1","'－1","'＠x"," plain","-3"`);
+});
+
+test('export: nothing downloads while the table is loading or has failed', () => {
+  ['loading', 'error'].forEach((status) => {
+    const c = cfg(); c.status = status; const t = T.state(c); T.render('k', c, t, 'u');
+    const a = { getAttribute: (n) => ({ 'data-act': 'texport', 'data-v': 'k', 'data-n': '5' })[n] };
+    const r = T.handle({ type: 'click', target: { getAttribute: () => null, closest: () => a } }, { k: t }); /* no document here: a download would throw */
+    assert.ok(r && r.stay && /load/i.test(r.toast), status + ' ' + (r && r.toast));
+  });
+});
+
+test('reports: a hire starting after today reads Joining later, not Joined in November', () => {
+  const { D, T, app } = loadApp('reports', { repTab: 'all', report: 'moves' });
+  const p = D.person.kavya; p.start = '2026-11-28'; D.recompute(); app.go('today'); app.go('reports');
+  const s = app.state.tb['rep-moves'], L = T.csv(s.cfg, s).text.split('\r\n');
+  assert.match(L.find((l) => l.startsWith('"Kavya')), /"Joining later"/);
+  assert.ok(L.some((l) => /"Joined in November"/.test(l)), 'earlier November joiners still say joined');
+});
