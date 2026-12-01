@@ -127,6 +127,7 @@ button.chip[aria-pressed="true"]{background:var(--action);color:var(--on-action)
 .tile__l{font-size:var(--fs-2xs);color:var(--text)}
 .tile__v{margin-top:2px;font-size:var(--fs-md);font-weight:var(--fw-semibold);color:var(--text-strong);letter-spacing:.01em;overflow-wrap:anywhere}
 .tile mark{background:none;color:var(--diff);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+a.linkbtn{display:inline-flex;align-items:center}
 .hero .linkbtn{margin-top:var(--s-3)}
 .why{display:flex;flex-direction:column;gap:var(--s-2);font-size:var(--fs-sm);color:var(--text)}
 .source{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:2.75rem;padding:0 var(--s-4);border:0;border-radius:var(--r-pill);background:var(--accent-tint);color:var(--accent-text);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
