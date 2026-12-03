@@ -46,12 +46,13 @@
   }
   /* re-render, then focus a selector (or keep focus on the same data-na control when it still exists) */
   function paint(el, view, html, focus) {
-    var a = document.activeElement, keep = a && view.contains(a) ? a.getAttribute('data-na') : null;
+    var a = document.activeElement, had = !!(a && view.contains(a)), keep = had ? a.getAttribute('data-na') : null;
     view.innerHTML = html;
     var f = focus ? $(focus, view) : keep ? $('[data-na="' + keep + '"]', view) : null;
-    if (!f && a && el.contains(a) === false && keep) f = $('[data-na-focus]', view) || $('#' + el.getAttribute('aria-labelledby'), view);
+    if (!f && had) f = $('[data-na-focus]', view) || $('#' + el.getAttribute('aria-labelledby'), view);
     if (f) f.focus();
   }
+  var nameOf = function (x) { return x && typeof x === 'object' ? x.name : x; };
 
   /* ---------- source chips ---------- */
   function source(s) {
@@ -323,7 +324,8 @@
   function run(el, c) {
     c = c || {};
     var id = uid('run'), timer = null;
-    var steps = (c.steps || []).map(function (s) { return { label: s.label, note: s.note || '', status: s.status || 'todo', ms: s.ms || 1400, wait: s.wait }; });
+    var steps = (c.steps || []).map(function (s) { return { label: s.label, note: s.note || '', status: s.status || 'todo', ms: s.ms || 1400, wait: s.wait, fail: s.fail, doneNote: s.doneNote }; });
+    var handName = nameOf(c.handTo);
     var st = { state: c.state || 'ready', result: '' };
     var view = shell(el, 'n-agentrun', id);
     var names = function (f) { return steps.filter(f).map(function (s) { return s.label; }); };
@@ -357,10 +359,9 @@
         h += '<div class="n-agent-sum n-agent-sum--warn"><p><b>Naya needs a decision.</b> ' + esc(wt.text || '') + '</p></div><div class="n-agent-acts">' +
           (wt.href ? '<a class="n-btn n-btn--primary" href="' + esc(wt.href) + '" data-na="decide">' + esc(wt.label || 'Open the decision') + '</a>' : btn('primary', 'decide', esc(wt.label || 'Open the decision'))) + btn('ghost', 'cancel', 'Cancel job') + '</div>';
       }
-      if (s === 'failed') h += summary() + '<div class="n-agent-acts">' + btn('primary', 'retry', 'Retry ' + esc(lowerFirst(names(function (x) { return x.status === 'failed'; })[0] || 'the step'))) + (c.handTo ? btn('secondary', 'hand', 'Hand to ' + esc(c.handTo)) : '') + '</div>';
+      if (s === 'failed') h += summary() + (st.handed ? done(st.handed) : '<div class="n-agent-acts">' + btn('primary', 'retry', 'Retry ' + esc(lowerFirst(names(function (x) { return x.status === 'failed'; })[0] || 'the step'))) + (handName ? btn('secondary', 'hand', 'Hand to ' + esc(handName)) : '') + '</div>');
       if (s === 'cancelled') h += summary();
       if (s === 'done') h += '<div class="n-agent-done">' + icon('check', 'ic--sm') + '<p tabindex="-1" data-na-focus>' + esc(c.doneText || 'Done. Nothing changes until a person approves it.') + '</p></div>' + (c.open ? '<div class="n-agent-acts"><a class="n-btn n-btn--primary" href="' + esc(c.open.href || '#') + '">' + esc(c.open.label) + '</a></div>' : '');
-      if (st.result && s === 'failed' && st.handed) h += done(st.handed);
       return h;
     }
     function render(focus) { paint(el, view, html(), focus); }
@@ -396,7 +397,7 @@
         steps[i].status = 'running'; steps[i].note = steps[i].wait && steps[i].wait.after || steps[i].note; derive(); render('#' + id + '-t'); say(el, steps[i].label + ': in progress.'); advance();
       }
       else if (a === 'retry') { if (typeof c.onRetry === 'function') { c.onRetry(i); return; } steps[i].status = 'running'; steps[i].note = 'Second try'; derive(); render('#' + id + '-t'); say(el, steps[i].label + ': in progress, second try.'); advance(); }
-      else if (a === 'hand') { st.handed = 'Handed to ' + c.handTo + ' at ' + clock() + ' with the steps above.'; st.result = 'x'; render('[data-na-focus]'); say(el, st.handed); if (typeof c.onHand === 'function') c.onHand(); }
+      else if (a === 'hand') { st.handed = 'Handed to ' + handName + ', ' + clock() + ', with the steps above. Naya won\'t retry.'; render('.n-agent-done [data-na-focus]'); say(el, st.handed); if (typeof c.onHand === 'function') c.onHand(); }
     });
     render();
     return { step: step, start: function () { st.state = 'running'; render(); advance(); }, pause: function () { var b = $('[data-na="pause"]', view); if (b) b.click(); }, resume: function () { var b = $('[data-na="resume"]', view); if (b) b.click(); }, cancel: function () { var b = $('[data-na="cancel"]', view); if (b) b.click(); }, el: el };
@@ -408,7 +409,7 @@
     c = c || {};
     var kind = c.kind || 'retry', id = uid('fail'), st = { state: 'open', result: '' };
     var view = shell(el, 'n-agentfail n-agentfail--' + kind, id);
-    var hand = c.handTo || null;
+    var hand = c.handTo ? (typeof c.handTo === 'object' ? c.handTo : { name: c.handTo }) : null;
     function html() {
       var b = FAIL_BADGE[kind], h = '';
       h += '<div class="n-agent-top">' + badge(b[0], b[1]) + byNaya('Naya') + '</div>';
@@ -434,7 +435,7 @@
         if (typeof c.onRetry === 'function') c.onRetry(end); else setTimeout(function () { end(true, c.retryDone); }, 900);
       } else if (a === 'hand') {
         st.state = 'handed'; st.result = 'Handed to ' + hand.name + ', ' + clock() + '. ' + first(hand.name) + ' got the context above. Naya won\'t retry this.';
-        render('[data-na-focus]'); say(el, st.result); if (typeof c.onHand === 'function') c.onHand();
+        render('.n-agent-done [data-na-focus]'); say(el, st.result); if (typeof c.onHand === 'function') c.onHand();
       } else if (a === 'undo') { st.state = 'open'; render('[data-na="hand"]'); say(el, 'Undone. ' + hand.name + ' won\'t get it.'); }
     });
     render();

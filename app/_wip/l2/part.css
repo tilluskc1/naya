@@ -1,0 +1,104 @@
+
+/* ---------- 13. Naya agent (added 3 Dec 2026) ----------
+   The agent reads and drafts; a person decides. Cards are solid --surface plates with no border (surface + shadow).
+   n-answer (streamed answer), n-source--denied|--stale, n-action (+ --pay), n-approval, n-agentrun, n-agentfail, n-nudge, n-agentlog. */
+.n-mark--sm{width:1.5rem;height:1.5rem;font-size:var(--fs-2xs)}
+.n-agent-view{display:contents}
+.n-agent-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3)}
+.n-agent-by{display:inline-flex;align-items:center;gap:var(--s-2);font-size:var(--fs-xs);color:var(--text-muted)}
+.n-agent-top .n-agent-by{margin-left:auto}
+.n-agent-title{font:var(--fw-semibold) var(--fs-h3)/var(--lh-h3) var(--font);color:var(--text-strong)}
+.n-agent-title:focus,.n-agent-done p:focus,.n-agent-result:focus,.n-agent-sum:focus,.n-agent-collapsed p:focus{outline:none}
+.n-agent-title:focus-visible,.n-agent-done p:focus-visible,.n-agent-result:focus-visible,.n-agent-sum:focus-visible,.n-agent-collapsed p:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-xs)}
+.n-agent-meta{font-size:var(--fs-sm);color:var(--text-muted)}
+.n-agent-label{font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--text-muted)}
+.n-agent-src{display:flex;flex-direction:column;gap:var(--s-2)}
+.n-agent-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.n-agent-list{display:grid;gap:2px;padding-left:1.125rem;list-style:disc}
+.n-agent-done{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);min-height:2.75rem;border-radius:var(--r-md);background:var(--success-bg);color:var(--success-ink);font-size:var(--fs-sm)}
+.n-agent-done p{flex:1 1 12rem;color:var(--text-strong);padding:var(--s-2) 0}
+.n-agent-done .n-btn{margin-left:auto}
+.n-agent-result{display:flex;align-items:flex-start;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);font-size:var(--fs-sm)}
+.n-agent-result .ic{margin-top:2px;flex:none}
+.n-agent-sum{display:grid;gap:var(--s-1);padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);font-size:var(--fs-sm)}
+.n-agent-sum b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.n-agent-sum--warn{background:var(--warning-bg)}
+.n-agent-collapsed{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);font-size:var(--fs-sm);color:var(--text)}
+.n-agent-collapsed p{flex:1 1 12rem}
+.n-agent-collapsed .n-btn{margin-left:auto}
+
+/* source chip variants (the base chip is .n-source) */
+.n-source__note{font-weight:var(--fw-regular)}
+.n-source__note::before{content:"·";margin-right:6px}
+.n-source--denied{background:var(--surface-3);color:var(--text);cursor:default}
+.n-source--denied:hover{text-decoration:none}
+.n-source--stale{background:var(--warning-bg);color:var(--warning-ink)}
+
+/* 1. streamed answer: lives inside .n-bubble */
+.n-answer{display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
+.n-answer > :empty{display:none}
+.n-answer:focus{outline:none}
+.n-answer:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:var(--r-xs)}
+.n-answer__status{display:flex;align-items:center;gap:var(--s-2);min-height:1.5rem;font-size:var(--fs-sm);color:var(--text-muted)}
+.n-answer__spin{width:1rem;height:1rem;border-width:2px}
+.n-answer__body{display:flex;flex-direction:column;gap:var(--s-2);color:var(--text);font-size:var(--fs-md);line-height:var(--lh-md)}
+.n-answer[data-state="streaming"] .n-answer__body > p:last-child::after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-0.15em;background:var(--accent)}
+.n-answer__notice{display:flex;align-items:flex-start;gap:var(--s-2);padding:var(--s-3);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);font-size:var(--fs-sm)}
+.n-answer__notice .ic{margin-top:2px;flex:none}
+.n-answer__notice--warn{background:var(--warning-bg);color:var(--warning-ink)}
+
+/* 3-6. agent cards: solid plates, no border */
+.n-action,.n-approval,.n-agentrun,.n-agentfail{display:flex;flex-direction:column;gap:var(--s-4);min-width:0;padding:var(--s-5);border-radius:var(--r-xl);background:var(--surface);color:var(--text);box-shadow:var(--e-1)}
+.n-action .n-compare{margin-top:0}
+.n-action .n-compare dd{font-weight:var(--fw-semibold)}
+.n-action__text{padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-strong);font-size:var(--fs-md);white-space:pre-line;margin:0}
+.n-action .n-note,.n-agentfail .n-note{font-size:var(--fs-sm)}
+.n-action .n-check,.n-approval .n-check{min-height:2.75rem;align-items:center}
+.n-action .n-check input,.n-approval .n-check input{margin-top:0}
+.n-action__reason{min-height:4.5rem}
+.n-action.is-collapsed{padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5)}
+/* approval */
+.n-approval__due{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong)}
+.n-approval__from{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3);font-size:var(--fs-sm);color:var(--text)}
+.n-approval__from b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.n-approval__from .n-agent-by{margin-left:auto}
+.n-approval__chain{margin-top:var(--s-1)}
+.n-approval__chain .is-back .n-tl-dot{border-color:var(--warning-mark);color:var(--warning-ink)}
+.n-approval__comments{display:grid;gap:var(--s-2)}
+.n-approval__comments li{padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);font-size:var(--fs-sm)}
+.n-approval__comments b{color:var(--text-strong)}
+.n-approval__compose{gap:var(--s-2)}
+/* multi-step job */
+.n-agentrun__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:var(--s-3)}
+.n-agentrun__steps li{align-items:start}
+.n-agentrun__steps .n-r{align-self:start}
+.n-agentrun__steps .is-failed .n-tl-dot{background:var(--danger-bg);border-color:var(--danger-mark);color:var(--danger-ink)}
+.n-agentrun__steps .is-waiting .n-tl-dot{background:var(--warning-bg);border-color:var(--warning-mark);color:var(--warning-ink)}
+/* error and hand-off */
+.n-agentfail p{font-size:var(--fs-md)}
+.n-agentfail .n-agent-sum p,.n-agentfail .n-agent-done p{font-size:var(--fs-sm)}
+/* 7. nudge: the agent starts; a quiet card, never a second feature card */
+.n-nudge{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-3);padding:var(--s-4) var(--s-5);border-radius:var(--r-xl);background:var(--frost-strong-bg);color:var(--text);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
+.n-nudge.is-collapsed{grid-template-columns:minmax(0,1fr);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5)}
+.n-nudge__body{display:flex;flex-direction:column;gap:var(--s-2);min-width:0}
+.n-nudge__facts{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);font-size:var(--fs-sm)}
+.n-nudge__facts > div{display:flex;gap:6px}
+.n-nudge__facts dt{color:var(--text-muted)}
+.n-nudge__facts dd{color:var(--text-strong);font-weight:var(--fw-medium)}
+.n-nudge .n-agent-acts{margin-top:var(--s-1)}
+/* 8. activity log */
+.n-agentlog{background:var(--surface);color:var(--text);border-radius:var(--r-xl);padding:var(--s-1) var(--s-5);box-shadow:var(--e-1)}
+.n-agentlog li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:var(--s-3);padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.n-agentlog li:first-child{border-top:0}
+.n-agentlog__what{font-size:var(--fs-sm);color:var(--text)}
+.n-agentlog__what b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.n-agentlog__what .n-badge{height:1.375rem;vertical-align:1px}
+.n-agentlog__meta{margin-top:2px;font-size:var(--fs-xs);color:var(--text-muted)}
+.n-agentlog time{font-size:var(--fs-xs);color:var(--text-muted);white-space:nowrap;padding-top:2px}
+@media (max-width:760px){
+  .n-agentlog li{grid-template-columns:auto minmax(0,1fr)}
+  .n-agentlog time{grid-column:2;padding-top:0}
+  .n-agentrun__head{grid-template-columns:auto minmax(0,1fr)}
+  .n-agentrun__head > .n-badge{grid-column:2;justify-self:start}
+  .n-agent-top .n-agent-by,.n-approval__due,.n-approval__from .n-agent-by{margin-left:0}
+}
