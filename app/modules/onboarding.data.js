@@ -232,6 +232,42 @@
     }
     return { ok: true };
   };
+  /* ---------- remove a joiner's plan (Remove plan on the plan page) ----------
+     Allowed only while nothing has happened yet: before the start date, no task ticked, nothing sent by Naya and the
+     welcome kit not mid-run. A joiner who came from Hiring goes back to "Hired, onboarding not started" there. */
+  function candidateOf(j) {
+    var H = D.hiring; if (!H || !H.cand) return null;
+    return (j.candidateId && H.cand[j.candidateId]) || (H.candidates || []).filter(function (x) { return x.onboarding && x.onboarding.ref === j.id; })[0] || null;
+  }
+  O.candidateOf = candidateOf;
+  O.canRemovePlan = function (id) {
+    var j = O.joinerById(id), n = first(j && j.name);
+    if (!j) return { error: 'gone', message: 'This joiner is not in onboarding any more.' };
+    if (j.personId) return { error: 'employee', message: n + ' is already an employee, so the plan stays. Change tasks on the plan instead.' };
+    if (j.start <= D.today) return { error: 'started', message: n + ' ' + (j.start === D.today ? 'starts today' : 'started on ' + label(j.start)) + '. A plan can only be removed before the start date.' };
+    var done = tasksOf(j).filter(function (t) { return t.done; }).length;
+    if (done) return { error: 'tasks', message: (done === 1 ? '1 task is' : done + ' tasks are') + ' already done on ' + n + '’s plan. A plan with done tasks can’t be removed.' };
+    if (Object.keys(j.job.sent).length) return { error: 'sent', message: 'Something was already sent for ' + n + ', so the plan can’t be removed.' };
+    if (j.job.state === 'running') return { error: 'running', message: 'Naya is preparing ' + n + '’s welcome kit. Pause or cancel it first.' };
+    return { ok: true };
+  };
+  /* returns { ok, joiner, candidate, undo } or { error, message }. Undo puts the plan back exactly as it was. */
+  O.removePlan = function (id, by) {
+    var chk = O.canRemovePlan(id); if (chk.error) return chk;
+    var j = O.joinerById(id), idx = O.joiners.indexOf(j), c = candidateOf(j), was = c ? c.onboarding : null, line = null;
+    O.joiners.splice(idx, 1);
+    if (c && c.onboarding) {
+      c.onboarding = null;
+      if (c.activity) { line = { at: D.today + 'T09:00', who: by || D.me.name, what: 'Removed the onboarding plan' }; c.activity.unshift(line); }
+    }
+    return { ok: true, joiner: j, candidate: c, undo: function () {
+      if (O.joinerById(id)) return { error: 'changed', message: 'Someone with this id is in onboarding again. Nothing was undone.' };
+      if (c && (c.onboarding || c.stage !== 'hired')) return { error: 'changed', message: c.name + ' changed in Hiring since. Nothing was undone.' };
+      O.joiners.splice(Math.min(idx, O.joiners.length), 0, j);
+      if (c) { c.onboarding = was; var k = line && c.activity ? c.activity.indexOf(line) : -1; if (k > -1) c.activity.splice(k, 1); }
+      return { ok: true };
+    } };
+  };
   /* called by the Hiring area when a candidate is hired: c = { name, position, department, location, managerId, joinDate, email, fromCandidate } */
   O.startFromCandidate = function (c) {
     c = c || {};

@@ -189,13 +189,19 @@
     var r = A.correct(dl.person, dl.date, { in: dl.in, out: dl.out || '' }, dl.reason);
     if (r.error) {
       var msgs = { reason: ['reason', 'Add a reason. It goes in the log.'], time: [r.field === 'out' ? 'out' : 'in', 'Enter a time like 09:30.'], order: ['out', 'Check-out must be after check-in.'], nochange: ['form', 'That is the time already recorded. Change a time first.'], locked: ['form', A.lockedReason], future: ['form', 'A time cannot be later than now (' + A.now + ') or on a day that has not happened.'], day: ['form', 'This day cannot be corrected.'], task: ['form', 'This day is a payroll task.'] };
-      var m = msgs[r.error] || ['form', 'Could not save the correction.']; dl.err[m[0]] = m[1];
+      var m = msgs[r.error] || ['form', r.message || 'Could not save the correction.'];
+      /* the data layer's own sentence wins (loss of pay, a past day without a check-out, a time later than now), on the field it names */
+      if (r.message) m = [r.error === 'time' ? (r.field === 'out' ? 'out' : 'in') : 'form', r.message];
+      else if (r.error === 'future' && r.field === 'now') m = ['form', msgs.future[1]];
+      dl.err[m[0]] = m[1];
       api.rerender(m[0] === 'reason' ? '[name="reason"]' : m[0] === 'out' ? '[name="cout"]' : m[0] === 'in' ? '[name="cin"]' : '.n-dialog h2'); return;
     }
     var entry = r.entry, name = first(dl.person), dayText = fmt(dl.date);
     closeDialog(api);
-    api.toast('Corrected ' + name + ', ' + dayText + ': ' + (entry.to.in || '') + ' to ' + (entry.to.out || '') + '. Logged.', 'Undo', function () { var u = A.undoCorrect(entry.id); if (u.error) api.toast('Could not undo. The day changed again.'); api.render(); });
+    var times = entry.to.in && entry.to.out ? entry.to.in + ' to ' + entry.to.out : entry.to.in ? 'in at ' + entry.to.in : entry.to.out ? 'out at ' + entry.to.out : 'no times';
+    api.toast('Corrected ' + name + ', ' + dayText + ': ' + times + '. Logged.', 'Undo', function () { var u = A.undoCorrect(entry.id); if (u && u.error) { api.toast(undoCorrectMsg(u)); return; } api.render(); api.toast('Correction undone.'); });
   }
+  function undoCorrectMsg(u) { return u.message || (u.error === 'locked' ? A.lockedReason : 'Could not undo. The day changed again.'); }
   function taskDayDialog(api) {
     var dl = api.ms.dlg, t = D.task[dl.task], dec = D.decisionOf(dl.task);
     var body = dlgBody('<p class="dlg-p">' + esc(person(dl.person).name) + ' has no check-out on ' + esc(fmt(dl.date)) + '. It is a payroll task: ' + esc(dec ? dec.status + ' (' + dec.by + ')' : 'waiting for a decision') + '. Pay for the day is decided on the task, so you cannot correct the time here.</p><div class="n-alert" role="note">' + api.icon('info', 'ic--sm') + '<div>' + esc(t ? t.risk : '') + '</div></div>');
@@ -257,11 +263,12 @@
     var res = A.decide(dl.id, action, note);
     if (res.error) {
       if (res.error === 'note') { dl.err.note = 'Write what ' + first(r.person) + ' needs to change. A note is required to send a request back.'; api.rerender('[name="note"]'); return; }
-      api.toast(res.error === 'locked' ? A.lockedReason : res.error === 'task' ? 'This request is a payroll task. Decide it there.' : res.error === 'decided' ? 'Someone already decided this request.' : 'Could not save the decision.'); closeDialog(api); return;
+      /* loss of pay, a day that can't change, a run that is locked: say why and keep the dialog, so sending it back stays one click away */
+      api.toast(res.message || (res.error === 'locked' ? A.lockedReason : res.error === 'task' ? 'This request is a payroll task. Decide it there.' : res.error === 'decided' ? 'Someone already decided this request.' : res.error === 'day' ? 'This day can’t be changed, so the request can’t be approved. Send it back with a note.' : 'Could not save the decision.')); return;
     }
     var snap = res.snap, name = first(r.person), id = r.id;
     closeDialog(api, '[data-mact="rgopen"][data-v="' + id + '"]');
-    api.toast(action === 'approve' ? 'Approved ' + id + '. ' + name + '’s timesheet for ' + fmt(r.date) + ' is updated.' : 'Sent ' + id + ' back to ' + name + ' with your note.', 'Undo', function () { var u = A.undoDecide(snap); if (u.error) api.toast('Could not undo. The request changed again.'); api.render(); });
+    api.toast(action === 'approve' ? 'Approved ' + id + '. ' + name + '’s timesheet for ' + fmt(r.date) + ' is updated.' : 'Sent ' + id + ' back to ' + name + ' with your note.', 'Undo', function () { var u = A.undoDecide(snap); if (u && u.error) { api.toast(u.message || (u.error === 'locked' ? A.lockedReason : 'Could not undo. The request changed again.')); return; } api.render(); api.toast('Undone. ' + id + ' is pending again.'); });
   }
 
   /* ================= Shifts ================= */
@@ -317,7 +324,12 @@
     if (r.error) { api.rerender('.n-dialog h2'); return; }
     var snap = r.snap, names = r.moves.map(function (m) { return first(m.person); });
     closeDialog(api);
-    api.toast((r.moves.length > 1 ? names[0] + ' and ' + names[1] + ' swapped on ' : names[0] + ' moved on ') + fmt(dl.iso) + '. ' + (r.published ? plural(r.notify.length, 'person', 'people') + ' told.' : 'Nobody is told until you publish.'), 'Undo', function () { A.roster.undoSwap(snap); api.render(); });
+    api.toast((r.moves.length > 1 ? names[0] + ' and ' + names[1] + ' swapped on ' : names[0] + ' moved on ') + fmt(dl.iso) + '. ' + (r.published ? plural(r.notify.length, 'person', 'people') + ' told.' : 'Nobody is told until you publish.'), 'Undo', function () {
+      var u = A.roster.undoSwap(snap); if (u && u.error) { api.toast(u.message || 'The roster changed again since. Nothing was undone.'); return; }
+      api.render();
+      var told = (u.notify || []).map(function (pid) { return first(pid); });
+      api.toast('Shift change undone.' + (told.length ? ' ' + (told.length > 2 ? told.slice(0, -1).join(', ') + ' and ' + told[told.length - 1] : told.join(' and ')) + (told.length === 1 ? ' is' : ' are') + ' told again.' : ''));
+    });
   }
   function pubDialog(api) {
     var ms = api.ms, wk = A.roster.week(ms.rosterWeek), list = A.roster.notifyList(ms.rosterWeek), N = A.roster.N;
@@ -369,9 +381,9 @@
     var dl = api.ms.dlg, vals = {}; A.policyFields.forEach(function (f) { vals[f.k] = form.elements[f.k].value; }); dl.vals = vals; dl.err = {};
     var r = A.setPolicy(vals);
     if (r.error === 'invalid') { dl.err = r.problems; var k = Object.keys(r.problems)[0]; api.rerender('[name="' + k + '"]'); return; }
-    if (r.error) { closeDialog(api); api.toast(A.lockedReason); return; }
+    if (r.error) { api.toast(r.message || A.lockedReason); return; }
     var prev = r.prev; closeDialog(api);
-    api.toast('Policy saved. November attendance is recalculated.', 'Undo', function () { A.restorePolicy(prev); api.render(); });
+    api.toast('Policy saved. November attendance is recalculated.', 'Undo', function () { var u = A.restorePolicy(prev); if (u && u.error) { api.toast(u.message || 'The policy was changed again since. Nothing was undone.'); return; } api.render(); api.toast('Policy is back as it was.'); });
   }
 
   /* ================= module ================= */
@@ -416,7 +428,7 @@
       if (name === 'tsscope') { ms.tsScope = v; if (v === 'team') ms.tsView = 'week'; api.rerender('[data-mact="tsscope"][data-v="' + v + '"]'); return; }
       if (name === 'tsview') { ms.tsView = v; api.rerender('[data-mact="tsview"][data-v="' + v + '"]'); return; }
       if (name === 'tsnav') { var nx = A.addDays(ms.tsWeek, v === 'prev' ? -7 : 7); if (nx >= '2026-11-02' && nx <= '2026-11-30') ms.tsWeek = nx; api.rerender(sel); return; }
-      if (name === 'undolog') { var u = A.undoCorrect(v); api.toast(u.error ? 'Could not undo. The day changed again.' : 'Correction undone.'); api.rerender('[data-mact="tab"][data-v="timesheets"]'); return; }
+      if (name === 'undolog') { var u = A.undoCorrect(v); api.toast(u && u.error ? undoCorrectMsg(u) : 'Correction undone.'); api.rerender('[data-mact="tab"][data-v="timesheets"]'); return; }
       if (name === 'rgopen') { openDialog(api, 'decide', { id: v, back: false, note: '', err: {} }, sel); return; }
       if (name === 'rgback') { ms.dlg.back = v === 'on'; api.rerender(v === 'on' ? '[name="note"]' : '[data-mact="rgback"]'); return; }
       if (name === 'rwnav') { var wi = A.roster.weeks.indexOf(ms.rosterWeek) + (v === 'prev' ? -1 : 1); if (wi >= 0 && wi < A.roster.weeks.length) ms.rosterWeek = A.roster.weeks[wi]; api.rerender(sel); return; }
@@ -431,7 +443,7 @@
       if (name === 'policy') return submitPolicy(api, form);
       if (name === 'publish') {
         var ms = api.ms, wk = ms.rosterWeek, r = A.roster.publish(wk);
-        if (r.error) { closeDialog(api); api.toast(r.error === 'coverage' ? 'Some shifts are under the minimum. Fix them before publishing.' : 'This roster is already published.'); return; }
+        if (r.error) { api.toast(r.message || (r.error === 'coverage' ? 'Some shifts are under the minimum. Fix them before publishing.' : r.error === 'published' ? 'This roster is already published.' : r.error === 'past' ? 'This week has started. Only later weeks can be published.' : 'This week is not on the roster.')); return; }
         closeDialog(api, '[data-mact="pubopen"]'); api.toast('Roster published. ' + plural(r.notified.length, 'person', 'people') + ' told.');
       }
     },

@@ -191,6 +191,25 @@ test('finding 28: request due dates agree with the payroll tasks in app/data.js'
   assert.match(kavya.message, /Tue 24 Nov/);
 });
 
+test('fixC D4: an employee signing their own letter signs as themselves; a company signer signs for the company', () => {
+  const D = load(), X = D.docs;
+  /* HR (the signed-in person) signs a two-signer letter for an employee: for the company */
+  const a = X.sendForSignature('offer', 'kavya'); assert.ok(a.ok);
+  assert.ok(X.sign(a.doc.id, 'Aarav Rao', { attested: true }).ok);
+  assert.ok(a.doc.history.some(h => h.who === 'Aarav Rao' && h.what === 'Signed for the company'));
+  /* HR alone on a letter: still a company signature */
+  const c = X.sendForSignature('experience', 'gaurav-shah'); assert.ok(c.ok);
+  assert.ok(X.sign(c.doc.id, 'Aarav Rao', { attested: true }).ok);
+  assert.ok(c.doc.history.some(h => h.who === 'Aarav Rao' && h.what === 'Signed for the company'));
+  /* the employee persona signs their own letter: Signed, never for the company */
+  D.setPersona('employee');
+  const me = D.viewer(), d = find(D, me.id, 'Salary revision letter');
+  assert.equal(X.waitingOn(d).name, me.name);
+  assert.ok(X.sign(d.id, me.name, { attested: true }).ok);
+  assert.ok(d.history.some(h => h.who === me.name && h.what === 'Signed'));
+  assert.ok(!d.history.some(h => h.who === me.name && h.what === 'Signed for the company'));
+});
+
 test('requests() is a copy: callers cannot change the store', () => {
   const D = load(), X = D.docs, n = X.requests().length;
   X.requests().push({ id: 'x' }); X.requests().length = 0;

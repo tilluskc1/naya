@@ -204,6 +204,51 @@ test('a hire with onboarding started cannot be undone or moved until the plan is
   assert.equal(c.stage, 'offer'); assert.equal(c.onboarding, null);
 });
 
+test('fixC E2: removePlan sends a Hiring joiner back to "hired, onboarding not started", and undo restores it exactly', () => {
+  const D = loadBoth(), O = D.onboard, H = D.hiring, c = H.cand['lavanya-gowda'];
+  assert.equal(c.stage, 'hired'); assert.equal(c.onboarding, null);
+  assert.ok(H.startOnboarding(c.id).ok);
+  const id = c.onboarding.ref, j = O.joinerById(id), at = O.joiners.indexOf(j), ob = c.onboarding, acts = c.activity.slice();
+  assert.ok(j && j.candidateId === c.id);
+  assert.equal(H.canMove(c.id, 'offer').code, 'onboarding');
+  assert.ok(O.canRemovePlan(id).ok);
+  const r = O.removePlan(id, 'Aarav Rao');
+  assert.ok(r.ok); assert.equal(r.candidate, c);
+  assert.equal(O.joinerById(id), null);
+  assert.equal(c.onboarding, null); assert.equal(c.stage, 'hired');
+  assert.equal(c.activity[0].what, 'Removed the onboarding plan');
+  assert.equal(H.nextStep(c.id).act, 'onboard', 'Hiring offers Start onboarding again');
+  assert.ok(D.docs.all().every(d => d.person !== id), 'the joiner leaves Documents too');
+  assert.ok(r.undo().ok);
+  assert.equal(O.joiners.indexOf(j), at); assert.equal(c.onboarding, ob);
+  assert.deepEqual(c.activity, acts);
+  assert.ok(D.docs.all().some(d => d.person === id), 'documents come back');
+  assert.equal(r.undo().error, 'changed', 'a second undo is refused');
+  /* undo is refused once Hiring has moved on */
+  const r2 = O.removePlan(id); assert.ok(r2.ok);
+  assert.ok(H.startOnboarding(c.id).ok);
+  assert.equal(r2.undo().error, 'changed');
+});
+
+test('fixC E2: removePlan refuses after the start date, with a done task, after a send, or for an employee', () => {
+  const D = load(), O = D.onboard;
+  assert.equal(O.removePlan('kavya').error, 'employee');
+  assert.equal(O.removePlan('nobody').error, 'gone');
+  assert.equal(O.removePlan('ananya-kulkarni').error, 'tasks', 'the seeded joiner has done tasks');
+  const late = O.addJoiner(Object.assign({}, GOOD, { email: 'a1@example.com', start: D.today })).joiner;
+  assert.equal(O.removePlan(late.id).error, 'started');
+  const j = O.addJoiner(Object.assign({}, GOOD, { name: 'Tara Two', email: 'a2@example.com' })).joiner;
+  O.setTask('joiner', j.id, O.tasksOf(j)[0].id, true, 'Aarav Rao');
+  const t = O.removePlan(j.id); assert.equal(t.error, 'tasks'); assert.match(t.message, /1 task is already done/);
+  O.setTask('joiner', j.id, O.tasksOf(j)[0].id, false);
+  O.jobStart(j.id); assert.equal(O.removePlan(j.id).error, 'running'); O.jobCancel(j.id);
+  j.job.sent.welcome = { at: 'now', by: 'Aarav Rao', text: '' };
+  assert.equal(O.removePlan(j.id).error, 'sent');
+  delete j.job.sent.welcome;
+  const ok = O.removePlan(j.id); assert.ok(ok.ok); assert.equal(ok.candidate, null);
+  assert.ok(ok.undo().ok); assert.ok(O.joinerById(j.id));
+});
+
 test('confirm last working day: undo takes out only its own log entry', () => {
   const D = load(), O = D.onboard, e = O.exits.find(x => x.lwdStatus === 'Proposed');
   const r = O.confirmLwd(e.id);

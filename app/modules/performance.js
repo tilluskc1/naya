@@ -24,6 +24,8 @@
   function chartFig(api, key, title, sub, foot) {
     return '<figure class="n-chart" data-pchart="' + key + '"><div class="n-chart__head"><div><h3>' + api.esc(title) + '</h3><p>' + api.esc(sub) + '</p></div><div class="n-seg" data-view role="group" aria-label="Show ' + api.esc(lc(title)) + ' as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div>' + (foot || '') + '</figure>';
   }
+  /* plain sentence from a refused data call; data codes such as 'changed' get the fallback */
+  function why(u, fb) { var m = u && (u.message || u.error); return typeof m === 'string' && /\s/.test(m) ? m : fb; }
   function hidden(api, id, viewer) { return !P.ratingVisibleTo(id, viewer || ME); }
   var RULE = 'Each person sees their final rating only when results are shared on ' + P.day(P.cycle.shareOn) + '.';
   function rule(api) { return '<p class="n-note">' + api.icon('lock', 'ic--sm') + '<span><b>Ratings are private until ' + P.day(P.cycle.shareOn) + '.</b> ' + RULE.replace(/^Each/, 'Each') + ' Managers and HR see them before then; Naya never picks or submits a rating.</span></p>'; }
@@ -150,7 +152,7 @@
     var esc = api.esc;
     if (na) return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(label) + '</span><b>Not applicable</b><small>' + esc(who) + '</small></div>';
     if (!v) return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(label) + '</span><b>Not rated</b><small>' + esc(who) + '</small></div>';
-    return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(label) + '</span><span class="n-rating__pips" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= v ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span><b>' + v + ' of 5</b><span>' + esc(ratingWord(v)) + '</span><small>' + esc(who) + (comment ? ' · “' + comment + '”' : '') + '</small></div>';
+    return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(label) + '</span><span class="n-rating__pips" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= v ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span><b>' + v + ' of 5</b><span>' + esc(ratingWord(v)) + '</span><small>' + esc(who) + (comment ? ' · “' + esc(comment) + '”' : '') + '</small></div>';
   }
   function compare(api, r) {
     var esc = api.esc, p = person(r.person), m = person(r.managerId), side = api.ms.side || 'a';
@@ -397,7 +399,7 @@
               if (ms.form[id]) ms.form[id].summary = data.text; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = data.text;
               ms.naya[id] = 'done'; finish();
             },
-            onUndo: function () { var u = ms.nayaUndo; if (u && u.id === id) { u.undo(); if (ms.form[id]) ms.form[id].summary = u.was; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = u.was; } ms.naya[id] = 'draft'; },
+            onUndo: function () { var u = ms.nayaUndo; if (u && u.id === id) { var x = u.undo(); if (x && x.error) { api.toast(why(x, 'The summary changed after Naya added it. Nothing was undone.')); ms.naya[id] = 'done'; api.render(); return; } if (ms.form[id]) ms.form[id].summary = u.was; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = u.was; } ms.naya[id] = 'draft'; },
             onDismiss: function () { ms.naya[id] = 'dismissed'; }, onRestore: function () { ms.naya[id] = 'draft'; } });
         }
         var cEl = root.querySelector('[data-pf-comments]');
@@ -447,14 +449,14 @@
         var d = grab(api, rid), res = P.saveDraft(rid, d, D.me.name);
         if (res.error) { api.toast(res.error); return; }
         ms.errs = null; api.rerender('[data-mact="savedraft"]');
-        api.toast('Draft saved. ' + person(P.reviewOf(rid).managerId).name + ' sees your changes.', 'Undo', function () { res.undo(); delete ms.form[rid]; api.render(); api.toast('Draft changes undone.'); });
+        api.toast('Draft saved. ' + person(P.reviewOf(rid).managerId).name + ' sees your changes.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'The review changed after this draft was saved. Nothing was undone.')); return; } delete ms.form[rid]; api.render(); api.toast('Draft changes undone.'); });
         return;
       }
       if (name === 'gstatus') {
         var g = P.goal(ms.goal), was = g.status, rs = P.setGoalStatus(g.id, v, D.me.name);
         if (rs.error) { api.toast(rs.error); return; }
         api.rerender('[data-mact="gstatus"]');
-        api.toast((v === 'risk' ? 'Marked at risk: ' : 'Marked on track: ') + g.title + '.', 'Undo', function () { rs.undo(); api.render(); api.refocus('[data-mact="gstatus"]'); api.toast('Status is ' + goalTone(was)[0].toLowerCase() + ' again.'); });
+        api.toast((v === 'risk' ? 'Marked at risk: ' : 'Marked on track: ') + g.title + '.', 'Undo', function () { var u = rs.undo(); if (u && u.error) { api.toast(why(u, 'The goal status changed since. Nothing undone.')); return; } api.render(); api.refocus('[data-mact="gstatus"]'); api.toast('Status is ' + goalTone(was)[0].toLowerCase() + ' again.'); });
       }
     },
     change: function (api, name, el) {
@@ -478,76 +480,80 @@
       if (name === 'submitok' && rid) {
         var res = P.submit(rid, ms.form[rid], D.me.name), p = person(rid);
         if (res.errors) { ms.dialog = null; ms.errs = res.errors; ms.errFocus = true; api.render(); return; }
-        if (res.error) { api.toast(res.error); closeDlg(api); return; }
+        if (res.error) { api.toast(res.error); return; }
         delete ms.form[rid]; ms.dialog = null; api.render(); api.refocus('.pf-form h2');
-        api.toast(poss(p) + ' review is submitted and goes to calibration.', 'Undo', function () { var u = res.undo(); if (u.error) { api.toast('This review changed since. Nothing undone.'); return; } api.render(); api.toast('Undone. The review is a draft again.'); });
+        api.toast(poss(p) + ' review is submitted and goes to calibration.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is a draft again.'); });
         return;
       }
       if (name === 'reopen' && rid) {
-        var r1 = P.reopen(rid, val('reason'), D.me.name); if (r1.errors) return bad(api, r1.errors, val('reason')); if (r1.error) { api.toast(r1.error); return closeDlg(api); }
+        var r1 = P.reopen(rid, val('reason'), D.me.name); if (r1.errors) return bad(api, r1.errors, val('reason')); if (r1.error) { api.toast(r1.error); return; }
         ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
-        api.toast('Reopened. ' + person(P.reviewOf(rid).managerId).name + ' can edit the review again.', 'Undo', function () { var u = r1.undo(); if (u.error) { api.toast('This review changed since. Nothing undone.'); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
+        api.toast('Reopened. ' + person(P.reviewOf(rid).managerId).name + ' can edit the review again.', 'Undo', function () { var u = r1.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
         return;
       }
       if (name === 'sendback' && rid) {
-        var mg = person(P.reviewOf(rid).managerId), r2 = P.sendBack(rid, val('note'), D.me.name); if (r2.errors) return bad(api, r2.errors, val('note')); if (r2.error) { api.toast(r2.error); return closeDlg(api); }
+        var mg = person(P.reviewOf(rid).managerId), r2 = P.sendBack(rid, val('note'), D.me.name); if (r2.errors) return bad(api, r2.errors, val('note')); if (r2.error) { api.toast(r2.error); return; }
         ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
-        api.toast('Sent back to ' + mg.name + ' with your note.', 'Undo', function () { var u = r2.undo(); if (u.error) { api.toast('This review changed since. Nothing undone.'); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
+        api.toast('Sent back to ' + mg.name + ' with your note.', 'Undo', function () { var u = r2.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
         return;
       }
       if (name === 'remind') {
         var ids = Array.prototype.map.call(f.querySelectorAll('input[name="m"]:checked'), function (x) { return x.value; });
         if (!ids.length) return bad(api, { m: 'Choose at least one manager.' });
-        var r3 = P.remind(ids, D.me.name); if (r3.error) { api.toast(r3.error); return closeDlg(api); }
+        var r3 = P.remind(ids, D.me.name); if (r3.error) { api.toast(r3.error); return; }
         ms.dialog = null; ms.from = null; api.render(); api.refocus('.pf-cycle h2, .title');
-        api.toast('Reminders to ' + plural(r3.managers, 'manager', 'managers') + ' are queued and go out in 10 minutes.', 'Undo', function () { r3.undo(); api.render(); api.toast('Cancelled. No reminders were sent.'); });
+        api.toast('Reminders to ' + plural(r3.managers, 'manager', 'managers') + ' are queued and go out in 10 minutes.', 'Undo', function () { var u = r3.undo(); if (u && u.error) { api.toast(why(u, 'The reminders changed since. Nothing undone.')); return; } api.render(); api.toast('Cancelled. No reminders were sent.'); });
         return;
       }
       if (name === 'move' && ms.pending) {
         var mv = ms.pending, to = mv.to.split('-'), r4 = P.move(mv.id, to[0], to[1], val('reason'), D.me.name);
-        if (r4.errors) return bad(api, r4.errors, val('reason')); if (r4.error) { api.toast(r4.error); return closeDlg(api); }
+        if (r4.errors) return bad(api, r4.errors, val('reason')); if (r4.error) { api.toast(r4.error); return; }
         var sel = '[data-pf-nb] [data-person="' + mv.id + '"], [data-pf-nb] [data-nb-move="' + mv.id + '"]';
         ms.dialog = null; ms.pending = null; ms.dVal = null; api.render(); api.refocus(sel);
-        api.toast('Moved ' + person(mv.id).name + ' to ' + r4.entry.toName + '. Logged with your reason.', 'Undo', function () { var u = r4.undo(); if (u.error) { api.toast('This changed since. Nothing undone.'); return; } api.render(); api.refocus(sel); api.toast(person(mv.id).name + ' is back in ' + r4.entry.fromName + '.'); });
+        api.toast('Moved ' + person(mv.id).name + ' to ' + r4.entry.toName + '. Logged with your reason.', 'Undo', function () { var u = r4.undo(); if (u && u.error) { api.toast(why(u, 'This changed since. Nothing undone.')); return; } api.render(); api.refocus(sel); api.toast(person(mv.id).name + ' is back in ' + r4.entry.fromName + '.'); });
         return;
       }
       if (name === 'closecal') {
         var dn = dept(api), r5 = P.closeCal(dn, D.me.name); if (r5.error) return bad(api, { form: r5.error });
         ms.dialog = null; api.render(); api.refocus('[data-mact="dlg"][data-v="reopencal"]');
-        api.toast(dn + ' calibration is closed. Ratings are final and shared on ' + P.day(P.cycle.shareOn) + '.', 'Undo', function () { var u = r5.undo(); if (u.error) { api.toast('This changed since. Nothing undone.'); return; } api.render(); api.refocus('[data-mact="dlg"][data-v="closecal"]'); api.toast(dn + ' calibration is open again.'); });
+        api.toast(dn + ' calibration is closed. Ratings are final and shared on ' + P.day(P.cycle.shareOn) + '.', 'Undo', function () { var u = r5.undo(); if (u && u.error) { api.toast(why(u, 'This changed since. Nothing undone.')); return; } api.render(); api.refocus('[data-mact="dlg"][data-v="closecal"]'); api.toast(dn + ' calibration is open again.'); });
         return;
       }
       if (name === 'reopencal') {
-        var dr = dept(api), r6 = P.reopenCal(dr, val('reason'), D.me.name); if (r6.errors) return bad(api, r6.errors, val('reason')); if (r6.error) { api.toast(r6.error); return closeDlg(api); }
+        var dr = dept(api), r6 = P.reopenCal(dr, val('reason'), D.me.name); if (r6.errors) return bad(api, r6.errors, val('reason')); if (r6.error) { api.toast(r6.error); return; }
         ms.dialog = null; ms.dVal = null; api.render(); api.refocus('[data-mact="dlg"][data-v="closecal"]'); api.toast(dr + ' calibration is open again. Ratings can change.');
         return;
       }
       if (name === 'addgoal') {
         var gv = { title: val('title'), owner: val('owner'), parent: val('parent'), due: val('due') }, r7 = P.addGoal(gv, D.me.name);
         if (r7.errors) { ms.dVals = gv; return bad(api, r7.errors); }
+        if (r7.error) { api.toast(r7.error); return; }
         ms.dialog = null; ms.dVals = null; ms.goal = r7.goal.id; api.render(); api.refocus('[data-mchange="goal"]');
-        api.toast('Goal added for ' + person(gv.owner).name + '.', 'Undo', function () { var u = r7.undo(); if (u.error) { api.toast('This goal has check-ins now. Nothing undone.'); return; } ms.goal = null; api.render(); api.toast('Goal removed.'); });
+        api.toast('Goal added for ' + person(gv.owner).name + '.', 'Undo', function () { var u = r7.undo(); if (u && u.error) { api.toast(why(u, 'This goal has check-ins now. Nothing undone.')); return; } ms.goal = null; api.render(); api.toast('Goal removed.'); });
         return;
       }
       if (name === 'checkin') {
         var g = P.goal(ms.goal), r8 = P.checkIn(g.id, f.elements.value.value, val('note'), D.me.name), parent = P.goal(g.parent);
+        if (r8.error) { api.toast(r8.error); return; }
         if (r8.errors) { ms.gErr = r8.errors; ms.gVals = { value: f.elements.value.value, note: val('note') }; api.render(); api.refocus('form[data-mform="checkin"] [aria-invalid="true"]'); return; }
         ms.gErr = ms.gVals = null; api.render(); api.refocus('form[data-mform="checkin"] [type="submit"]');
-        api.toast('Check-in saved: ' + r8.checkin.value + '%. ' + (parent ? parent.title + ' is now at ' + P.roll(parent.id) + '%.' : ''), 'Undo', function () { var u = r8.undo(); if (u.error) { api.toast('There is a newer check-in. Nothing undone.'); return; } api.render(); api.toast('Check-in removed.'); });
+        api.toast('Check-in saved: ' + r8.checkin.value + '%. ' + (parent ? parent.title + ' is now at ' + P.roll(parent.id) + '%.' : ''), 'Undo', function () { var u = r8.undo(); if (u && u.error) { api.toast(why(u, 'There is a newer check-in. Nothing undone.')); return; } api.render(); api.toast('Check-in removed.'); });
         return;
       }
       if (name === 'next') {
         var pr = pair(api), r9 = P.setNext(pr.m, pr.r, val('date'));
+        if (r9.error) { api.toast(r9.error); return; }
         if (r9.errors) { ms.oErr = r9.errors; ms.oDate = val('date'); api.render(); api.refocus('form[data-mform="next"] [aria-invalid="true"]'); return; }
         ms.oErr = null; ms.oDate = null; api.render(); api.refocus('form[data-mform="next"] [type="submit"]');
-        api.toast('Next 1:1 moved to ' + P.day(val('date')) + '. ' + person(pr.m).name + ' and ' + person(pr.r).name + ' get the new invite.', 'Undo', function () { r9.undo(); api.render(); api.toast('The 1:1 is back on its earlier date.'); });
+        api.toast('Next 1:1 moved to ' + P.day(val('date')) + '. ' + person(pr.m).name + ' and ' + person(pr.r).name + ' get the new invite.', 'Undo', function () { var u = r9.undo(); if (u && u.error) { api.toast(why(u, 'The 1:1 date changed since. Nothing undone.')); return; } api.render(); api.toast('The 1:1 is back on its earlier date.'); });
         return;
       }
       if (name === 'note1') {
         var pr2 = pair(api), r10 = P.addNote(pr2.m, pr2.r, val('text'), D.me.name);
+        if (r10.error) { api.toast(r10.error); return; }
         if (r10.errors) { ms.oErr = r10.errors; api.render(); api.refocus('form[data-mform="note1"] [aria-invalid="true"]'); return; }
         ms.oErr = null; ms.oNote = null; api.render(); api.refocus('form[data-mform="note1"] textarea');
-        api.toast('Note added to the 1:1.', 'Undo', function () { r10.undo(); api.render(); api.toast('Note removed.'); });
+        api.toast('Note added to the 1:1.', 'Undo', function () { var u = r10.undo(); if (u && u.error) { api.toast(why(u, 'The note is already gone. Nothing undone.')); return; } api.render(); api.toast('Note removed.'); });
       }
     },
     closed: function (api) { api.ms.pending = null; api.ms.dErr = null; api.ms.dVal = null; },

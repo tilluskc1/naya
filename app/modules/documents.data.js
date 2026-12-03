@@ -232,7 +232,9 @@
     if (!self && !opts.demo) return { error: 'Only ' + signerName + ' can sign. In this prototype, use the demo control to record it.' };
     var prev = { base: it.base, date: it.date, file: it.file, lastReminded: it.lastReminded, entries: [] };
     s.status = 'signed'; s.at = D.today; s.via = self ? 'self' : 'recorded';
-    hist(it, self ? ME() : signerName, self ? 'Signed' + (it.signers.length > 1 && s.role !== 'Employee' ? ' for the company' : '') : 'Signature recorded by ' + ME() + ' (demo)'); prev.entries.push(it.history[0]);
+    /* a person signing their own document signs as themselves; anyone else on it signs for the company (HR, whoever is signed in) */
+    var own = s.role === 'Employee' || signerName === X.personName(it.person).replace(' (joining)', '');
+    hist(it, self ? ME() : signerName, self ? (own ? 'Signed' : 'Signed for the company') : 'Signature recorded by ' + ME() + ' (demo)'); prev.entries.push(it.history[0]);
     it.lastReminded = null; settle(it);
     var done = it.base !== 'Waiting for signature'; if (done) { it.base = 'Signed'; it.date = D.today; if (!it.file) it.file = underscored(X.personName(it.person).replace(' (joining)', '')) + '_' + underscored(it.title) + '.pdf'; hist(it, 'Naya', 'All signatures collected. Signed copy filed.'); it.history[0].actor = 'naya'; prev.entries.push(it.history[0]); }
     if (!self) s.undoPrev = prev;

@@ -42,8 +42,9 @@
   }
   function emptyPlate(api, h, t) { return '<div class="n-empty n-empty--plate"><p><b>' + api.esc(h) + '</b></p><p>' + api.esc(t) + '</p></div>'; }
   function sbtn(label, attrs, kind) { return '<button type="button" class="n-btn ' + (kind || 'n-btn--secondary') + '" ' + attrs + '>' + label + '</button>'; }
+  function msgOf(u) { return u.message || u.error; }
   function demoTag() { return '<span class="n-badge n-badge--plain">Demo control</span>'; }
-  function dlgForm(api, title, name, body, save, cls) { return api.dialog(title, '<form data-mform="' + name + '" novalidate><div class="n-dialog__body">' + body + '</div>' + api.formFoot(save) + '</form>', '', cls); }
+  function dlgForm(api, title, name, body, save, cls) { return api.dialog(title, '<form data-mform="' + name + '" novalidate><div class="n-dialog__body">' + body + '</div>' + api.formFoot(save == null ? save : api.esc(save)) + '</form>', '', cls); }
   function err(api, k) { return api.ms.err && api.ms.err[k] ? api.ms.err[k] : null; }
   function errP(api, k, id) { var e = err(api, k); return e ? '<p class="n-error" id="' + id + '">' + api.icon('alert', 'ic--sm') + api.esc(e) + '</p>' : ''; }
 
@@ -212,7 +213,7 @@
     var c = H.cand[r.undo.cid];
     api.rerender(focusSel);
     var msg = r.to === 'rejected' ? 'Rejected ' + c.name + '.' : r.to === 'hired' ? c.name + ' is hired. Start onboarding next.' : 'Moved ' + c.name + ' to ' + H.stageLabel(r.to) + '.' + (r.to === 'offer' ? ' Make the offer next.' : '');
-    api.toast(msg, 'Undo', function () { var u = H.undoMove(r.undo); if (u.error) { api.toast(u.error); return; } api.rerender(focusSel); api.toast(c.name + ' is back in ' + H.stageLabel(r.from) + '.'); });
+    api.toast(msg, 'Undo', function () { var u = H.undoMove(r.undo); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender(focusSel); api.toast(c.name + ' is back in ' + H.stageLabel(r.from) + '.'); });
   }
 
   /* ======================= Candidate page ======================= */
@@ -418,7 +419,13 @@
           '<p class="n-note">' + api.icon('info', 'ic--sm') + '<span>The job opens today. Offers for it must sit inside the band. Bengaluru jobs go to Lakshmi Desai to recruit, Pune jobs to Zoya Menon.</span></p>', 'Open job');
       }
       case 'move': {
-        var cur = c.stage, opts = H.stages.filter(function (s) { return s[0] !== cur; });
+        /* stages the data layer always refuses (a rejected candidate to Offer or Hired, any move once onboarding has started) are not offered */
+        var cur = c.stage, opts = H.stages.filter(function (s) { if (s[0] === cur) return false; var k = H.canMove(c.id, s[0]).code; return k !== 'rejected' && k !== 'onboarding'; });
+        if (!opts.length) {
+          var why = H.canMove(c.id, H.stages.filter(function (s) { return s[0] !== cur; })[0][0]), ref = c.onboarding && c.onboarding.ref;
+          return api.dialog(first(c.name) + ' can’t move now', '<div class="n-dialog__body"><p>Now in <b>' + esc(H.stageLabel(cur)) + '</b>.</p><p>' + esc(why.error || (c.name + ' can’t move to another stage now.')) + '</p></div>',
+            '<div class="n-dialog__foot">' + (why.code === 'onboarding' ? '<button type="button" class="n-btn n-btn--secondary" data-go="' + (ref ? 'onboarding-plan-' + esc(ref) : 'onboarding') + '">Open the onboarding plan</button>' : '') + '<button type="button" class="n-btn n-btn--primary" data-act="dclose">Close</button></div>');
+        }
         var list = opts.map(function (s) {
           var chk = H.canMove(c.id, s[0]), back = chk.code === 'reason', note = chk.error ? 'Not yet: ' + chk.error : back ? 'Moves back. Needs a reason' + (c.offer && ['pending', 'approved', 'sent'].indexOf(c.offer.status) > -1 && s[0] !== 'offer' && s[0] !== 'hired' ? ' and withdraws the offer' : '') + '.' : s[0] === 'hired' ? 'Asks you to confirm next.' : 'Moves forward.';
           return '<label class="n-check"><input type="radio" name="to" value="' + s[0] + '" data-mchange="moveto"' + (dv.to === s[0] ? ' checked' : '') + '><span>' + esc(s[1]) + '<small>' + esc(note) + '</small></span></label>';
@@ -521,7 +528,7 @@
       if (!owed) { rm.innerHTML = '<p>' + api.esc(nm(dv.by)) + ' already submitted it.</p>'; return; }
       NayaAgent.action(rm, { title: 'Reminder to ' + nm(dv.by), affects: 'Sent by email and in Naya to ' + nm(dv.by), draftLabel: 'Message', draft: H.draftReminder(owed), confirm: 'Send reminder', doneVerb: 'Sent',
         sources: [{ label: owed.iv.round + ', ' + H.day(owed.iv.date) }, { label: 'Scorecard policy: due the next working day' }],
-        onConfirm: function (data) { H.sendReminder(cid, dv.by, data.text); var from = closeDlg(api); api.rerender(from); api.toast('Reminder sent to ' + nm(dv.by) + '.', 'Undo', function () { H.unsendReminder(cid); api.render(); api.toast('Reminder withdrawn. ' + first(nm(dv.by)) + ' sees nothing.'); }); },
+        onConfirm: function (data) { var sr = H.sendReminder(cid, dv.by, data.text); if (sr && sr.error) { api.toast(msgOf(sr)); return; } var from = closeDlg(api); api.rerender(from); api.toast('Reminder sent to ' + nm(dv.by) + '.', 'Undo', function () { var u = H.unsendReminder(cid); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Reminder withdrawn. ' + first(nm(dv.by)) + ' sees nothing.'); }); },
         onDismiss: function () { var from = closeDlg(api); api.rerender(from); } });
     }
   }
@@ -531,18 +538,18 @@
     if (rj) NayaAgent.action(rj, { title: 'Rejection note for ' + c.name, affects: 'Email to ' + c.email, draftLabel: 'Note', draft: H.draftRejection(c.id), confirm: 'Send note', doneVerb: 'Sent',
       sources: [{ label: 'Rejection reason: ' + c.rejection.reason }, { label: 'Meridian India candidate email guidelines' }],
       consequence: 'It doesn’t give the reason. ' + first(c.name) + ' can apply again for other jobs.',
-      onConfirm: function (data) { var res = H.sendRejectionNote(c.id, data.text); if (res.error) { api.toast(res.error); return; } api.rerender(focusTab); api.toast('Note sent to ' + c.name + '.', 'Undo', function () { H.unsendRejectionNote(c.id); api.rerender(focusTab); api.toast('Note withdrawn before it left.'); }); },
+      onConfirm: function (data) { var res = H.sendRejectionNote(c.id, data.text); if (res.error) { api.toast(msgOf(res)); return; } api.rerender(focusTab); api.toast('Note sent to ' + c.name + '.', 'Undo', function () { var u = H.unsendRejectionNote(c.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender(focusTab); api.toast('Note withdrawn before it left.'); }); },
       onDismiss: function () { (ms.noteDismissed = ms.noteDismissed || {})[c.id] = true; } });
     var sm = q('[data-hact="summary"]');
     if (sm) NayaAgent.action(sm, { title: 'Interview summary for ' + c.name, affects: 'Posted as a comment the hiring team can see', draftLabel: 'Summary', draft: H.draftSummary(c.id), confirm: 'Post to comments', doneVerb: 'Posted',
       sources: H.scoresOf(c.id).map(function (s) { var x = H.iv(s.iv); return { label: nm(s.by) + ', ' + x.round.toLowerCase() }; }),
-      onConfirm: function (data) { var res = H.addComment(c.id, data.text, true); api.rerender(focusTab); api.toast('Summary posted to comments.', 'Undo', function () { H.removeComment(c.id, res.comment); api.rerender(focusTab); api.toast('Summary removed.'); }); },
+      onConfirm: function (data) { var res = H.addComment(c.id, data.text, true); if (res.error) { api.toast(msgOf(res)); return; } api.rerender(focusTab); api.toast('Summary posted to comments.', 'Undo', function () { var u = H.removeComment(c.id, res.comment); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender(focusTab); api.toast('Summary removed.'); }); },
       onDismiss: function () { (ms.sumDismissed = ms.sumDismissed || {})[c.id] = true; } });
     var lt = q('[data-hact="letter"]');
     if (lt) NayaAgent.action(lt, { title: 'Offer letter for ' + c.name, affects: 'The letter ' + first(c.name) + ' signs. Amounts come from the approved offer.', draftLabel: 'Letter', draft: H.letterOf(c.id), confirm: 'Use this letter', doneVerb: 'Accepted',
       sources: [{ label: 'Approved offer, ' + H.day(c.offer.chain[2].at.slice(0, 10)) }, { label: 'Offer letter template, ' + H.jobOf(c).department }],
       consequence: 'Nothing is sent yet. You sign and send it next.',
-      onConfirm: function (data) { var res = H.setLetter(c.id, data.text); if (res.error) { api.toast(res.error); return; } api.rerender('#hire-letter-t'); api.toast('Letter ready to sign.', 'Undo', function () { H.clearLetter(c.id); api.rerender(focusTab); api.toast('Letter set aside.'); }); } });
+      onConfirm: function (data) { var res = H.setLetter(c.id, data.text); if (res.error) { api.toast(msgOf(res)); return; } api.rerender('#hire-letter-t'); api.toast('Letter ready to sign.', 'Undo', function () { var u = H.clearLetter(c.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender(focusTab); api.toast('Letter set aside.'); }); } });
     var ap = q('[data-happroval]');
     if (ap) {
       var o = c.offer, j = H.jobOf(c), cur = H.approver(c.id), mine = cur.id === 'aarav';
@@ -553,8 +560,8 @@
         requester: { name: o.madeBy, role: o.madeBy === D.me.name ? 'HR' : 'Recruiter' },
         summary: [['Designation', o.designation], ['Joining', H.day(o.joinDate)], ['Band', band(api, j)], ['Expected by ' + first(c.name), payText(api, c.expectedCtc)], ['Annual CTC offered', payText(api, o.ctc), true]],
         chain: o.chain.map(function (s) { return { name: nm(s.id), role: s.role, status: s.status, you: s.id === 'aarav', when: s.at ? when(s.at) : '' }; }),
-        onApprove: function () { var res = H.approveOffer(c.id, 'aarav'); if (res.error) { api.toast(res.error); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast(res.done ? 'Approved. All approvals are in. Check the letter next.' : 'Approved. ' + nm(res.next) + ' approves next.', 'Undo', function () { var u = H.undoApprove(c.id, 'aarav'); if (u.error) { api.toast(u.error); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Approval undone. The offer waits for you again.'); }); },
-        onSendBack: function (note) { var res = H.sendBackOffer(c.id, 'aarav', note); if (res.error) { api.toast(res.error); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Sent back to ' + o.madeBy + '.', 'Undo', function () { H.undoSendBack(c.id, 'aarav'); api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('The offer waits for you again.'); }); } });
+        onApprove: function () { var res = H.approveOffer(c.id, 'aarav'); if (res.error) { api.toast(msgOf(res)); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast(res.done ? 'Approved. All approvals are in. Check the letter next.' : 'Approved. ' + nm(res.next) + ' approves next.', 'Undo', function () { var u = H.undoApprove(c.id, 'aarav'); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Approval undone. The offer waits for you again.'); }); },
+        onSendBack: function (note) { var res = H.sendBackOffer(c.id, 'aarav', note); if (res.error) { api.toast(msgOf(res)); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Sent back to ' + o.madeBy + '.', 'Undo', function () { var u = H.undoSendBack(c.id, 'aarav'); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('The offer waits for you again.'); }); } });
     }
   }
 
@@ -570,7 +577,7 @@
     if (name === 'score') { var p = v.split('|'); openDlg(api, 'score', { iv: p[0], by: p[1] }, '[data-mact="score"][data-v="' + v + '"]'); return; }
     if (name === 'remind') { var p2 = v.split('|'); openDlg(api, 'remind', { iv: p2[0], by: p2[1], cid: H.iv(p2[0]).cid }, '[data-mact="remind"][data-v="' + v + '"]'); return; }
     if (name === 'cancel') { openDlg(api, 'cancel', { iv: v }, '[data-mact="cancel"][data-v="' + v + '"]'); return; }
-    if (name === 'hireyes') { var hc = H.cand[ms.dv.cid], res = H.move(hc.id, 'hired'), from = closeDlg(api); if (res.error) { api.render(); api.toast(res.error); return; } afterMove(api, res, from || '.title'); return; }
+    if (name === 'hireyes') { var hc = H.cand[ms.dv.cid], res = H.move(hc.id, 'hired'); if (res.error) { api.toast(msgOf(res)); return; } var from = closeDlg(api); afterMove(api, res, from || '.title'); return; }
     if (name === 'bookyes') { book(api); return; }
     if (!c) return;
     if (name === 'next') { nextAct(api, c, el); return; }
@@ -580,14 +587,14 @@
     if (name === 'offer') { offerDlg(api, c, '[data-mact="offer"]'); return; }
     if (name === 'sign') { openDlg(api, 'sign', { cid: c.id, attest: false }, '[data-mact="sign"]'); return; }
     if (name === 'recordsig') {
-      var rs = H.recordSignature(c.id); if (rs.error) { api.toast(rs.error); return; }
-      api.rerender('#hire-letter-t'); api.toast('Recorded ' + c.name + '’s signature. Mark ' + first(c.name) + ' as hired next.', 'Undo', function () { H.undoSignature(c.id); api.rerender('#hire-letter-t'); api.toast('Signature removed.'); });
+      var rs = H.recordSignature(c.id); if (rs.error) { api.toast(msgOf(rs)); return; }
+      api.rerender('#hire-letter-t'); api.toast('Recorded ' + c.name + '’s signature. Mark ' + first(c.name) + ' as hired next.', 'Undo', function () { var u = H.undoSignature(c.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender('#hire-letter-t'); api.toast('Signature removed.'); });
       return;
     }
     if (name === 'approvedemo') {
-      var cur = H.approver(c.id), ra = H.approveOffer(c.id, cur.id); if (ra.error) { api.toast(ra.error); return; }
+      var cur = H.approver(c.id), ra = H.approveOffer(c.id, cur.id); if (ra.error) { api.toast(msgOf(ra)); return; }
       api.rerender('[data-mact="ctab"][data-v="offer"]');
-      api.toast('Recorded ' + nm(cur.id) + '’s approval.' + (ra.done ? ' All approvals are in.' : ' ' + (ra.next === 'aarav' ? 'It waits for you next.' : nm(ra.next) + ' approves next.')), 'Undo', function () { H.undoApprove(c.id, cur.id); api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Approval removed.'); });
+      api.toast('Recorded ' + nm(cur.id) + '’s approval.' + (ra.done ? ' All approvals are in.' : ' ' + (ra.next === 'aarav' ? 'It waits for you next.' : nm(ra.next) + ' approves next.')), 'Undo', function () { var u = H.undoApprove(c.id, cur.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender('[data-mact="ctab"][data-v="offer"]'); api.toast('Approval removed.'); });
     }
   }
   function nextAct(api, c, el) {
@@ -601,7 +608,7 @@
     else if (ns.act === 'hire') openDlg(api, 'hire', { cid: c.id }, from);
     else if (ns.act === 'onboard') {
       var res = H.startOnboarding(c.id);
-      if (res.error) { api.rerender(from); api.toast(res.error); return; }
+      if (res.error) { api.rerender(from); api.toast(msgOf(res)); return; }
       api.rerender('[data-go="onboarding"]'); api.toast('Onboarding started for ' + c.name + '. It is in Onboarding now.');
     } else { var t = ns.act === 'otab' ? 'offer' : ns.act === 'stab' ? 'scorecards' : 'overview'; api.route(candRoute(c.id, t)); api.rerender('[data-mact="ctab"][data-v="' + t + '"]'); }
   }
@@ -613,13 +620,13 @@
   function book(api) {
     var ms = api.ms, cid = ms.dv.cid, c = H.cand[cid], target = candRoute(cid), x = ms.reschedIv && H.iv(ms.reschedIv), res;
     if (x) res = H.reschedule(x.id, ms.slot); else res = H.scheduleInterview(cid, { round: ms.round, mode: ms.mode, panel: ms.panel, date: ms.slot.date, start: ms.slot.start });
+    if (res.error) { api.toast(msgOf(res)); return; }
     closeDlg(api);
-    if (res.error) { api.render(); api.toast(res.error); return; }
     ms.sched = null; ms.slot = null;
     var b = api.st.back; if (b[b.length - 1] === target) b.pop();
     api.go(target, false);
-    if (x) api.toast('Moved to ' + H.when(x) + '. The panel and ' + first(c.name) + ' get the new time.', 'Undo', function () { var u = res.undo(); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Back to ' + H.when(x) + '.'); });
-    else api.toast('Booked ' + res.interview.round.toLowerCase() + ' for ' + H.when(res.interview) + '. Invites are out.', 'Undo', function () { var u = H.unbook(res.interview.id); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Booking removed. Invites are withdrawn.'); });
+    if (x) api.toast('Moved to ' + H.when(x) + '. The panel and ' + first(c.name) + ' get the new time.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to ' + H.when(x) + '.'); });
+    else api.toast('Booked ' + res.interview.round.toLowerCase() + ' for ' + H.when(res.interview) + '. Invites are out.', 'Undo', function () { var u = H.unbook(res.interview.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Booking removed. Invites are withdrawn.'); });
   }
   function submit(api, name, form) {
     var ms = api.ms, dv = ms.dv || {}, val = function (n) { var e = form.elements[n]; return e ? String(e.value).trim() : ''; }, bad = function (e) { ms.err = e; api.render(); api.refocus('.n-dialog [aria-invalid="true"], .n-dialog .n-error'); };
@@ -627,10 +634,11 @@
       var vals = { title: val('title'), department: val('department'), location: val('location'), managerId: val('managerId'), headcount: val('headcount'), bandMin: val('bandMin'), bandMax: val('bandMax') };
       dv.vals = vals;
       var res = H.addJob({ title: vals.title, department: vals.department, location: vals.location, managerId: vals.managerId, headcount: +vals.headcount, bandMin: +vals.bandMin * 1e5, bandMax: +vals.bandMax * 1e5 });
+      if (res.error && !res.errors) { api.toast(msgOf(res)); return; }
       if (res.error) { var e = res.errors; if (e.bandMin && !vals.bandMin) e.bandMin = 'Enter the lowest annual CTC in lakh.'; bad(e); return; }
       closeDlg(api); ms.tab = 'jobs'; if (api.st.tb['hiring-jobs']) api.st.tb['hiring-jobs'].view = 'open';
       api.rerender('[data-go="hiring-job-' + res.job.id + '"]');
-      api.toast('Opened ' + res.job.title + '. It takes applications from today.', 'Undo', function () { var u = H.removeJob(res.job.id); if (u.error) { api.toast(u.error); return; } api.rerender('[data-mact="openjob"]'); api.toast('Job removed.'); });
+      api.toast('Opened ' + res.job.title + '. It takes applications from today.', 'Undo', function () { var u = H.removeJob(res.job.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.rerender('[data-mact="openjob"]'); api.toast('Job removed.'); });
       return;
     }
     if (name === 'move') {
@@ -655,9 +663,9 @@
     if (name === 'offer') {
       var co = H.cand[dv.cid], v = { designation: val('designation'), ctc: val('ctc'), joinDate: val('joinDate') }; dv.vals = v;
       var ro = H.makeOffer(co.id, { designation: v.designation, ctc: v.ctc ? Math.round(+v.ctc * 1e5) : '', joinDate: v.joinDate });
-      if (ro.error) { if (ro.errors) { if (ro.errors.ctc && v.ctc) ro.errors.ctc = ro.errors.ctc.replace(/^Keep the offer inside the band for this job, (.+?)\./, 'Keep it inside the band, $1.'); bad(ro.errors); } else { closeDlg(api); api.render(); api.toast(ro.error); } return; }
+      if (ro.error) { if (ro.errors) { if (ro.errors.ctc && v.ctc) ro.errors.ctc = ro.errors.ctc.replace(/^Keep the offer inside the band for this job, (.+?)\./, 'Keep it inside the band, $1.'); bad(ro.errors); } else api.toast(msgOf(ro)); return; }
       closeDlg(api); api.route(candRoute(co.id, 'offer')); api.rerender('[data-mact="ctab"][data-v="offer"]');
-      api.toast('Offer sent for approval. ' + nm(co.offer.chain[0].id) + ' approves first.', 'Undo', function () { var u = H.withdrawOfferDraft(co.id, ro.prev); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Offer withdrawn before anyone approved it.'); });
+      api.toast('Offer sent for approval. ' + nm(co.offer.chain[0].id) + ' approves first.', 'Undo', function () { var u = H.withdrawOfferDraft(co.id, ro.prev); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Offer withdrawn before anyone approved it.'); });
       return;
     }
     if (name === 'score') {
@@ -667,24 +675,26 @@
       comps.forEach(function (k) { var na = form.elements['na-' + k[0]], pk = form.querySelector('input[name="r-' + k[0] + '"]:checked'); ratings[k[0]] = na && na.checked ? null : pk ? +pk.value : undefined; });
       var rec = (form.querySelector('input[name="rec"]:checked') || {}).value;
       var rs = H.submitScorecard(x.id, dv.by, { ratings: ratings, rec: rec, note: val('note') });
-      if (rs.error) { api.toast(rs.error); return; }
+      if (rs.error) { api.toast(msgOf(rs)); return; }
       var by = dv.by, from2 = closeDlg(api), cnd = H.cand[x.cid];
       api.rerender(api.root.querySelector(from2 || '-') ? from2 : '.title');
-      api.toast((by === 'aarav' ? 'Your scorecard is in.' : 'Recorded ' + nm(by) + '’s scorecard.') + (H.owed(cnd.id).length ? '' : ' Every scorecard is in for ' + first(cnd.name) + '.'), 'Undo', function () { H.withdrawScorecard(x.id, by); api.render(); api.toast('Scorecard withdrawn.'); });
+      api.toast((by === 'aarav' ? 'Your scorecard is in.' : 'Recorded ' + nm(by) + '’s scorecard.') + (H.owed(cnd.id).length ? '' : ' Every scorecard is in for ' + first(cnd.name) + '.'), 'Undo', function () { var u = H.withdrawScorecard(x.id, by); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Scorecard withdrawn.'); });
       return;
     }
     if (name === 'cancel') {
       var xc = H.iv(dv.iv), rc = H.cancelInterview(xc.id, val('why'));
-      closeDlg(api); if (rc.error) { api.render(); api.toast(rc.error); return; }
+      if (rc.error) { api.toast(msgOf(rc)); return; }
+      closeDlg(api);
       api.rerender('[data-mact="schedule"], [data-mact="next"]');
-      api.toast('Cancelled the ' + xc.round.toLowerCase() + ' on ' + H.when(xc) + '.', 'Undo', function () { var u = H.restoreInterview(xc.id); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Interview restored. The panel keeps the time.'); });
+      api.toast('Cancelled the ' + xc.round.toLowerCase() + ' on ' + H.when(xc) + '.', 'Undo', function () { var u = H.restoreInterview(xc.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Interview restored. The panel keeps the time.'); });
       return;
     }
     if (name === 'sign') {
       var cs = H.cand[dv.cid];
       if (!dv.attest) { bad({ attest: 'Tick the box to confirm you checked the letter.' }); return; }
-      var s = H.sendOffer(cs.id); closeDlg(api);
-      if (s.error) { api.render(); api.toast(s.error); return; }
+      var s = H.sendOffer(cs.id);
+      if (s.error) { api.toast(msgOf(s)); return; }
+      closeDlg(api);
       api.rerender('#hire-letter-t'); api.toast('Signed and sent to ' + cs.email + '. ' + first(cs.name) + ' signs next.');
     }
   }

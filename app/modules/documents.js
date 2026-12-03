@@ -229,10 +229,13 @@
         made = r; v.message = data.text; ms.reqDone = r; finish();
         if (r.skipped.length) api.toast(r.skipped.map(function (s) { return s.reason; }).join(' '));
       },
-      onUndo: function () { if (made) { made.undo(); made = null; ms.reqDone = null; api.toast('Request withdrawn. Nobody was asked.'); } }
+      onUndo: function () { if (made) { var u = made.undo(); if (u && u.error) { api.toast(msgOf(u)); h.set('done', '[data-na-focus]'); return; } made = null; ms.reqDone = null; api.toast('Request withdrawn. Nobody was asked.'); } }
     });
   }
 
+  function msgOf(u) { return (u && (u.message || u.error)) || 'This changed since. Nothing was undone.'; }
+  /* the document or request behind an open dialog is gone (withdrawn, undone elsewhere): close the dialog and say so */
+  function gone(api, msg) { var from = api.ms.from; api.ms.dialog = null; api.render(); if (from) api.refocus(from); api.toast(msg); }
   window.NayaApp.register({
     id: 'documents', label: 'Documents', icon: 'file', keywords: 'documents letters offer appointment signature sign e-sign request PAN Aadhaar bank proof Form 124 templates policies acknowledge',
     state: function () { return { tab: 'all', dialog: null, from: null, ctx: null, who: null, ids: [], attest: false, signErr: null, req: null, reqStep: 'form', reqErr: null, pfilter: '', reason: '', reasonErr: null, gen: { tpl: 'offer', person: 'kavya' } }; },
@@ -263,18 +266,20 @@
       else if (name === 'remind') { ms.ids = [v]; open('remind', onDoc ? '#remind-one' : '[data-mact="remind"][data-v="' + v + '"]'); }
       else if (name === 'remindall') { ms.ids = X.all().filter(function (d) { var w = d.status === 'Waiting for signature' && X.waitingOn(d); return w && w.name !== ME(); }).map(function (d) { return d.id; }); open('remind', '#remind-all'); }
       else if (name === 'remind-yes') {
-        var r = X.remind(ms.ids, ME()); ms.dialog = null;
-        if (r.error) { api.toast(r.error); api.render(); return; }
-        api.rerender(onDoc ? '#remind-one' : '#remind-all'); api.toast('Reminder sent to ' + (r.sent.length === 1 ? r.sent[0].to : plural(r.sent.length, 'person', 'people')) + '.' + (r.skipped.length ? ' ' + r.skipped.length + ' skipped.' : ''), 'Undo', function () { r.undo(); api.render(); api.toast('Reminder withdrawn.'); });
+        var r = X.remind(ms.ids, ME());
+        if (r.error) { api.toast(msgOf(r)); return; }
+        ms.dialog = null; api.rerender(onDoc ? '#remind-one' : '#remind-all'); api.toast('Reminder sent to ' + (r.sent.length === 1 ? r.sent[0].to : plural(r.sent.length, 'person', 'people')) + '.' + (r.skipped.length ? ' ' + r.skipped.length + ' skipped.' : ''), 'Undo', function () { var u = r.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Reminder withdrawn.'); });
       }
       else if (name === 'received') {
-        var rr = X.setRequest(v, 'Received', '', ME()); if (rr.error) { api.toast(rr.error); return; }
-        api.rerender('[data-tq="documents-requests"]'); api.toast(rr.request.typeLabel + ' from ' + first(X.personName(rr.request.person)) + ' marked received.', 'Undo', function () { rr.undo(); api.render(); api.toast('Back to requested.'); });
+        var rr = X.setRequest(v, 'Received', '', ME()); if (rr.error) { api.toast(msgOf(rr)); api.render(); return; }
+        api.rerender('[data-tq="documents-requests"]'); api.toast(rr.request.typeLabel + ' from ' + first(X.personName(rr.request.person)) + ' marked received.', 'Undo', function () { var u = rr.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to requested.'); });
       }
       else if (name === 'reject') { ms.ctx = v; ms.reason = ''; ms.reasonErr = null; open('reject', '[data-mact="reject"][data-v="' + v + '"]'); }
       else if (name === 'request') { ms.req = { people: [], type: 'bank', due: '2026-11-30', message: null }; ms.reqStep = 'form'; ms.reqErr = null; ms.pfilter = ''; open('request', '#req-btn'); }
       else if (name === 'reqfor') {
-        var d = X.byId(route.slice('documents-doc-'.length)), t = X.REQUEST_TYPES.filter(function (x) { return x.title === d.title; })[0];
+        var d = X.byId(route.slice('documents-doc-'.length));
+        if (!d) { gone(api, 'This document was withdrawn, so there is nothing to request.'); return; }
+        var t = X.REQUEST_TYPES.filter(function (x) { return x.title === d.title; })[0];
         ms.req = { people: [d.person], type: t ? t.id : 'bank', due: '2026-11-30', message: null }; ms.reqStep = 'form'; ms.reqErr = null; ms.pfilter = ''; open('request', '#req-for');
       }
       else if (name === 'reqback') { ms.reqStep = 'form'; ms.req.message = null; ms.dialog = 'request'; api.render(); api.refocus('select[name="type"]'); }
@@ -286,15 +291,15 @@
       }
       else if (name === 'gensend') { open('send', '#gen-send'); }
       else if (name === 'gensend-yes') {
-        var g = ms.gen, res = X.sendForSignature(g.tpl, g.person, ME()); ms.dialog = null;
-        if (res.error) { api.toast(res.error); api.render(); return; }
-        api.rerender('#gen-send'); api.toast(res.doc.title + ' for ' + res.doc.personName + ' is waiting for signature.', 'Undo', function () { var u = res.undo(); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Withdrawn.'); });
+        var g = ms.gen, res = X.sendForSignature(g.tpl, g.person, ME());
+        if (res.error) { api.toast(msgOf(res)); return; }
+        ms.dialog = null; api.rerender('#gen-send'); api.toast(res.doc.title + ' for ' + res.doc.personName + ' is waiting for signature.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Withdrawn.'); });
       }
       else if (name === 'polremind') { ms.ctx = v; open('policy', '#pol-' + v); }
       else if (name === 'pol-yes') {
-        var pr = X.remindPolicy(ms.ctx, ME()); var pid = ms.ctx; ms.dialog = null;
-        if (pr.error) { api.toast(pr.error); api.render(); return; }
-        api.rerender('#pol-' + pid); api.toast('Reminder sent to ' + plural(pr.sent, 'person', 'people') + '.', 'Undo', function () { pr.undo(); api.render(); api.toast('Reminder withdrawn.'); });
+        var pr = X.remindPolicy(ms.ctx, ME()); var pid = ms.ctx;
+        if (pr.error) { api.toast(msgOf(pr)); return; }
+        ms.dialog = null; api.rerender('#pol-' + pid); api.toast('Reminder sent to ' + plural(pr.sent, 'person', 'people') + '.', 'Undo', function () { var u = pr.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Reminder withdrawn.'); });
       }
     },
     change: function (api, name, el) {
@@ -309,17 +314,21 @@
     submit: function (api, name, form) {
       var ms = api.ms, route = api.st.route, id = route.slice('documents-doc-'.length);
       if (name === 'sign' || name === 'record') {
+        if (!X.byId(ms.ctx)) { gone(api, 'This document was withdrawn while the dialog was open. Nothing was signed.'); return; }
         var demo = name === 'record', att = form.elements.attest.checked, who = ms.who, r = X.sign(ms.ctx, who, { attested: att, demo: demo });
         if (r.error) { ms.signErr = esc(r.error); api.render(); api.refocus('input[name="attest"]'); return; }
         ms.dialog = null; ms.signErr = null; api.render();
         var next = X.waitingOn(r.doc), msg = r.done ? r.doc.title + ' is signed by everyone. The signed copy is filed.' : (demo ? first(who) + '’s signature recorded.' : 'You signed.') + ' ' + (next ? first(next.name) + ' signs next.' : '');
-        if (r.undo) api.toast(msg, 'Undo', function () { var u = r.undo(); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Recording undone.'); }); else api.toast(msg);
+        if (r.undo) api.toast(msg, 'Undo', function () { var u = r.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Recording undone.'); }); else api.toast(msg);
         api.refocus('.screen .title');
       }
       else if (name === 'reject') {
+        if (!X.requestById(ms.ctx)) { gone(api, 'This request no longer exists. Nothing was rejected.'); return; }
         var rs = form.elements.reason.value.trim(), rj = X.setRequest(ms.ctx, 'Rejected', rs, ME());
+        /* only a missing or short reason belongs on the field; a request that was answered since is said in a toast, and the dialog stays */
+        if (rj.error && X.requestById(ms.ctx).status !== 'Requested') { api.toast(msgOf(rj)); return; }
         if (rj.error) { ms.reason = rs; ms.reasonErr = rj.error; api.render(); api.refocus('[aria-invalid="true"]'); return; }
-        ms.dialog = null; api.rerender('[data-tq="documents-requests"]'); api.toast('Rejected. ' + first(X.personName(rj.request.person)) + ' is asked to upload it again.', 'Undo', function () { rj.undo(); api.render(); api.toast('Back to requested.'); });
+        ms.dialog = null; api.rerender('[data-tq="documents-requests"]'); api.toast('Rejected. ' + first(X.personName(rj.request.person)) + ' is asked to upload it again.', 'Undo', function () { var u = rj.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to requested.'); });
       }
       else if (name === 'reqdraft') {
         var people = []; form.querySelectorAll('input[name="people"]:checked').forEach(function (cb) { people.push(cb.value); });

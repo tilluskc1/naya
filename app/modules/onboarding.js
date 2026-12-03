@@ -17,13 +17,19 @@
 
   function stat(label, value, hint) { return '<div class="n-kpi"><dt class="n-kpi__label">' + esc(label) + '</dt><dd class="n-kpi__value">' + value + '</dd>' + (hint ? '<dd class="n-kpi__hint">' + esc(hint) + '</dd>' : '') + '</div>'; }
 
+  /* "Starting this week" as O.counts() counts it: from today to Sunday of this week (weeks run Monday to Sunday) */
+  function startsThisWeek(j) {
+    var dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(O.label(D.today).slice(0, 3)), mon = O.addDays(D.today, -dow), sun = O.addDays(mon, 6);
+    return j.start >= D.today && j.start >= mon && j.start <= sun;
+  }
+
   /* ---------- Joiners tab ---------- */
   function joinersPanel(api) {
     var c = O.counts();
     var tiles = '<dl class="n-kpis">' + stat('Starting this week', c.startingThisWeek) + stat('In pre-boarding', c.preboarding) + stat('In first week', c.firstWeek) + stat('Overdue tasks', c.overdue) + '</dl>';
     var table = api.table('onboarding-joiners', {
       label: 'Joiners', rowHeader: true, sort: 'start', rows: O.joiners,
-      views: [['all', 'All joiners', function () { return true; }], ['pre', 'Pre-boarding', function (j) { return O.stageOf(j) === 'Pre-boarding'; }], ['late', 'Has overdue tasks', function (j) { return O.overdueOf(j).length > 0; }], ['week', 'Starting this week', function (j) { var w = O.addDays(D.today, 6); return j.start >= D.today && j.start <= w; }]],
+      views: [['all', 'All joiners', function () { return true; }], ['pre', 'Pre-boarding', function (j) { return O.stageOf(j) === 'Pre-boarding'; }], ['late', 'Has overdue tasks', function (j) { return O.overdueOf(j).length > 0; }], ['week', 'Starting this week', startsThisWeek]],
       empty: 'No joiners match.',
       cols: [
         { k: 'name', label: 'Person', fixed: true, fmt: function (j) { return '<button type="button" class="n-tb__person" data-mact="plan" data-v="' + esc(j.id) + '">' + api.avatar(personOf(j), 'n-avatar--sm') + '<span>' + esc(j.name) + '</span></button>'; } },
@@ -59,7 +65,7 @@
     var s = O.stageOf(j), b = O.blockedOn(j), d = O.daysToStart(j), per = O.progressOf(j);
     var startNote = d > 0 ? 'in ' + plural(d, 'day') : d === 0 ? 'today' : plural(-d, 'day') + ' ago';
     return '<section class="n-plate ob-sum" aria-label="Joiner summary"><div class="ob-sum__top"><div class="ob-sum__who">' + api.avatar(personOf(j), '') + '<p class="n-muted">' + esc(j.position) + ' · ' + esc(j.department) + ' · ' + esc(j.location) + '</p></div>' +
-      '<div class="ob-sum__tags">' + api.badge(s, STAGE_TONE[s]) + (j.fromCandidate ? api.badge('Hired through Hiring', 'plain') : '') + (j.personId ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="person-' + esc(j.personId) + '">Open profile</button>' : '') + '</div></div>' +
+      '<div class="ob-sum__tags">' + api.badge(s, STAGE_TONE[s]) + (j.fromCandidate ? api.badge('Hired through Hiring', 'plain') : '') + (j.personId ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="person-' + esc(j.personId) + '">Open profile</button>' : '<button type="button" class="n-btn n-btn--ghost n-btn--sm" data-mact="remove" id="ob-remove" aria-haspopup="dialog">Remove plan</button>') + '</div></div>' +
       '<dl class="n-dl n-dl--grid"><div><dt>Starts</dt><dd>' + esc(api.dayLabel(j.start)) + ', ' + startNote + '</dd></div><div><dt>Manager</dt><dd>' + esc(mgrName(j.managerId)) + '</dd></div><div><dt>Email</dt><dd>' + esc(j.email || 'Not set') + '</dd></div>' +
       '<div><dt>Blocked on</dt><dd>' + (b ? esc(b.who) + ': ' + esc(b.what) : 'Nothing') + '</dd></div></dl>' +
       '<div data-prog>' + progress(per, O.overdueOf(j).length) + '</div></section>';
@@ -120,7 +126,7 @@
       return '<section class="n-plate" aria-labelledby="ob-iv"><div class="psec__top"><h2 class="psec__h" id="ob-iv">Exit interview</h2>' + api.badge('Saved ' + api.dayLabel(iv.at), 'success') + '</div><div class="ob-iv">' + O.INTERVIEW.map(function (q) {
         var v = iv.ratings[q[0]];
         return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(q[1]) + '</span>' + (v === 'na' ? '<span class="n-badge n-badge--plain">Not applicable</span>' : '<span class="n-rating__pips" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= v ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span><b>' + v + ' of 5</b><span>' + esc(SCALE[v - 1]) + '</span>') + '</div>';
-      }).join('') + '</div>' + (iv.notes ? '<div class="ob-notes">' + iv.notes + '</div>' : '<p class="n-muted">No notes were added.</p>') + '<button type="button" class="n-btn n-btn--secondary" data-mact="ivedit" id="iv-edit">Edit answers</button></section>';
+      }).join('') + '</div>' + (iv.notes ? '<div class="ob-notes">' + (window.NayaEditor && NayaEditor.sanitize ? NayaEditor.sanitize(iv.notes) : esc(iv.notes)) + '</div>' : '<p class="n-muted">No notes were added.</p>') + '<button type="button" class="n-btn n-btn--secondary" data-mact="ivedit" id="iv-edit">Edit answers</button></section>';
     }
     return '<section class="n-plate" aria-labelledby="ob-iv"><h2 class="psec__h" id="ob-iv">Exit interview</h2><p class="psec__p muted">Ask these in the interview with ' + esc(first(p.name)) + '. Answer every question, or tick Not applicable. Answers are only seen by HR.</p>' +
       '<form data-mform="interview" novalidate class="ob-ivform">' + O.INTERVIEW.map(function (q) {
@@ -151,6 +157,16 @@
     var j = O.joinerById(api.ms.ctx); if (!j) return '';
     var who = j.job.waitOn;
     return api.dialog('Record ' + first(who) + '’s answer', '<div class="n-dialog__body"><p>Naya is waiting on <b>' + esc(who) + '</b> to confirm which tools ' + esc(first(j.name)) + ' needs: email, chat and the ' + esc(j.department) + ' shared drive.</p><p class="n-note">' + api.icon('info', 'ic--sm') + '<span>Demo control. In a live company ' + esc(first(who)) + ' answers from a link and you do not record it for them.</span></p></div><div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="button" class="n-btn n-btn--primary" data-mact="answer-yes">Record ' + esc(first(who)) + '’s confirmation</button></div>');
+  }
+  function removeDialog(api) {
+    var j = O.joinerById(api.ms.ctx); if (!j) return '';
+    var n = first(j.name), chk = O.canRemovePlan(j.id), c = O.candidateOf(j);
+    if (chk.error) return api.dialog('Can’t remove ' + n + '’s plan', '<div class="n-dialog__body"><p>' + esc(chk.message) + '</p><p class="n-muted">A plan can be removed only before the start date, while no task is done and Naya has sent nothing.</p></div>',
+      '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--primary" data-mact="dclose">Close</button></div>');
+    return api.dialog('Remove ' + n + '’s onboarding plan?', '<div class="n-dialog__body"><p>' + esc(j.name) + ' leaves Onboarding. This removes:</p><ul class="ob-what"><li>The plan and its ' + plural(O.tasksOf(j).length, 'task') + '. None is done yet.</li><li>Naya’s welcome kit and its drafts. Nothing was sent.</li><li>' + esc(n) + ' from Joiners, the counts and Documents.</li></ul>' +
+      (c ? '<p>In Hiring, ' + esc(c.name) + ' goes back to <b>Hired, onboarding not started</b>. You can start onboarding again from there.</p>' : '') +
+      '<p class="n-note">' + api.icon('info', 'ic--sm') + '<span>You can undo this right after. Nobody is emailed.</span></p></div>' +
+      '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="button" class="n-btn n-btn--danger" data-mact="remove-yes">Remove plan</button></div>');
   }
   function lwdDialog(api) {
     var e = O.exitById(api.ms.ctx), p = e && D.person[e.id]; if (!e) return '';
@@ -187,15 +203,18 @@
       title: 'Prepare the welcome kit', meta: 'For ' + D.me.name + ' · drafts only, nothing is sent until you confirm', state: job.state, steps: steps, startLabel: 'Prepare the welcome kit', when: job.cancelledAt || '',
       safeText: 'Nothing was sent. Finished drafts stay below for you to review.', doneText: 'Four drafts are ready below. Nothing has been sent.',
       restart: { label: 'Prepare the welcome kit again' },
-      onStart: function () { O.jobStart(j.id); handle.step(0, 'running', ''); refreshLog(api, j); schedule(api, j, handle); },
-      onPause: function () { clearTimeout(timer); O.jobPause(j.id); refreshLog(api, j); },
-      onResume: function () { O.jobResume(j.id); refreshLog(api, j); schedule(api, j, handle); },
-      onCancel: function () { O.jobCancel(j.id); clearTimeout(timer); api.rerender('[data-job] [data-na="restart"]'); },
-      onRestart: function () { var r3 = O.jobReset(j.id); if (r3.error) api.toast(r3.error); api.rerender('[data-job] [data-na="start"]'); },
+      onStart: function () { var r0 = O.jobStart(j.id); if (r0 && r0.error) return refused(api, r0); handle.step(0, 'running', ''); refreshLog(api, j); schedule(api, j, handle); },
+      onPause: function () { clearTimeout(timer); var r1 = O.jobPause(j.id); if (r1 && r1.error) return refused(api, r1); refreshLog(api, j); },
+      onResume: function () { var r2 = O.jobResume(j.id); if (r2 && r2.error) return refused(api, r2); refreshLog(api, j); schedule(api, j, handle); },
+      onCancel: function () { var r4 = O.jobCancel(j.id); clearTimeout(timer); if (r4 && r4.error) return refused(api, r4); api.rerender('[data-job] [data-na="restart"]'); },
+      onRestart: function () { var r3 = O.jobReset(j.id); if (r3 && r3.error) return refused(api, r3); api.rerender('[data-job] [data-na="start"]'); },
       onDecide: function () { api.ms.dialog = 'answer'; api.ms.ctx = j.id; api.ms.from = '[data-job] [data-na="decide"]'; api.focusNext(); api.render(); }
     });
     if (job.state === 'running') schedule(api, j, handle); /* the job's ticks come from the onboarding data (O.jobTick), so the page keeps the timer */
   }
+  function msgOf(r) { return (r && (r.message || (typeof r.error === 'string' ? r.error : ''))) || 'This changed since. Nothing was done.'; }
+  /* a refused job step: say why and redraw the run from the data, so the card never shows a state the data refused */
+  function refused(api, r) { api.toast(msgOf(r)); api.rerender('[data-job] button'); }
   function schedule(api, j, handle) {
     clearTimeout(timer);
     timer = setTimeout(function () {
@@ -225,7 +244,7 @@
     },
     overlay: function (api) {
       var d = api.ms.dialog; if (!d) return '';
-      return d === 'add' ? addJoinerDialog(api) : d === 'review' ? reviewDialog(api) : d === 'answer' ? answerDialog(api) : d === 'lwd' ? lwdDialog(api) : '';
+      return d === 'add' ? addJoinerDialog(api) : d === 'review' ? reviewDialog(api) : d === 'answer' ? answerDialog(api) : d === 'lwd' ? lwdDialog(api) : d === 'remove' ? removeDialog(api) : '';
     },
     after: function (api, arg) {
       editor = null;
@@ -246,18 +265,34 @@
       else if (name === 'review') { ms.dialog = 'review'; ms.ctx = api.st.route.slice('onboarding-plan-'.length); ms.key = v; ms.from = '#rev-' + v; api.focusNext(); api.render(); }
       else if (name === 'withdraw') {
         var jid = api.st.route.slice('onboarding-plan-'.length), r = O.unsendDraft(jid, v);
-        if (r.error) { api.toast(r.error); return; } api.rerender('#rev-' + v); api.toast('Withdrawn. Nothing more is sent.');
+        if (r.error) { api.toast(msgOf(r)); return; } api.rerender('#rev-' + v); api.toast('Withdrawn. Nothing more is sent.');
       }
       else if (name === 'answer-yes') {
-        var r2 = O.jobAnswer(ms.ctx, null); var id = ms.ctx; ms.dialog = null; ms.ctx = null;
-        if (r2.error) { api.toast(r2.error); api.render(); return; }
+        var r2 = O.jobAnswer(ms.ctx, null);
+        if (r2.error) { api.toast(msgOf(r2)); return; }
+        ms.dialog = null; ms.ctx = null;
         api.rerender('[data-job] [data-na="pause"]'); api.toast('Recorded. Naya carries on with the accounts request.');
       }
       else if (name === 'lwd') { ms.dialog = 'lwd'; ms.ctx = api.st.route.slice('onboarding-exit-'.length); ms.from = '#lwd-btn'; api.focusNext(); api.render(); }
       else if (name === 'lwd-yes') {
-        var eid = ms.ctx, r4 = O.confirmLwd(eid, D.me.name); ms.dialog = null; ms.ctx = null;
-        if (r4.error) { api.toast(r4.error); api.render(); return; }
-        api.rerender('.ob-sum'); api.toast('Last working day confirmed. Settlement goes into the December run.', 'Undo', function () { var u = r4.undo(); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Back to not confirmed.'); });
+        var eid = ms.ctx, r4 = O.confirmLwd(eid, D.me.name);
+        if (r4.error) { api.toast(msgOf(r4)); return; }
+        ms.dialog = null; ms.ctx = null;
+        api.rerender('.ob-sum'); api.toast('Last working day confirmed. Settlement goes into the December run.', 'Undo', function () { var u = r4.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to not confirmed.'); });
+      }
+      else if (name === 'remove') { ms.dialog = 'remove'; ms.ctx = api.st.route.slice('onboarding-plan-'.length); ms.from = '#ob-remove'; api.focusNext(); api.render(); }
+      else if (name === 'remove-yes') {
+        /* the rule is enforced again here: the data layer refuses after the start date, with a done task or once something was sent */
+        var rid = ms.ctx, rm = O.removePlan(rid, D.me.name);
+        if (rm.error) { api.toast(msgOf(rm)); return; }
+        var rj = rm.joiner, rc = rm.candidate;
+        clearTimeout(timer); ms.dialog = null; ms.ctx = null; ms.from = null; ms.tab = 'joiners';
+        api.go('onboarding-joiners');
+        api.toast('Removed ' + rj.name + '’s onboarding plan.' + (rc ? ' ' + first(rc.name) + ' is back to Hired, onboarding not started.' : ''), 'Undo', function () {
+          var u = rm.undo(); if (u && u.error) { api.toast(msgOf(u)); return; }
+          if (api.st.route.indexOf('onboarding') === 0) api.go('onboarding-plan-' + rj.id); else api.render();
+          api.toast(rj.name + '’s plan is back.');
+        });
       }
       else if (name === 'ivedit') { ms.editIv = true; api.rerender('.ob-ivform input'); }
       else if (name === 'ivcancel') { ms.editIv = false; api.rerender('#iv-edit'); }
@@ -267,17 +302,19 @@
       if (name === 'addjoiner') {
         var f = { name: val('name'), email: val('email'), position: val('position'), department: val('department'), location: val('location'), managerId: val('managerId'), start: val('start') };
         var r = O.addJoiner(f);
-        if (r.error) { ms.form = f; ms.err = r.error; api.render(); api.refocus('[aria-invalid="true"]'); return; }
+        /* each problem shows on its field (a start date that is not a working day on the date field) and focus goes to the first */
+        if (r.error) { ms.form = f; ms.err = r.error; api.render(); api.refocus('form[data-mform="addjoiner"] [aria-invalid="true"]'); return; }
         ms.dialog = null; ms.form = null; ms.err = null; var j = r.joiner;
         api.go('onboarding-plan-' + j.id);
-        api.toast('Added ' + j.name + '. The standard plan has ' + O.tasksOf(j).length + ' tasks.', 'Undo', function () { var u = O.undoAdd(j.id); if (u.error) { api.toast(u.error); return; } if (api.st.route === 'onboarding-plan-' + j.id) api.go('onboarding-joiners'); else api.render(); api.toast('Removed ' + j.name + '.'); });
+        api.toast('Added ' + j.name + '. The standard plan has ' + O.tasksOf(j).length + ' tasks.', 'Undo', function () { var u = O.undoAdd(j.id); if (u && u.error) { api.toast(msgOf(u)); return; } if (api.st.route === 'onboarding-plan-' + j.id) api.go('onboarding-joiners'); else api.render(); api.toast('Removed ' + j.name + '.'); });
       }
       else if (name === 'senddraft') {
-        var jid = ms.ctx, key = ms.key, text = form.elements.text ? form.elements.text.value : null, rr = O.sendDraft(jid, key, text, D.me.name);
-        ms.dialog = null; var title = O.draftOf(O.joinerById(jid), key).title.toLowerCase();
-        if (rr.error) { api.toast(rr.error); api.render(); return; }
-        api.rerender('#ob-drafts');
-        if (rr.undo) api.toast('Sent: ' + title + '.', 'Undo', function () { var u = rr.undo(); if (u.error) { api.toast(u.error); return; } api.render(); api.toast('Withdrawn.'); }); else api.toast('Sent: ' + title + '.');
+        var jid = ms.ctx, key = ms.key, sj = O.joinerById(jid), sd = sj && O.draftOf(sj, key);
+        if (!sd) { ms.dialog = null; api.render(); api.toast('This joiner is not in onboarding any more. Nothing was sent.'); return; }
+        var text = form.elements.text ? form.elements.text.value : null, rr = O.sendDraft(jid, key, text, D.me.name), title = sd.title.toLowerCase();
+        if (rr.error) { api.toast(msgOf(rr)); return; }
+        ms.dialog = null; api.rerender('#ob-drafts');
+        if (rr.undo) api.toast('Sent: ' + title + '.', 'Undo', function () { var u = rr.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Withdrawn.'); }); else api.toast('Sent: ' + title + '.');
       }
       else if (name === 'interview') {
         var e = O.exitById(api.st.route.slice('onboarding-exit-'.length)), ratings = {}, ok = true, firstBad = null;
