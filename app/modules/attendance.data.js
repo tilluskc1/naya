@@ -569,4 +569,5 @@
     var who = R.notifyList(monday); R.published[monday] = label(D.today);
     return { ok: true, notified: who, week: monday };
   };
+  if (D.persist) D.persist.register('att'); /* saved across reloads (data.js, D.persist) */
 })();

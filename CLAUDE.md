@@ -54,6 +54,13 @@ Glass Dark keeps the night canvas). Page sections use the library's `n-tabs` (ta
 segmented controls are only for view switches. `NayaUI.init` runs once for the command palette (Ctrl/Cmd+K, sidebar Search) over pages
 and people; `n-palette` fires a cancellable `n-palette-pick` event. Web sidebar is pinned to the top, aligned with the page header.
 Text floor 11px. `npm test` runs `node --test tests/*.mjs`.
+Demo state persists (3 Dec 2026): `D.persist` (end of `data.js`) saves all of NayaData plus each registered namespace in one
+localStorage key `naya:demo-state` (or `window.NayaStore = {get,set,remove}`), as one reference-keeping graph. It restores in
+place before the first render, so aliases and closures keep pointing at live objects. A new data module ends with
+`if (D.persist) D.persist.register('hiring');` (pass `{get,set}` for state held in a closure, or to fix id counters after a restore).
+A namespace name is the D key it owns, or a name not used on D (the shell's chat is 'shell'). Any change to seed data or seeding
+code changes the fingerprint, so old saves fall back to the seed with a console.warn. Settings → Company → Reset demo data clears it.
+Harnesses that need seed state must remove `naya:demo-state` before every load. Tests: `tests/persist.test.mjs`.
 Audit fix round (3 Dec 2026, owner asked "fix all issues"): library v1.4 adds the Naya agent parts (`NayaAgent`: `n-answer`, `n-action`,
 `n-action--pay`, `n-approval`, `n-agentrun`, `n-agentfail`, `n-nudge`, `n-agentlog`), review and hiring parts (`NayaRating`, `NayaEditor`,
 `NayaBoard`, `NayaNineBox`, `NayaTimeGrid`, `NayaGoals`, `NayaChecklist`, `NayaViewer`, `NayaComments`, `n-combo--multi`, `n-compare--text`,

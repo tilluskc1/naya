@@ -251,6 +251,8 @@ Use the library first. If a screen needs something the library lacks, add it to 
 
 Moved onto the library (3 Dec 2026, v1.5): the app's Calendar screen uses `NayaCalendar` (day, week and month) and the People org chart uses `NayaOrg`; their app-local grids (`.month`, `.week`, `.org`) are gone. Still app-local: the Today week strip (`.strip`) and the Time off mini month (`.mini`), which are small read-only summaries. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
 
+Demo state (3 Dec 2026): the demo keeps a person's changes in this browser only, saved as one key, `naya:demo-state` (`D.persist` in `data.js`). Settings → Company → Demo data says this and offers "Reset demo data", which opens an `n-dialog` saying what is lost before it clears the key and reloads. Appearance settings are separate and stay. A screen never saves on its own: `render()` schedules the save. A new data module adds one line at its end, `if (D.persist) D.persist.register('hiring');`, or passes `{ get, set }` when its state lives in a closure.
+
 ## Do's and Don'ts
 
 Do:

@@ -396,4 +396,6 @@
 
   /* the profile can read which documents wait on whom */
   X.reset = function () { S = null; };
+  /* saved across reloads (data.js, D.persist): the store lives in this closure, so persistence reads and sets it here */
+  if (D.persist) D.persist.register('docs', { get: function () { return ensure(); }, set: function (v) { S = v; } });
 })();

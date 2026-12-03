@@ -1086,3 +1086,219 @@
     return { title: 'Ask about your pay, time off and work', sub: 'Naya reads your own records. It can’t show anyone else’s pay or records.', prompts: MINE };
   };
 })();
+
+/* ---------- Persistence: what a person changes survives a reload (added 3 Dec 2026) ----------
+   One namespaced key holds the whole demo state as one graph: 'core' (every data key on NayaData that is not a registered
+   namespace, so keys other builders add later are kept too) plus each registered namespace. An object that is reachable
+   twice (D.person.kavya and D.people[0], a chat card's decision and D.decisions.kavya, a perf log entry in both logs) is
+   stored once and comes back as one object. Restore writes into the live objects in place, path by path, so the objects
+   modules captured at load time (perf's reviews and goals, the onboarding arrays, D.resolved in the shell) stay the ones in use.
+   A namespace registers in one line at the end of its data file:   if (D.persist) D.persist.register('hiring');
+   State kept in a closure needs { get, set } (see documents.data.js); set(value) runs after a restore.
+   start() runs once, from the app's mount, after every data file has loaded and before the first render: all parts or none.
+   Each part carries a fingerprint of its seed (values and function source). A part that differs, corrupt JSON or storage
+   that throws keeps the seed and says why in console.warn. render() schedules a save; the unchanged seed is never written. Storage: window.NayaStore ({ get, set, remove }) when present
+   (tests), else localStorage, else nothing (plain Node). */
+(function () {
+  var D = window.NayaData;
+  var KEY = 'naya:demo-state', SCHEMA = 1, DELAY = 400;
+  var regs = {}, order = [], started = false, restored = false, disabled = false, timer = null, last = null, seedJson = null, fps = {}, pending = {};
+  var fresh = null, assigned = null; /* decoded objects, and where each one went */
+  var tag = function (v) { return Object.prototype.toString.call(v); };
+  var warn = function (msg, e) { var c = window.console || (typeof console !== 'undefined' ? console : null); if (c && c.warn) c.warn('[Naya] ' + msg + (e ? ': ' + ((e && e.message) || e) : '')); };
+  /* plain objects from any realm (the tests load each file in its own vm context) */
+  var plain = function (v) { if (!v || typeof v !== 'object' || tag(v) !== '[object Object]') return false; var p = Object.getPrototypeOf(v); return p === null || Object.getPrototypeOf(p) === null; };
+  var kind = function (v) { return Array.isArray(v) ? 'a' : plain(v) ? 'o' : null; };
+  var stopTimer = function () { if (timer && window.clearTimeout) window.clearTimeout(timer); timer = null; };
+
+  function store() {
+    if (window.NayaStore) return window.NayaStore;
+    try { var ls = window.localStorage; if (ls) return { get: function (k) { return ls.getItem(k); }, set: function (k, v) { ls.setItem(k, v); }, remove: function (k) { ls.removeItem(k); } }; }
+    catch (e) { warn('Storage is blocked, so changes are not saved', e); }
+    return null;
+  }
+  function liveOf(name) { var r = regs[name]; return r && r.get ? r.get() : name === 'core' ? D : D[name]; }
+  function excluded(k) { return k === 'persist' || (k !== 'core' && !!regs[k]) || !!pending[k]; }
+
+  /* ---------- encode: { name: root } -> { roots: { name: id }, nodes: [{ a: [] } | { o: {} } | { d: time }] } ----------
+     a value is JSON, [id] (an object), [] (undefined) or ['n', 'NaN'|'Infinity'|'-Infinity'] */
+  function encode(roots, fnSink, stop) {
+    var ids = new Map(), nodes = [], queue = [], SKIP = {}, out = { roots: {}, nodes: nodes, ids: ids };
+    function val(v) {
+      if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+      if (typeof v === 'number') return isFinite(v) ? v : ['n', String(v)];
+      if (v === undefined) return [];
+      if (typeof v === 'function') { if (fnSink) fnSink.push(String(v)); return SKIP; }
+      if (typeof v !== 'object') return SKIP;
+      if (stop && stop.has(v)) return ['core'];
+      var id = ids.get(v); if (id === undefined) { id = nodes.length; ids.set(v, id); nodes.push(null); queue.push(v); }
+      return [id];
+    }
+    Object.keys(roots).forEach(function (name) { if (roots[name] && typeof roots[name] === 'object') out.roots[name] = val(roots[name])[0]; });
+    for (var q = 0; q < queue.length; q++) {
+      var o = queue[q], n;
+      if (Array.isArray(o)) { n = { a: [] }; for (var i = 0; i < o.length; i++) { var x = val(o[i]); n.a.push(x === SKIP ? [] : x); } }
+      else if (tag(o) === '[object Date]') n = { d: o.getTime() };
+      else if (plain(o)) { n = { o: {} }; Object.keys(o).forEach(function (k) { if (o === D && excluded(k)) return; var x = val(o[k]); if (x !== SKIP) n.o[k] = x; }); }
+      else throw new Error('cannot store ' + tag(o));
+      nodes[ids.get(o)] = n;
+    }
+    return out;
+  }
+  /* fingerprint of a seed: its JSON and its functions' source. D.clock() stamps are wall time, so they are masked.
+     A namespace's print leaves out core objects it links to (core has its own print), so a namespace registered after a
+     restore still matches its seed. */
+  var coreObjs = null;
+  function hash(s) { var a = 2166136261, b = 5381; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) ^ c) | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + s.length.toString(36); }
+  function fingerprint(name) {
+    var fns = [], roots = {}; roots[name] = liveOf(name);
+    var e = encode(roots, fns, name === 'core' ? null : coreObjs);
+    if (name === 'core') coreObjs = e.ids;
+    var s = JSON.stringify({ roots: e.roots, nodes: e.nodes }) + '\u0000' + fns.join('\u0000');
+    return hash(s.replace(/(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2} [A-Z][a-z]{2}, \d{1,2}:\d{2} [ap]m/g, '~'));
+  }
+
+  /* ---------- decode: nodes -> new objects; every node and link is checked before anything live is touched ---------- */
+  function decode(blob) {
+    var nodes = blob.nodes, objs = new Array(nodes.length);
+    nodes.forEach(function (n, i) {
+      objs[i] = n && Array.isArray(n.a) ? [] : n && n.o && typeof n.o === 'object' && !Array.isArray(n.o) ? {} : n && typeof n.d === 'number' ? new Date(n.d) : null;
+      if (!objs[i]) throw new Error('bad node ' + i);
+    });
+    var val = function (x) {
+      if (!Array.isArray(x)) { if (x !== null && typeof x === 'object') throw new Error('bad value'); return x; }
+      if (!x.length) return undefined;
+      if (x.length === 1) { if (typeof x[0] !== 'number' || !objs[x[0]]) throw new Error('bad link ' + x[0]); return objs[x[0]]; }
+      if (x[0] === 'n') return Number(x[1]);
+      throw new Error('bad value');
+    };
+    nodes.forEach(function (n, i) {
+      var o = objs[i];
+      if (n.a) n.a.forEach(function (x) { o.push(val(x)); });
+      else if (n.o) Object.keys(n.o).forEach(function (k) { o[k] = val(n.o[k]); });
+    });
+    Object.keys(blob.roots).forEach(function (r) { if (!kind(objs[blob.roots[r]])) throw new Error('bad root ' + r); });
+    return objs;
+  }
+  /* ---------- place: pair each decoded object with the live object at the same path (once each), then copy into it ---------- */
+  function pair(root, live, used) {
+    var stack = [[root, live]], placed = [];
+    while (stack.length) {
+      var top = stack.pop(), o = top[0], l = top[1];
+      if (!fresh.has(o) || assigned.has(o)) continue;
+      var k = kind(o), ok = !!k && kind(l) === k && !used.has(l) && !fresh.has(l);
+      assigned.set(o, ok ? l : o); if (ok) used.set(l, true); placed.push(o);
+      if (k) Object.keys(o).forEach(function (key) { var c = o[key]; if (c && typeof c === 'object') stack.push([c, ok ? l[key] : undefined]); });
+    }
+    return placed;
+  }
+  var remap = function (v) { return v && typeof v === 'object' && assigned.has(v) ? assigned.get(v) : v; };
+  function fill(o) {
+    var t = assigned.get(o), k = kind(o);
+    if (k === 'a') { var items = o.map(remap); t.length = 0; items.forEach(function (x) { t.push(x); }); }
+    else if (k === 'o') {
+      var vals = {}; Object.keys(o).forEach(function (key) { vals[key] = remap(o[key]); });
+      /* functions on live objects (D.decide, cycle.stage ...) are code, not state: they stay */
+      /* other data keys go, so the keys come back in the saved order (lists and exports read keys in order) */
+      if (t !== o) Object.keys(t).forEach(function (key) { if (typeof t[key] !== 'function' && !(t === D && (key in vals || excluded(key)))) delete t[key]; });
+      Object.keys(vals).forEach(function (key) { t[key] = vals[key]; });
+    }
+    fresh.delete(o);
+  }
+  function place(names, blob, objs) {
+    var used = new Map(), placed = [];
+    names.forEach(function (name) { placed = placed.concat(pair(objs[blob.roots[name]], liveOf(name), used)); });
+    placed.forEach(fill);
+    names.forEach(function (name) { var r = regs[name]; if (r.set) r.set(assigned.get(objs[blob.roots[name]])); });
+  }
+
+  function read() {
+    var s = store(), raw; if (!s) return null;
+    try { raw = s.get(KEY); } catch (e) { warn('Could not read saved changes', e); return null; }
+    if (raw == null) return null;
+    try { var b = JSON.parse(raw); if (!b || b.v !== SCHEMA || !b.roots || !b.fp || !Array.isArray(b.nodes)) throw new Error('older format'); return b; }
+    catch (e) { warn('Saved changes are unreadable, using the demo data', e); return null; }
+  }
+  /* once, after every data file and before the first render: restore every registered part, or none */
+  function start() {
+    if (started) return { restored: restored };
+    var r = begin();
+    if (!r.restored && !r.error && store()) { try { seedJson = snapshot(); } catch (e) { seedJson = null; } }
+    return r;
+  }
+  function begin() {
+    started = true;
+    order.forEach(function (n) { if (liveOf(n)) fps[n] = fingerprint(n); });
+    var blob = read(); if (!blob) return { restored: false };
+    var names = order.filter(function (n) { return fps[n]; }), bad = names.filter(function (n) { return blob.roots[n] === undefined || blob.fp[n] !== fps[n]; });
+    if (bad.length) { warn('Saved changes are from an older version (' + bad.join(', ') + '), using the demo data'); return { restored: false }; }
+    var objs;
+    try { objs = decode(blob); }
+    catch (e) { warn('Saved changes are unreadable, using the demo data', e); return { restored: false }; }
+    try {
+      fresh = new Map(); assigned = new Map(); objs.forEach(function (o) { fresh.set(o, true); });
+      Object.keys(blob.roots).forEach(function (n) { if (names.indexOf(n) < 0) pending[n] = { fp: blob.fp[n], value: objs[blob.roots[n]], blob: blob, objs: objs }; });
+      place(names, blob, objs);
+      /* objects only a later namespace reaches stay new, but their links to placed objects now point at the live ones */
+      fresh.forEach(function (x, o) { if (kind(o) === 'a') { for (var i = 0; i < o.length; i++) o[i] = remap(o[i]); } else if (kind(o) === 'o') Object.keys(o).forEach(function (k) { o[k] = remap(o[k]); }); });
+    } catch (e) { /* half placed: start again from the seed */
+      warn('Could not restore saved changes, reloading the demo data', e);
+      reset();
+      if (window.location && window.location.reload) window.location.reload();
+      return { restored: false, error: true };
+    }
+    restored = true;
+    return { restored: true };
+  }
+  function register(name, opts) {
+    opts = opts || {};
+    if (!regs[name]) order.push(name);
+    regs[name] = { get: opts.get || null, set: opts.set || null };
+    if (!started) return;
+    /* registered after start: restore it now if its saved part matches its seed, else it keeps the seed (registering again keeps the first seed's print) */
+    if (!fps[name] && liveOf(name)) fps[name] = fingerprint(name);
+    var p = pending[name]; delete pending[name];
+    if (!p) return;
+    if (!restored || p.fp !== fps[name]) { warn('Saved changes for ' + name + ' are from an older version, using the demo data'); return; }
+    try { place([name], p.blob, p.objs); } catch (e) { warn('Could not restore ' + name, e); }
+  }
+  function snapshot() {
+    var roots = {}, fp = {};
+    order.forEach(function (n) { var v = liveOf(n); if (v && fps[n]) { roots[n] = v; fp[n] = fps[n]; } });
+    Object.keys(pending).forEach(function (n) { roots[n] = pending[n].value; fp[n] = pending[n].fp; });
+    var e = encode(roots); return JSON.stringify({ v: SCHEMA, fp: fp, roots: e.roots, nodes: e.nodes });
+  }
+  /* auto: from the timer or page hide. An unchanged seed is not written, so a load that could not read
+     the saved state (seen on file:// pages) never overwrites it with the seed */
+  function save(auto) {
+    stopTimer();
+    if (!started || disabled) return false;
+    var s = store(), json; if (!s) return false;
+    try { json = snapshot(); }
+    catch (e) { warn('Could not save changes', e); return false; }
+    if (json === last || (auto === true && json === seedJson)) return true;
+    try { s.set(KEY, json); last = json; return true; }
+    catch (e) { warn('Could not save changes in this browser (storage full or blocked)', e); return false; }
+  }
+  /* after a change: save once things settle; render() calls this */
+  function schedule() {
+    if (!started || disabled) return;
+    if (!window.setTimeout) { autosave(); return; }
+    stopTimer(); timer = window.setTimeout(autosave, DELAY);
+  }
+  function autosave() { return save(true); }
+  function flush() { if (timer) autosave(); }
+  /* forget the saved changes; nothing is saved again until the page reloads */
+  function reset() {
+    disabled = true; stopTimer();
+    var s = store(); if (!s) return false;
+    try { s.remove(KEY); return true; } catch (e) { warn('Could not clear saved changes', e); return false; }
+  }
+  if (window.addEventListener) {
+    window.addEventListener('pagehide', flush);
+    if (window.document && window.document.addEventListener) window.document.addEventListener('visibilitychange', function () { if (window.document.visibilityState === 'hidden') flush(); });
+  }
+  D.persist = { KEY: KEY, register: register, start: start, save: save, schedule: schedule, flush: flush, reset: reset,
+    restored: function () { return restored; }, available: function () { return !!store(); } };
+  register('core');
+})();

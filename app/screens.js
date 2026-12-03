@@ -47,6 +47,14 @@
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.persona && opts.persona !== D.persona) D.setPersona(opts.persona); /* or window.NAYA_PERSONA before the scripts load (me.data.js) */
     if (D.persona !== 'hr') { st.threads = [{ id: 'tself', title: 'New chat', when: 'Now', tag: 'people', ctx: 'me', msgs: [] }]; st.chatId = 'tself'; }
+    /* the app (hash routes) keeps its changes across reloads: chat threads join NayaData's saved state, then everything restores before the first render */
+    if (opts.hash && D.persist) {
+      D.persist.register('shell', { get: function () { return { threads: st.threads, chatId: st.chatId, threadsBy: st.threadsBy || {} }; }, set: function (v) {
+        if (!v || !Array.isArray(v.threads) || !v.threads.length) return;
+        v.threads.forEach(function (t) { (t.msgs || []).forEach(function (m) { if (m.state === 'streaming') m.state = 'done'; }); }); /* an answer cut off by the reload shows in full */
+        st.threads = v.threads; st.chatId = v.threads.some(function (t) { return t.id === v.chatId; }) ? v.chatId : v.threads[0].id; if (v.threadsBy) st.threadsBy = v.threadsBy; /* each persona's chats */ } });
+      D.persist.start();
+    }
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
     st.mod = st.mod || {}; MODS.forEach(function (m) { var init = st.mod[m.id], ms = st.mod[m.id] = m.state ? m.state(D) : {}; if (init) Object.keys(init).forEach(function (k) { ms[k] = init[k]; }); });
@@ -1043,7 +1051,8 @@
       if (tab === 'appearance') return setSec('ap', 'Appearance', '<div data-ap-panel></div><p class="psec__p">Saved in this browser only.</p>');
       if (tab === 'notifications') return setSec('nt', 'Notifications', '<div class="psec" data-notifs>' + NOTIFS.map(function (n) { return field(n[0], n[1], 'switch', D.settings.notifications[n[0]]); }).join('') + '</div><p class="psec__p">Prototype: no messages are sent.</p>');
       return '<div class="setgrid">' + setSec('co', 'Company', kvs([['Display name', esc(c.displayName)], ['Legal name', esc(c.legalName)]].concat(c.offices.map(function (o) { return [o.city + ' office', esc(o.address)]; })), 'n-dl--wrap'), btn('Edit', 'data-act="dialog" data-v="company"', 'sm', 'edit')) +
-        setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') + '</div>';
+        setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') +
+        setSec('demo', 'Demo data', '<p class="psec__p">This demo saves your changes in this browser only. Nothing is sent anywhere.</p><div>' + btn('Reset demo data', 'data-act="dialog" data-v="resetdemo"', 'sm') + '</div>') + '</div>';
     }
     S.settings = function () {
       var all = [['company', 'Company'], ['payroll', 'Payroll'], ['leave', 'Leave and holidays'], ['roles', 'Roles'], ['appearance', 'Appearance'], ['notifications', 'Notifications']];
@@ -1062,6 +1071,9 @@
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
         return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
           co.map(function (o) { return field(o.key, o.city + ' office address', 'text', st.dlgVals ? cv[o.key] : o.address, { required: true, error: e[o.key] }); }).join('') + '</div></div>' + formFoot() + '</form>'); }
+      if (d === 'resetdemo') return dialog('Reset demo data?', '<div class="n-dialog__body"><p class="dlg-p">Every change made in this browser is lost: decisions on tasks, held pay, the run’s lock and sign-off, time off requests, profile edits, reviews and goals, joiners, signed documents, attendance corrections, settings and chat threads.</p>' +
+        '<p class="dlg-p">The app reloads with the original demo data. This can’t be undone. Your appearance settings stay.</p></div>',
+        '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-act="dclose">Cancel</button><button type="button" class="n-btn n-btn--danger" data-act="resetdemo">Reset demo data</button></div>');
       if (d === 'event') return dialog('Add event', '<form data-form="event" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('title', 'Title', 'text', '', { required: true, error: e.title }) +
         field('starts', 'Starts', 'datetime-local', st.calSel + 'T10:00') + field('ends', 'Ends', 'datetime-local', st.calSel + 'T11:00') + field('allday', 'All day', 'switch', false) +
         field('tz', 'Time zone', 'select', 'Asia/Kolkata', { options: [['Asia/Kolkata', 'India (IST, UTC+5:30)'], ['Asia/Dubai', 'Dubai (UTC+4)'], ['Europe/London', 'London'], ['America/New_York', 'New York']] }) +
@@ -1118,6 +1130,7 @@
       return d ? d[1] : 'Today';
     }
     function render() {
+      if (opts.hash && D.persist) D.persist.schedule(); /* every change ends in a render: save once things settle */
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = isHR() ? 'people' : 'me'; arg = ''; }
       if (name === 'today' && !isHR()) { st.route = name = 'me'; arg = ''; } /* a manager's or an employee's Today is their Home */
@@ -1234,6 +1247,7 @@
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
       else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); }
       else if (act === 'dclose') { st.dialog = null; render(); refocus('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); }
+      else if (act === 'resetdemo') { if (D.persist) D.persist.reset(); try { location.reload(); } catch (x) { /* no page to reload */ } }
       else if (act === 'peopleview') { st.peopleView = v; rerender('[data-act="peopleview"][data-v="' + v + '"]'); }
       else if (act === 'dirlayout') { st.dirLayout = v; rerender('[data-act="dirlayout"][data-v="' + v + '"]'); }
       else if (act === 'dirmore') { st.dirMore = true; rerender('.cards li:nth-child(25) button'); }
@@ -1396,6 +1410,7 @@
       var vv = window.visualViewport, kb = function () { var h = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), de = document.documentElement; if (h > 80) { de.style.setProperty('--kb', h + 'px'); de.setAttribute('data-kb', 'open'); } else { de.style.removeProperty('--kb'); de.removeAttribute('data-kb'); } };
       vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
     }
+    if (opts.hash && D.persist) ['change', 'click'].forEach(function (ev) { root.addEventListener(ev, function () { D.persist.schedule(); }); }); /* changes that skip a render (a notification switch) */
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });
     /* command palette (library n-palette): pages and people, Ctrl/Cmd+K or the sidebar Search button */

@@ -495,4 +495,6 @@
     /* the person's own final rating stays hidden from them until results are shared */
     ratingVisibleTo: function (id, viewerId) { if (id !== viewerId) return true; var r = reviews[id]; return D.today >= cycle.shareOn && ready(r) && calClosed(r); }
   };
+  /* saved across reloads (data.js, D.persist); after a restore, new goal ids continue after the highest one */
+  if (D.persist) D.persist.register('perf', { set: function () { goals.forEach(function (g) { var n = /^g(\d+)$/.exec(g.id); if (n && +n[1] > GID) GID = +n[1]; }); } });
 })();

@@ -374,4 +374,5 @@
 
   seed();
   O.reset = seed; /* tests */
+  if (D.persist) D.persist.register('onboard'); /* saved across reloads (data.js, D.persist) */
 })();
