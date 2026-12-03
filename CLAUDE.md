@@ -6,7 +6,7 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
 ## New base: `app/` (28 Nov 2026)
 
 `app/` is the starting point. Do not mix in the v8 prototype (`src/`, root `index.html`): no v8 data, layout or shell.
-- `app/tokens.css` – design foundations v2.0, LOCKED 30 Nov 2026 (passed 2 looks x 2 modes x 4 themes x 2 widths + reduced
+- `app/tokens.css` – design foundations v2.1, LOCKED 3 Dec 2026, 265 tokens (v2.0 of 30 Nov plus the `--z-*`, `--dnd-*`, `--now-line` and `--nbox-*` roles, minus 12 unused tokens; passed 2 looks x 2 modes x 4 themes x 2 widths + reduced
   transparency). Changes need the owner's approval. Primitives + semantic roles, incl. calendar event roles `--ev-*`.
   Axes on `<html>`: `data-look` glass (default) | flat, `data-mode` light | dark, `data-theme` blue (default) | steel | green | graphite,
   `data-transparency` auto | reduced. Text size = html font-size; everything in rem.
@@ -54,6 +54,21 @@ Glass Dark keeps the night canvas). Page sections use the library's `n-tabs` (ta
 segmented controls are only for view switches. `NayaUI.init` runs once for the command palette (Ctrl/Cmd+K, sidebar Search) over pages
 and people; `n-palette` fires a cancellable `n-palette-pick` event. Web sidebar is pinned to the top, aligned with the page header.
 Text floor 11px. `npm test` runs `node --test tests/*.mjs`.
+Other HR areas are modules (3 Dec 2026, owner asked for a complete sample HR app): `app/modules/<id>.js` registers a screen with
+`NayaApp.register({ id, label, icon, render, overlay, after, act, submit, change, input, key, palette })`, `app/modules/<id>.data.js`
+extends NayaData under ONE namespace and must load in Node with only `{ window }`, `app/modules/<id>.css` is layout only. Areas:
+`performance` (D.perf), `hiring` (D.hiring), `onboarding` (D.onboard, with offboarding), `documents` (D.docs), `attendance` (D.att),
+`me` (D.self: My space, the employee and manager home). Every tab and detail page is a route (`#hiring-jobs`, `#hiring-candidate-<id>`,
+`#performance-review-<id>`, `#onboarding-plan-<id>`), module ids have no dashes, module clicks use `data-mact` + `data-v`, forms
+`data-mform`, and module state lives in `api.ms` (`ms.dialog`, `ms.drawer`, `ms.from` are reserved for the shell). Load order in
+`index.html` and `.storybook/preview.js`: data.js, every `*.data.js`, screens.js, every module js. A new area is three files plus
+those script tags, a test `tests/<id>.test.mjs`, a route in `tests/visual/visual.mjs` (AREAS) and a story in
+`stories/naya-areas.stories.js`. All state changes go through the data file; every function that can refuse returns
+`{ error }` and the screen must show it (never toast success on a refused action or a refused Undo).
+View as (demo personas): `D.persona` is `hr` (Aarav Rao, default), `manager` (Rahul Iyer) or `employee` (Pooja Nair); `D.setPersona`,
+`D.viewer()`, `D.can(area[, personId])` is the one access check. `D.me` follows the persona. The shell hides and guards areas, profile
+tabs, the palette and payroll actions by persona; non-HR personas get `me` as Home. The web sidebar keeps brand and search at the top
+and Reports, Settings and View as at the bottom; only the list of areas scrolls.
 Demo state persists (3 Dec 2026): `D.persist` (end of `data.js`) saves all of NayaData plus each registered namespace in one
 localStorage key `naya:demo-state` (or `window.NayaStore = {get,set,remove}`), as one reference-keeping graph. It restores in
 place before the first render, so aliases and closures keep pointing at live objects. A new data module ends with
