@@ -194,6 +194,8 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 
 /* ---------- phone: split columns flatten into the single column ---------- */
 .cols,.col-main,.col-side{display:contents}
+/* a module's page (app/modules/<id>.js) sits in the layout exactly like a built-in screen */
+.mod{display:contents}
 .dock__brand,.dock__search{display:none}
 .dock__item:not([aria-current="page"]) .dock__lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
