@@ -276,20 +276,24 @@
   D.run.approvals[0].who = D.me.name; D.run.approvals[1].who = 'Rohit Sen';
   /* what each task can be decided as. pay: changes or holds pay, so it needs the confirm step; reason: a typed reason is required;
      closes: false keeps the task open (a reminder or a request waits on someone and still blocks the run) */
+  /* a missing check-out: ask the manager, or pay the day in full (a pay decision, so it asks to confirm) */
+  function checkoutOpts(first) {
+    return [{ id: 'ask', label: 'Ask Neha', status: 'Waiting on Neha', tone: 'info', closes: false, note: 'Asked Neha Kulkarni to confirm the check-out.' },
+      { id: 'present', label: 'Pay as present', status: 'Paying as present', tone: 'success', pay: true, verb: 'Pay ' + first + ' as present', effect: first + ' is paid for Fri 20 Nov as a full day. If Neha finds a shorter day, it is corrected in December pay.', note: 'Paid as present. Neha can correct it next month.' }];
+  }
   var OPTS = {
-    kavya: [{ id: 'pay', label: 'Pay as usual', status: 'Paying as usual', tone: 'success', note: 'Same person: only the first name and middle initial differ. Bank proof and PAN card checked.' },
+    kavya: [{ id: 'pay', label: 'Pay as usual', status: 'Paying as usual', tone: 'success', pay: true, verb: 'Pay Kavya as usual', effect: 'Kavya is paid on Wed 25 Nov into the account held as K MENON. If the bank rejects the name, her pay comes back and goes out late.', note: 'Paying into the account as it is. The first name and middle initial differ from her PAN.' },
       { id: 'ask', label: 'Ask Kavya to correct the bank name', status: 'Waiting on Kavya', tone: 'info', closes: false, note: 'Asked Kavya for a bank letter with her full name.' },
       { id: 'hold', label: 'Hold her pay', status: 'On hold', tone: 'warning', pay: true, reason: true, verb: 'Hold Kavya’s pay', effect: 'Kavya is not paid on Wed 25 Nov. Her pay goes out with the next run once you release the hold.' }],
     pooja: [{ id: 'remind', label: 'Remind Rohit', status: 'Waiting on Rohit', tone: 'info', closes: false, note: 'Reminded Rohit Sen to approve EXP-221.' },
       { id: 'defer', label: 'Move the claim to December', status: 'Claim moved to December', tone: 'success', pay: true, verb: 'Move the claim to December', effect: 'Pooja is paid ₹4,210 less on Wed 25 Nov. The claim is paid with December pay.' }],
-    checkouts: [{ id: 'ask', label: 'Ask Neha', status: 'Waiting on Neha', tone: 'info', closes: false, note: 'Asked Neha Kulkarni to confirm the check-out.' },
-      { id: 'present', label: 'Pay as present', status: 'Paying as present', tone: 'success', note: 'Paid as present. Neha can correct it next month.' }],
+    checkouts: checkoutOpts('Arjun'),
+    'checkouts-sneha': checkoutOpts('Sneha'),
     form12bb: [{ id: 'remind', label: 'Send reminder', status: 'Reminder sent', tone: 'info', closes: false, note: 'Reminded Harsh to submit Form 124.' },
       { id: 'regime', label: 'Use new regime', status: 'New regime, no declarations', tone: 'success', pay: true, verb: 'Use the new regime', effect: 'Harsh’s TDS for November uses the new regime with no deductions. He can still declare later.' }],
     december: [{ id: 'done', label: 'Open inputs', status: 'Inputs opened', tone: 'success' }],
     'tanvi-fnf': [{ id: 'done', label: 'Start F&F', status: 'F&F started', tone: 'success' }]
   };
-  OPTS['checkouts-sneha'] = OPTS.checkouts;
   D.decisions = {};
   D.resolved = {}; /* task id -> true when its decision closes it; the app reads this */
   D.optionsOf = function (id) { var t = D.task[id]; return OPTS[id] || (t && t.state === 'todo' ? [{ id: 'done', label: 'Mark done', status: 'Done', tone: 'success' }] : []); };

@@ -173,8 +173,8 @@
             : '<button type="button" class="' + cls + '" data-act="decide" data-id="' + id + '" data-o="' + o.id + '">' + esc(o.label) + '</button>';
         }).join('') + (st.rechoose === id ? '<button type="button" class="n-btn n-btn--ghost n-btn--lg" data-act="rechoose" data-id="">Keep ' + esc(dec.status.toLowerCase()) + '</button>' : '') + '</div>' : '';
       return '<section class="screen" aria-label="Task">' + head(t.title, null, { back: true }) +
-        '<div class="cols"><div class="col-main"><article class="n-evidence evi" aria-labelledby="t-issue-' + uid + '"><div class="n-evidence__top"><span>' + (t.blocks ? 'Blocks the run · ' : '') + 'Due ' + esc(t.due) + '</span>' + badge(stt.word, stt.tone) + '</div>' +
-          '<h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + (t.risk ? '<p>' + esc(t.risk) + '</p>' : '') + recs + srcs +
+        '<div class="cols"><div class="col-main"><article class="n-evidence evi" aria-labelledby="t-issue-' + uid + '"><div class="n-evidence__top"><span>' + (t.blocks && open ? 'Blocks the run · Due ' + esc(t.due) : t.blocks ? 'Decided · no longer blocks the run' : 'Due ' + esc(t.due)) + '</span>' + badge(stt.word, stt.tone) + '</div>' +
+          '<h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + (t.risk && open ? '<p>' + esc(t.risk) + '</p>' : '') + recs + srcs +
           '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is this flagged?</button>' +
           '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p></div>' + done + choose +
         '</article></div><div class="col-side"><p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never changes pay on its own.</b> Your decision is logged with your name for Finance on run v' + D.run.version + '. Anything that changes or holds pay asks you to confirm first.</span></p><button type="button" class="n-btn n-btn--secondary ask-task" data-act="asknaya" data-v="task-' + id + '"><span class="n-mark n-mark--sm" aria-hidden="true">N</span>Ask Naya about this</button></div></div></section>';
