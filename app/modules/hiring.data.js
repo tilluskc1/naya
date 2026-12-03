@@ -22,6 +22,9 @@
   var workdaysAfter = function (a, b) { var n = 0, k = a; while (k < b) { k = add(k, 1); if (workday(k)) n++; } return n; };
   var nameOf = function (id) { return person(id) ? person(id).name : id; };
   var first = function (name) { return String(name).split(' ')[0]; };
+  /* remove the newest activity entry that fn picks (not just the top one), so an undo never takes out a later, unrelated entry */
+  var dropAct = function (c, fn) { for (var i = 0; i < c.activity.length; i++) if (fn(c.activity[i])) { c.activity.splice(i, 1); return true; } return false; };
+  var dropRe = function (c, re) { return dropAct(c, function (a) { return re.test(a.what || ''); }); };
   H.today = TODAY; H.now = NOW;
 
   /* ---------- formatting shared with the screen ---------- */
@@ -34,6 +37,7 @@
   /* ---------- stages and rules ---------- */
   H.stages = [['applied', 'Applied'], ['screen', 'Screen'], ['interview', 'Interview'], ['offer', 'Offer'], ['hired', 'Hired']];
   var ORDER = { applied: 0, screen: 1, interview: 2, offer: 3, hired: 4 };
+  var LIVE = ['pending', 'draft', 'approved', 'sent', 'signed']; /* offer statuses that still count; withdrawn and declined do not */
   H.stageLabel = function (s) { return s === 'rejected' ? 'Rejected' : (H.stages.filter(function (x) { return x[0] === s; })[0] || [s, s])[1]; };
   H.stageTone = function (s) { return { applied: 'plain', screen: 'info', interview: 'info', offer: 'warning', hired: 'success', rejected: 'danger' }[s] || 'plain'; };
   H.rejectReasons = ['Not enough experience for the level', 'Skills don’t match the role', 'Expected pay is above the band', 'Notice period is too long', 'Chose another candidate', 'Candidate withdrew'];
@@ -261,8 +265,11 @@
     var c = H.cand[cid]; if (!c) return { error: 'No such candidate.', code: 'missing' };
     if (to !== 'rejected' && ORDER[to] == null) return { error: 'No such stage.', code: 'stage' };
     if (c.stage === to) return { error: c.name + ' is already in ' + H.stageLabel(to) + '.', code: 'same' };
+    /* a hire with an onboarding plan stays hired: the plan has to go first */
+    if (c.stage === 'hired' && c.onboarding) return { error: c.name + ' is hired and onboarding has started. Remove ' + first(c.name) + '’s onboarding plan in Onboarding first, then move ' + first(c.name) + '.', code: 'onboarding' };
     if (to === 'rejected') return { ok: true, code: 'reject' };
-    if (c.stage === 'rejected') return { ok: true, code: 'reason' };
+    /* a rejected candidate comes back through Applied, Screen or Interview, never straight to Offer or Hired */
+    if (c.stage === 'rejected') return ORDER[to] < ORDER.offer ? { ok: true, code: 'reason' } : { error: c.name + ' was rejected. Move ' + first(c.name) + ' back to Applied, Screen or Interview first, with a reason.', code: 'rejected' };
     if (ORDER[to] < ORDER[c.stage]) return { ok: true, code: 'reason' };
     if (to === 'offer' || to === 'hired') {
       var done = H.ivsOf(cid).filter(H.isDone), owed = H.owed(cid), later = H.upcoming(cid);
@@ -279,23 +286,34 @@
     var c = H.cand[cid], by = opts.by || D.me.name;
     if (to === 'rejected') { if (H.rejectReasons.indexOf(opts.reason) < 0) return { error: 'Choose a reason for rejecting ' + c.name + '.', code: 'reason' }; }
     else if (chk.code === 'reason' && !String(opts.reason || '').trim()) return { error: 'Say why ' + c.name + ' moves back to ' + H.stageLabel(to) + '. Moving back needs a reason.', code: 'reason' };
-    var j = H.job[c.jobId], snap = { stage: c.stage, since: c.since, rejection: c.rejection, offer: c.offer ? JSON.parse(JSON.stringify(c.offer)) : null, acts: c.activity.length, jobStatus: j.status, jobFilled: j.filled };
+    var j = H.job[c.jobId], snap = { stage: c.stage, since: c.since, rejection: c.rejection, offer: c.offer ? JSON.parse(JSON.stringify(c.offer)) : null, onboarding: c.onboarding, acts: c.activity.length, jobStatus: j.status, jobFilled: j.filled };
     var from = c.stage; c.stage = to; c.since = TODAY;
-    var what;
-    if (to === 'rejected') { c.rejection = { reason: opts.reason, from: from, at: TODAY, by: by, note: opts.note || '' }; what = 'Rejected from ' + H.stageLabel(from) + ': ' + opts.reason + (opts.note ? '. Note sent to ' + first(c.name) : ''); }
+    var what, live = c.offer && LIVE.indexOf(c.offer.status) > -1;
+    if (to === 'rejected') {
+      c.rejection = { reason: opts.reason, from: from, at: TODAY, by: by, note: opts.note || '' }; what = 'Rejected from ' + H.stageLabel(from) + ': ' + opts.reason + (opts.note ? '. Note for the hiring team: ' + String(opts.note).trim() : '');
+      /* a rejected candidate has no live offer: nothing more can be approved, sent or signed */
+      if (live) { c.offer.prevStatus = c.offer.status; c.offer.status = 'withdrawn'; what += '. Offer withdrawn'; }
+    }
     else if (chk.code === 'reason') {
       what = (from === 'rejected' ? 'Reconsidered and moved to ' : 'Moved back to ') + H.stageLabel(to) + ': ' + String(opts.reason).trim();
-      if (c.offer && c.offer.status !== 'signed' && ORDER[to] < ORDER.offer) { c.offer.status = 'withdrawn'; what += '. Offer withdrawn'; }
+      if (live && ORDER[to] < ORDER.offer) { c.offer.prevStatus = c.offer.status; c.offer.status = 'withdrawn'; what += '. Offer withdrawn'; }
       c.rejection = null;
     } else what = to === 'hired' ? 'Marked as hired, joining ' + H.day(c.offer.joinDate) : 'Moved to ' + H.stageLabel(to);
     if (to === 'hired' && H.stageCounts(j.id).hired >= j.headcount && j.status === 'Open') { j.status = 'Filled'; j.filled = TODAY; what += '. ' + j.title + ' is now filled'; }
-    c.activity.unshift({ at: NOW, who: by, what: what });
-    var token = { cid: cid, to: to, snap: snap };
+    /* leaving Hired frees the place again, as undo would */
+    if (from === 'hired' && j.status === 'Filled' && H.stageCounts(j.id).hired < j.headcount) { j.status = 'Open'; j.filled = null; what += '. ' + j.title + ' is open again'; }
+    var entry = { at: NOW, who: by, what: what };
+    c.activity.unshift(entry);
+    var token = { cid: cid, to: to, snap: snap, entry: entry };
     return { ok: true, from: from, to: to, undo: token };
   };
   H.undoMove = function (token) {
     var c = H.cand[token.cid]; if (!c || c.stage !== token.to) return { error: 'This changed since. Nothing undone.', code: 'changed' };
-    var s = token.snap, j = H.job[c.jobId]; j.status = s.jobStatus; j.filled = s.jobFilled; c.stage = s.stage; c.since = s.since; c.rejection = s.rejection; c.offer = s.offer; c.activity.splice(0, c.activity.length - s.acts);
+    if (c.onboarding && !token.snap.onboarding) return { error: 'Onboarding has started for ' + c.name + '. Remove ' + first(c.name) + '’s onboarding plan in Onboarding first, then undo the hire.', code: 'onboarding' };
+    if (token.to === 'rejected' && c.rejection && c.rejection.noteSent && !(token.snap.rejection && token.snap.rejection.noteSent)) return { error: 'The rejection note has already been sent to ' + c.name + ', so the rejection can’t be undone. To reopen ' + first(c.name) + ', move ' + first(c.name) + ' back to an earlier stage with a reason.', code: 'note-sent' };
+    var s = token.snap, j = H.job[c.jobId]; j.status = s.jobStatus; j.filled = s.jobFilled; c.stage = s.stage; c.since = s.since; c.rejection = s.rejection; c.offer = s.offer;
+    /* take out only the entry this move wrote; anything logged since stays */
+    var i = token.entry ? c.activity.indexOf(token.entry) : -1; if (i > -1) c.activity.splice(i, 1);
     return { ok: true };
   };
   H.reorder = function (jid, stage, ids) { ids.forEach(function (id, i) { if (H.cand[id]) H.cand[id].rank = i; }); return { ok: true }; };
@@ -351,17 +369,17 @@
     ivSeq += 1;
     var x = { id: 'iv' + String(ivSeq).padStart(2, '0'), cid: cid, round: o.round, date: o.date, start: o.start, end: end, panel: o.panel.slice(), mode: o.mode || 'Video call', status: 'scheduled', by: D.me.name };
     H.interviews.push(x);
-    c.activity.unshift({ at: NOW, who: D.me.name, what: 'Booked ' + x.round.toLowerCase() + ' for ' + H.when(x) + ' with ' + x.panel.map(nameOf).join(', ') });
+    c.activity.unshift({ at: NOW, who: D.me.name, what: 'Booked ' + x.round.toLowerCase() + ' for ' + H.when(x) + ' with ' + x.panel.map(nameOf).join(', '), iv: x.id });
     return { ok: true, interview: x };
   };
-  H.unbook = function (id) { var x = H.iv(id); if (!x || x.status !== 'scheduled' || H.scoresOf(x.cid).some(function (s) { return s.iv === id; })) return { error: 'This changed since. Nothing undone.' }; H.interviews.splice(H.interviews.indexOf(x), 1); var c = H.cand[x.cid]; if (c.activity[0] && /^Booked /.test(c.activity[0].what)) c.activity.shift(); return { ok: true }; };
+  H.unbook = function (id) { var x = H.iv(id); if (!x || x.status !== 'scheduled' || H.scoresOf(x.cid).some(function (s) { return s.iv === id; })) return { error: 'This changed since. Nothing undone.' }; H.interviews.splice(H.interviews.indexOf(x), 1); var c = H.cand[x.cid]; dropAct(c, function (a) { return a.iv === id && /^Booked /.test(a.what); }); return { ok: true }; };
   H.cancelInterview = function (id, why) {
     var x = H.iv(id); if (!x || x.status === 'cancelled') return { error: 'This interview is already cancelled.' };
     if (H.isDone(x)) return { error: 'This interview already happened.' };
-    x.status = 'cancelled'; H.cand[x.cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Cancelled the ' + x.round.toLowerCase() + ' on ' + H.when(x) + (why ? ': ' + why : '') });
+    x.status = 'cancelled'; H.cand[x.cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Cancelled the ' + x.round.toLowerCase() + ' on ' + H.when(x) + (why ? ': ' + why : ''), iv: id });
     return { ok: true };
   };
-  H.restoreInterview = function (id) { var x = H.iv(id); if (!x || x.status !== 'cancelled') return { error: 'Nothing to restore.' }; x.status = 'scheduled'; var c = H.cand[x.cid]; if (c.activity[0] && /^Cancelled the /.test(c.activity[0].what)) c.activity.shift(); return { ok: true }; };
+  H.restoreInterview = function (id) { var x = H.iv(id); if (!x || x.status !== 'cancelled') return { error: 'Nothing to restore.' }; x.status = 'scheduled'; var c = H.cand[x.cid]; dropAct(c, function (a) { return a.iv === id && /^Cancelled the /.test(a.what); }); return { ok: true }; };
   H.reschedule = function (id, slot) {
     var x = H.iv(id); if (!x || x.status === 'cancelled') return { error: 'No such interview.' };
     if (H.isDone(x)) return { error: 'This interview already happened. Book a new one instead.' };
@@ -371,8 +389,9 @@
     if (clash.length) return { error: clash.map(nameOf).join(', ') + ' can’t make that time.', code: 'busy' };
     var prev = { date: x.date, start: x.start, end: x.end }, was = H.when(x);
     x.date = slot.date; x.start = slot.start; x.end = end;
-    H.cand[x.cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Moved the ' + x.round.toLowerCase() + ' from ' + was + ' to ' + H.when(x) });
-    return { ok: true, prev: prev, undo: function () { var c = H.cand[x.cid]; if (x.date !== slot.date || x.start !== slot.start) return { error: 'This changed since. Nothing undone.' }; x.date = prev.date; x.start = prev.start; x.end = prev.end; if (c.activity[0] && /^Moved the /.test(c.activity[0].what)) c.activity.shift(); return { ok: true }; } };
+    var entry = { at: NOW, who: D.me.name, what: 'Moved the ' + x.round.toLowerCase() + ' from ' + was + ' to ' + H.when(x), iv: x.id };
+    H.cand[x.cid].activity.unshift(entry);
+    return { ok: true, prev: prev, undo: function () { var c = H.cand[x.cid]; if (x.date !== slot.date || x.start !== slot.start) return { error: 'This changed since. Nothing undone.' }; x.date = prev.date; x.start = prev.start; x.end = prev.end; var i = c.activity.indexOf(entry); if (i > -1) c.activity.splice(i, 1); return { ok: true }; } };
   };
 
   /* ---------- scorecards ---------- */
@@ -395,8 +414,9 @@
   };
   H.withdrawScorecard = function (ivId, by) {
     var i = H.scorecards.map(function (s) { return s.iv + '|' + s.by; }).indexOf(ivId + '|' + by); if (i < 0) return { error: 'Nothing to undo.' };
-    var s = H.scorecards.splice(i, 1)[0], c = H.cand[H.iv(ivId).cid];
-    if (c.activity[0] && /^Submitted a scorecard/.test(c.activity[0].what) && c.activity[0].who === nameOf(by)) c.activity.shift();
+    var c0 = H.cand[H.iv(ivId).cid]; if (['offer', 'hired', 'rejected'].indexOf(c0.stage) > -1) return { error: c0.name + ' has moved to ' + H.stageLabel(c0.stage) + ' since, so the scorecard stays.', code: 'stage' };
+    var s = H.scorecards.splice(i, 1)[0], c = c0;
+    var said = 'Submitted a scorecard for ' + H.iv(ivId).round.toLowerCase() + ': '; dropAct(c, function (a) { return a.who === nameOf(by) && String(a.what).indexOf(said) === 0; });
     return { ok: true, scorecard: s };
   };
   H.avg = function (cid) {
@@ -407,7 +427,7 @@
   /* ---------- reminders Naya drafts and a person sends ---------- */
   H.draftReminder = function (o) { var x = o.iv, c = H.cand[x.cid]; return 'Hi ' + first(nameOf(o.by)) + ', your scorecard for ' + c.name + '’s ' + x.round.toLowerCase() + ' on ' + H.day(x.date) + ' is ' + (o.late ? o.late + (o.late === 1 ? ' working day' : ' working days') + ' late' : 'due today') + '. ' + first(c.name) + ' can’t move to Offer until every interviewer has scored. It takes about 5 minutes. Thanks, ' + first(D.me.name); };
   H.sendReminder = function (cid, by, text) { var c = H.cand[cid]; c.activity.unshift({ at: NOW, who: D.me.name, what: 'Sent a scorecard reminder to ' + nameOf(by) + ' (drafted by Naya)', naya: true, text: text }); return { ok: true }; };
-  H.unsendReminder = function (cid) { var c = H.cand[cid]; if (c.activity[0] && /^Sent a scorecard reminder/.test(c.activity[0].what)) { c.activity.shift(); return { ok: true }; } return { error: 'Nothing to undo.' }; };
+  H.unsendReminder = function (cid) { var c = H.cand[cid]; if (c && dropRe(c, /^Sent a scorecard reminder/)) return { ok: true }; return { error: 'Nothing to undo.' }; };
   H.draftRejection = function (cid) { var c = H.cand[cid], j = H.jobOf(cid); return 'Dear ' + first(c.name) + ',\n\nThank you for your time with us for the ' + j.title + ' role. We have decided not to move forward with your application at this stage. This was a close call, and it is no reflection on the effort you put in.\n\nWe will keep your profile on file and may reach out for future roles.\n\nRegards,\n' + D.me.name + ', Meridian India'; };
   H.draftSummary = function (cid) {
     var c = H.cand[cid], s = H.scoresOf(cid), a = H.avg(cid).filter(function (x) { return x.avg != null; });
@@ -419,7 +439,7 @@
       (s.some(function (x) { return x.rec === 'no' || x.rec === 'strong-no'; }) ? 'The panel doesn’t agree, so talk it through before deciding.' : 'The panel agrees.');
   };
   H.addComment = function (cid, text, naya) { var c = H.cand[cid]; var m = { author: D.me.name, time: 'Mon 23 Nov, now', text: text, mine: true, naya: !!naya }; c.comments.push(m); c.activity.unshift({ at: NOW, who: D.me.name, what: naya ? 'Added an interview summary drafted by Naya' : 'Added a comment', naya: !!naya }); return { ok: true, comment: m }; };
-  H.removeComment = function (cid, m) { var c = H.cand[cid], i = c.comments.indexOf(m); if (i < 0) return { error: 'Nothing to undo.' }; c.comments.splice(i, 1); if (c.activity[0] && /^Added a/.test(c.activity[0].what)) c.activity.shift(); return { ok: true }; };
+  H.removeComment = function (cid, m) { var c = H.cand[cid], i = c.comments.indexOf(m); if (i < 0) return { error: 'Nothing to undo.' }; c.comments.splice(i, 1); dropRe(c, m.naya ? /^Added an interview summary/ : /^Added a comment/); return { ok: true }; };
 
   /* ---------- offers ---------- */
   /* o: { ctc (rupees a year), joinDate, designation }. Returns { ok, offer } or { error, errors: { field: message } } */
@@ -446,10 +466,10 @@
     c.activity.unshift({ at: NOW, who: D.me.name, what: (prev && prev.status === 'draft' ? 'Changed the offer and sent it for approval again: ' : 'Sent the offer for approval: ') + H.lakh(c.offer.ctc) + ' a year, joining ' + H.day(o.joinDate) });
     return { ok: true, offer: c.offer, prev: prev };
   };
-  H.withdrawOfferDraft = function (cid, prev) { var c = H.cand[cid]; if (!c.offer || c.offer.status !== 'pending' || c.offer.chain.some(function (s) { return s.status === 'done'; })) return { error: 'This changed since. Nothing undone.' }; c.offer = prev || null; if (/^(Sent|Changed) the offer/.test((c.activity[0] || {}).what || '')) c.activity.shift(); return { ok: true }; };
-  H.approver = function (cid) { var o = H.cand[cid].offer; if (!o || o.status !== 'pending') return null; return o.chain.filter(function (s) { return s.status === 'current'; })[0] || null; };
+  H.withdrawOfferDraft = function (cid, prev) { var c = H.cand[cid]; if (!c.offer || c.offer.status !== 'pending' || c.offer.chain.some(function (s) { return s.status === 'done'; })) return { error: 'This changed since. Nothing undone.' }; c.offer = prev || null; dropRe(c, /^(Sent the offer for approval|Changed the offer)/); return { ok: true }; };
+  H.approver = function (cid) { var c = H.cand[cid], o = c && c.offer; if (!o || o.status !== 'pending' || c.stage === 'rejected') return null; return o.chain.filter(function (s) { return s.status === 'current'; })[0] || null; };
   H.approveOffer = function (cid, pid) {
-    var c = H.cand[cid], o = c && c.offer, cur = c && H.approver(cid);
+    var c = H.cand[cid], o = c && c.offer, cur = c && c.stage !== 'rejected' && H.approver(cid);
     if (!cur) return { error: 'This offer isn’t waiting for approval.' };
     if (cur.id !== pid) return { error: 'The offer is waiting for ' + nameOf(cur.id) + ', not ' + nameOf(pid) + '.' };
     cur.status = 'done'; cur.at = NOW;
@@ -463,7 +483,7 @@
     var i = o.chain.map(function (s) { return s.id; }).indexOf(pid), s = o.chain[i];
     if (!s || s.status !== 'done' || (o.chain[i + 1] && o.chain[i + 1].status === 'done') || ['pending', 'approved'].indexOf(o.status) < 0) return { error: 'This changed since. Nothing undone.' };
     s.status = 'current'; s.at = null; if (o.chain[i + 1]) o.chain[i + 1].status = 'next'; o.status = 'pending';
-    var c = H.cand[cid]; if (/^Approved the offer/.test((c.activity[0] || {}).what || '')) c.activity.shift();
+    var c = H.cand[cid], role = 'Approved the offer as ' + s.role.toLowerCase(); dropAct(c, function (a) { return a.who === nameOf(pid) && String(a.what).indexOf(role) === 0; });
     return { ok: true };
   };
   H.sendBackOffer = function (cid, pid, note) {
@@ -473,29 +493,30 @@
     c.activity.unshift({ at: NOW, who: nameOf(pid), what: 'Sent the offer back: ' + c.offer.note });
     return { ok: true };
   };
-  H.undoSendBack = function (cid, pid) { var c = H.cand[cid], o = c.offer, cur = o && o.chain.filter(function (s) { return s.id === pid; })[0]; if (!o || o.status !== 'draft' || !cur || cur.status !== 'current') return { error: 'This changed since. Nothing undone.' }; o.status = 'pending'; o.note = ''; o.backBy = null; if (/^Sent the offer back/.test((c.activity[0] || {}).what || '')) c.activity.shift(); return { ok: true }; };
+  H.undoSendBack = function (cid, pid) { var c = H.cand[cid], o = c.offer, cur = o && o.chain.filter(function (s) { return s.id === pid; })[0]; if (!o || o.status !== 'draft' || !cur || cur.status !== 'current') return { error: 'This changed since. Nothing undone.' }; o.status = 'pending'; o.note = ''; o.backBy = null; dropRe(c, /^Sent the offer back/); return { ok: true }; };
   H.sendRejectionNote = function (cid, text) { var c = H.cand[cid]; if (!c || c.stage !== 'rejected') return { error: 'Only rejected candidates get a rejection note.' }; if (c.rejection.noteSent) return { error: 'The note was already sent.' }; if (!String(text || '').trim()) return { error: 'Write the note first.' }; c.rejection.noteSent = NOW; c.rejection.noteText = String(text).trim(); c.activity.unshift({ at: NOW, who: D.me.name, what: 'Sent the rejection note to ' + c.email + ' (drafted by Naya)', naya: true }); return { ok: true }; };
-  H.unsendRejectionNote = function (cid) { var c = H.cand[cid]; if (!c || !c.rejection || !c.rejection.noteSent) return { error: 'Nothing to undo.' }; c.rejection.noteSent = null; c.rejection.noteText = null; if (/^Sent the rejection note/.test((c.activity[0] || {}).what || '')) c.activity.shift(); return { ok: true }; };
+  H.unsendRejectionNote = function (cid) { var c = H.cand[cid]; if (!c || !c.rejection || !c.rejection.noteSent) return { error: 'Nothing to undo.' }; c.rejection.noteSent = null; c.rejection.noteText = null; dropRe(c, /^Sent the rejection note/); return { ok: true }; };
   H.letterOf = function (cid) {
     var c = H.cand[cid], o = c.offer, j = H.jobOf(cid);
     return 'Dear ' + c.name + ',\n\nWe are pleased to offer you the role of ' + o.designation + ' at Meridian India Pvt Ltd, ' + j.location + ', reporting to ' + nameOf(j.managerId) + '.\n\n' +
       'Your annual cost to company and its breakdown are set out below. It is paid monthly, with PF as per law. Your joining date is ' + H.day(o.joinDate) + '. The notice period after confirmation is 60 days.\n\n' +
       'Please sign this letter by ' + H.day(add(o.sentAt ? o.sentAt.slice(0, 10) : TODAY, 7)) + ' to accept the offer.\n\nRegards,\n' + D.me.name + ', HR, for Meridian India';
   };
-  H.setLetter = function (cid, text) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved') return { error: 'The letter can only change before the offer is sent.' }; o.letter = String(text || '').trim() || H.letterOf(cid); H.cand[cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Accepted the offer letter drafted by Naya', naya: true }); return { ok: true }; };
-  H.clearLetter = function (cid) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved') return { error: 'This changed since. Nothing undone.' }; o.letter = null; var c = H.cand[cid]; if (/^Accepted the offer letter/.test((c.activity[0] || {}).what || '')) c.activity.shift(); return { ok: true }; };
+  H.setLetter = function (cid, text) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved' || H.cand[cid].stage === 'rejected') return { error: 'The letter can only change before the offer is sent.' }; o.letter = String(text || '').trim() || H.letterOf(cid); H.cand[cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Accepted the offer letter drafted by Naya', naya: true }); return { ok: true }; };
+  H.clearLetter = function (cid) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved') return { error: 'This changed since. Nothing undone.' }; o.letter = null; var c = H.cand[cid]; dropRe(c, /^Accepted the offer letter/); return { ok: true }; };
   H.sendOffer = function (cid) {
-    var c = H.cand[cid], o = c && c.offer; if (!o || o.status !== 'approved') return { error: 'The offer needs every approval before it goes out.' };
+    var c = H.cand[cid], o = c && c.offer; if (c && c.stage === 'rejected') return { error: c.name + ' was rejected, so no offer goes out.' };
+    if (!o || o.status !== 'approved') return { error: 'The offer needs every approval before it goes out.' };
     if (!o.letter) return { error: 'Accept the offer letter first.' };
     o.status = 'sent'; o.sentAt = NOW; c.activity.unshift({ at: NOW, who: D.me.name, what: 'Signed and sent the offer letter to ' + c.email });
     return { ok: true };
   };
   H.recordSignature = function (cid) {
-    var c = H.cand[cid], o = c && c.offer; if (!o || o.status !== 'sent') return { error: 'There is no sent offer waiting for a signature.' };
+    var c = H.cand[cid], o = c && c.offer; if (!o || o.status !== 'sent' || c.stage === 'rejected') return { error: 'There is no sent offer waiting for a signature.' };
     o.status = 'signed'; o.signedAt = NOW; c.activity.unshift({ at: NOW, who: c.name, what: 'Signed the offer letter (recorded by ' + D.me.name + ')' });
     return { ok: true };
   };
-  H.undoSignature = function (cid) { var c = H.cand[cid], o = c.offer; if (!o || o.status !== 'signed' || c.stage === 'hired') return { error: 'This changed since. Nothing undone.' }; o.status = 'sent'; o.signedAt = null; if (/^Signed the offer letter/.test((c.activity[0] || {}).what || '')) c.activity.shift(); return { ok: true }; };
+  H.undoSignature = function (cid) { var c = H.cand[cid], o = c.offer; if (!o || o.status !== 'signed' || c.stage === 'hired') return { error: 'This changed since. Nothing undone.' }; o.status = 'sent'; o.signedAt = null; dropRe(c, /^Signed the offer letter \(recorded by /); return { ok: true }; };
 
   /* ---------- jobs ---------- */
   H.jobProblems = function (o) {
@@ -537,11 +558,12 @@
     var out = [];
     H.owed().forEach(function (o) { out.push({ kind: 'scorecard', cid: o.cid, by: o.by, iv: o.iv, late: o.late, text: (o.by === 'aarav' ? 'Your scorecard' : nameOf(o.by) + '’s scorecard') + ' for ' + H.cand[o.cid].name, sub: o.iv.round + ' on ' + H.day(o.iv.date) + ' · ' + (o.late ? o.late + (o.late === 1 ? ' working day late' : ' working days late') : 'due today'), tone: o.late ? 'danger' : 'warning', word: o.late ? 'Late' : 'Due today' }); });
     H.candidates.forEach(function (c) {
+      if (c.stage === 'rejected') return;
       var a = c.offer && c.offer.status === 'pending' ? H.approver(c.id) : null;
       if (a) out.push({ kind: 'approval', cid: c.id, by: a.id, text: (a.id === 'aarav' ? 'Approve ' + c.name + '’s offer' : c.name + '’s offer waits for ' + nameOf(a.id)), sub: 'Step ' + (c.offer.chain.indexOf(a) + 1) + ' of 3 · ' + a.role, tone: a.id === 'aarav' ? 'warning' : 'info', word: a.id === 'aarav' ? 'Your turn' : 'Waiting', mine: a.id === 'aarav' });
       if (c.offer && c.offer.status === 'draft') out.push({ kind: 'offer', cid: c.id, text: c.name + '’s offer was sent back', sub: (c.offer.backBy || 'An approver') + ': ' + c.offer.note, tone: 'warning', word: 'Sent back' });
-      if (c.stage === 'hired' && !c.onboarding) out.push({ kind: 'onboard', cid: c.id, text: 'Start onboarding for ' + c.name, sub: 'Joins ' + H.day(c.offer.joinDate), tone: 'info', word: 'Hired' });
-      if (c.stage === 'offer' && c.offer && c.offer.status === 'signed') out.push({ kind: 'hire', cid: c.id, text: 'Mark ' + c.name + ' as hired', sub: 'Signed the offer ' + H.day(c.offer.signedAt.slice(0, 10)), tone: 'success', word: 'Signed' });
+      if (c.stage === 'hired' && !c.onboarding) out.push({ kind: 'onboard', cid: c.id, text: 'Start onboarding for ' + c.name, sub: c.offer ? 'Joins ' + H.day(c.offer.joinDate) : 'No joining date on record', tone: 'info', word: 'Hired' });
+      if (c.stage === 'offer' && c.offer && c.offer.status === 'signed') out.push({ kind: 'hire', cid: c.id, text: 'Mark ' + c.name + ' as hired', sub: c.offer.signedAt ? 'Signed the offer ' + H.day(c.offer.signedAt.slice(0, 10)) : 'Signed the offer', tone: 'success', word: 'Signed' });
     });
     H.candidates.filter(H.idle).sort(function (a, b) { return H.daysIn(b) - H.daysIn(a); }).forEach(function (c) { out.push({ kind: 'idle', cid: c.id, text: c.name + ' has waited ' + H.daysIn(c) + ' days in ' + H.stageLabel(c.stage), sub: H.jobOf(c).title, tone: 'warning', word: 'Idle' }); });
     return out;
@@ -553,8 +575,8 @@
       inPlay: H.candidates.filter(H.inPlay).length,
       interviewsThisWeek: H.between(wk, add(wk, 6)).length,
       interviewsNextWeek: H.between(add(wk, 7), add(wk, 13)).length,
-      offersOut: H.candidates.filter(function (c) { return c.offer && ['pending', 'approved', 'sent'].indexOf(c.offer.status) > -1; }).length,
-      offersWaiting: H.candidates.filter(function (c) { return c.offer && c.offer.status === 'pending'; }).length,
+      offersOut: H.candidates.filter(function (c) { return c.stage !== 'rejected' && c.offer && ['pending', 'approved', 'sent'].indexOf(c.offer.status) > -1; }).length,
+      offersWaiting: H.candidates.filter(function (c) { return c.stage !== 'rejected' && c.offer && c.offer.status === 'pending'; }).length,
       scorecardsOwed: owed.length, scorecardsLate: owed.filter(function (o) { return o.late; }).length,
       idle: H.candidates.filter(H.idle).length,
       hired: H.candidates.filter(function (c) { return c.stage === 'hired'; }).length,
@@ -566,14 +588,14 @@
   H.nextStep = function (cid) {
     var c = H.cand[cid], o = c.offer, up = H.upcoming(cid), owed = H.owed(cid), mine = owed.filter(function (x) { return x.by === 'aarav'; })[0];
     if (c.stage === 'rejected') return { text: 'Rejected from ' + H.stageLabel(c.rejection.from) + ' on ' + H.day(c.rejection.at) + ': ' + c.rejection.reason + '.', act: 'reconsider', label: 'Reconsider' };
-    if (c.stage === 'hired') return c.onboarding ? { text: 'Onboarding started ' + H.day(c.onboarding.at) + '. Joins ' + H.day(o.joinDate) + '.', act: 'onboarding', label: 'Open onboarding' } : { text: 'Signed. Joins ' + H.day(o.joinDate) + '. Start onboarding so IT, payroll and the buddy are ready.', act: 'onboard', label: 'Start onboarding' };
+    if (c.stage === 'hired') { var joins = o && o.joinDate ? 'Joins ' + H.day(o.joinDate) + '.' : 'No joining date on record.'; return c.onboarding ? { text: 'Onboarding started ' + H.day(c.onboarding.at) + '. ' + joins, act: 'onboarding', label: 'Open onboarding' } : { text: (o && o.status === 'signed' ? 'Signed. ' : '') + joins + ' Start onboarding so IT, payroll and the buddy are ready.', act: 'onboard', label: 'Start onboarding' }; }
     if (mine) return { text: 'Your scorecard for the ' + mine.iv.round.toLowerCase() + ' is ' + (mine.late ? 'late' : 'due today') + '.', act: 'score', v: mine.iv.id, label: 'Fill in your scorecard' };
     if (c.stage === 'offer') {
       if (!o || o.status === 'withdrawn' || o.status === 'declined') return { text: 'Every scorecard is in. Draft the offer and send it for approval.', act: 'offer', label: 'Make offer' };
       if (o.status === 'draft') return { text: (o.backBy || 'An approver') + ' sent the offer back: ' + o.note, act: 'offer', label: 'Change offer' };
-      if (o.status === 'pending') { var a = H.approver(cid); return a.id === 'aarav' ? { text: 'The offer waits for your approval as HR.', act: 'otab', label: 'Review offer' } : { text: 'The offer waits for ' + nameOf(a.id) + ', ' + a.role.toLowerCase() + '.', act: 'otab', label: 'See approvals' }; }
+      if (o.status === 'pending') { var a = H.approver(cid); if (!a) return { text: 'The offer waits for approval.', act: 'otab', label: 'See approvals' }; return a.id === 'aarav' ? { text: 'The offer waits for your approval as HR.', act: 'otab', label: 'Review offer' } : { text: 'The offer waits for ' + nameOf(a.id) + ', ' + a.role.toLowerCase() + '.', act: 'otab', label: 'See approvals' }; }
       if (o.status === 'approved') return { text: 'Approved by everyone. Check the letter, then sign and send it.', act: 'otab', label: 'Review offer letter' };
-      if (o.status === 'sent') return { text: 'Offer sent ' + H.day(o.sentAt.slice(0, 10)) + '. Waiting for ' + first(c.name) + ' to sign.', act: 'otab', label: 'See offer letter' };
+      if (o.status === 'sent') return { text: 'Offer sent' + (o.sentAt ? ' ' + H.day(o.sentAt.slice(0, 10)) : '') + '. Waiting for ' + first(c.name) + ' to sign.', act: 'otab', label: 'See offer letter' };
       if (o.status === 'signed') return { text: first(c.name) + ' signed the offer. Mark ' + first(c.name) + ' as hired to close the loop.', act: 'hire', label: 'Mark as hired' };
     }
     if (owed.length) return { text: 'Waiting on ' + owed.length + (owed.length === 1 ? ' scorecard' : ' scorecards') + ' from ' + owed.map(function (x) { return nameOf(x.by); }).join(', ') + '.', act: 'stab', label: 'See scorecards' };
@@ -593,7 +615,7 @@
     if (c.onboarding) return { error: 'Onboarding already started for ' + c.name + '.' };
     var ob = D.onboard; if (!ob || typeof ob.startFromCandidate !== 'function') return { error: 'Onboarding isn’t set up in this workspace yet, so Naya can’t start it. Ask an admin to turn on Onboarding.', code: 'unavailable' };
     var r; try { r = ob.startFromCandidate(H.onboardPayload(cid)); } catch (e) { return { error: 'Onboarding couldn’t start: ' + (e && e.message ? e.message : 'unknown error') + '.', code: 'failed' }; }
-    if (r && r.error) return { error: r.error, code: 'failed' };
+    if (!r || r.error) return { error: r && r.error ? (typeof r.error === 'string' ? r.error : 'Onboarding couldn’t start. Check the joiner’s details in Onboarding.') : 'Onboarding couldn’t start. Nothing was created. Try again.', code: 'failed' };
     c.onboarding = { at: TODAY, ref: r && (r.id || (r.record && r.record.id)) || null };
     c.activity.unshift({ at: NOW, who: D.me.name, what: 'Started onboarding' });
     return { ok: true, result: r };

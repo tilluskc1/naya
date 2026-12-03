@@ -198,3 +198,90 @@ test('onboarding hand-off is guarded: it explains when onboarding is missing and
   const D3 = load(); D3.onboard = { startFromCandidate: () => { throw new Error('boom'); } };
   assert.equal(D3.hiring.startOnboarding('lavanya-gowda').code, 'failed');
 });
+
+test('a rejected candidate comes back through Applied, Screen or Interview only, and nothing throws on a hire without an offer', () => {
+  const H = load().hiring, c = H.cand['vivek-malik'];
+  const r = H.move('vivek-malik', 'hired', { reason: 'x' });
+  assert.equal(r.code, 'rejected'); assert.equal(c.stage, 'rejected'); assert.equal(c.offer, null);
+  assert.equal(H.move('vivek-malik', 'offer', { reason: 'x' }).code, 'rejected');
+  assert.ok(H.canMove('vivek-malik', 'interview').ok);
+  /* even a broken record (hired, no offer) must not take the overview down */
+  c.stage = 'hired';
+  assert.doesNotThrow(() => { H.nextStep('vivek-malik'); H.needs(); H.counts(); });
+  assert.match(H.nextStep('vivek-malik').text, /No joining date/);
+});
+
+test('rejecting a candidate withdraws a live offer; undo restores it', () => {
+  const H = load().hiring, k = H.counts(), n = H.cand['neel-joshi'];
+  const r = H.move('neel-joshi', 'rejected', { reason: H.rejectReasons[4] }); assert.ok(r.ok);
+  assert.equal(n.offer.status, 'withdrawn'); assert.equal(n.offer.prevStatus, 'pending');
+  assert.equal(H.counts().offersOut, k.offersOut - 1); assert.equal(H.counts().offersWaiting, k.offersWaiting - 1);
+  assert.ok(!H.needs().some(x => x.cid === 'neel-joshi'), 'no approval is asked for a rejected candidate');
+  assert.ok(H.approveOffer('neel-joshi', 'rohit').error);
+  assert.ok(H.undoMove(r.undo).ok); assert.equal(n.offer.status, 'pending');
+  assert.equal(H.counts().offersOut, k.offersOut); assert.ok(H.approveOffer('neel-joshi', 'rohit').ok, 'the offer is live again after undo');
+  const kb = H.move('kabir-malhotra', 'rejected', { reason: H.rejectReasons[5] }); assert.ok(kb.ok);
+  assert.ok(H.recordSignature('kabir-malhotra').error, 'a withdrawn offer cannot be signed');
+  assert.ok(H.sendOffer('kabir-malhotra').error);
+});
+
+test('undo a move removes only the entry the move wrote', () => {
+  const H = load().hiring, c = H.cand['rakesh-pillai'];
+  const r = H.move('rakesh-pillai', 'screen');
+  H.addComment('rakesh-pillai', 'Strong CV');
+  assert.ok(H.undoMove(r.undo).ok);
+  assert.equal(c.activity[0].what, 'Added a comment', 'the later comment stays in the activity');
+  assert.ok(!c.activity.some(a => /^Moved to Screen/.test(a.what)));
+});
+
+test('a reject cannot be undone once the rejection note has gone out; moving back still works', () => {
+  const H = load().hiring, c = H.cand['rakesh-pillai'];
+  const r = H.move('rakesh-pillai', 'rejected', { reason: H.rejectReasons[1] });
+  assert.ok(H.sendRejectionNote('rakesh-pillai', 'Dear Rakesh').ok);
+  const u = H.undoMove(r.undo); assert.equal(u.code, 'note-sent'); assert.match(u.error, /already been sent/);
+  assert.equal(c.stage, 'rejected'); assert.ok(c.rejection.noteSent);
+  assert.ok(H.move('rakesh-pillai', 'screen', { reason: 'Band was raised' }).ok);
+  assert.ok(c.activity.some(a => /^Sent the rejection note/.test(a.what)), 'the note stays on record');
+});
+
+test('moving a hire back (no onboarding yet) withdraws the offer and reopens a filled job; undo puts it back', () => {
+  const H = load().hiring;
+  H.recordSignature('kabir-malhotra');
+  H.job.j101.headcount = 1; /* one place, so the hire fills it */
+  const h = H.move('kabir-malhotra', 'hired'); assert.ok(h.ok); assert.equal(H.job.j101.status, 'Filled');
+  const b = H.move('kabir-malhotra', 'interview', { reason: 'Background check failed' }); assert.ok(b.ok);
+  assert.equal(H.job.j101.status, 'Open', 'the place is open again'); assert.equal(H.job.j101.filled, null);
+  assert.equal(H.cand['kabir-malhotra'].offer.status, 'withdrawn', 'a signed offer does not stay live below Offer');
+  assert.ok(H.undoMove(b.undo).ok);
+  assert.equal(H.job.j101.status, 'Filled'); assert.equal(H.cand['kabir-malhotra'].offer.status, 'signed');
+});
+
+test('a scorecard cannot be withdrawn once the candidate has moved to Offer, Hired or Rejected', () => {
+  const H = load().hiring, x = H.ivsOf('ishaan-verma')[0];
+  assert.ok(H.move('ishaan-verma', 'offer').ok);
+  const w = H.withdrawScorecard(x.id, x.panel[0]); assert.equal(w.code, 'stage');
+  assert.equal(H.owed('ishaan-verma').length, 0, 'no scorecard owed at Offer');
+  const s = H.scoresOf('anusha-kamath')[0]; assert.ok(H.withdrawScorecard(s.iv, s.by).error);
+});
+
+test('startOnboarding treats an empty result from Onboarding as a failure', () => {
+  const D = load(); D.onboard = { startFromCandidate: () => null };
+  const r = D.hiring.startOnboarding('lavanya-gowda');
+  assert.equal(r.code, 'failed'); assert.ok(r.error); assert.equal(D.hiring.cand['lavanya-gowda'].onboarding, null);
+  const D2 = load(); D2.onboard = { startFromCandidate: () => undefined };
+  assert.equal(D2.hiring.startOnboarding('lavanya-gowda').code, 'failed');
+});
+
+test('undo of a booking or a signature takes out its own activity entry, not a later one', () => {
+  const H = load().hiring, sl = H.freeSlots(['pooja'], '2026-11-24', 10).slots;
+  const a = H.scheduleInterview('anjali-menon', { round: 'Technical', panel: ['pooja'], date: sl[0].date, start: sl[0].start });
+  assert.ok(H.scheduleInterview('anjali-menon', { round: 'System design', panel: ['pooja'], date: sl[3].date, start: sl[3].start }).ok);
+  assert.ok(H.unbook(a.interview.id).ok);
+  const acts = H.cand['anjali-menon'].activity.map(x => x.what);
+  assert.ok(acts.some(t => /^Booked system design/.test(t)), 'the later booking stays');
+  assert.ok(!acts.some(t => /^Booked technical/.test(t)), 'the unbooked one goes');
+  H.recordSignature('kabir-malhotra'); H.addComment('kabir-malhotra', 'Welcome!');
+  assert.ok(H.undoSignature('kabir-malhotra').ok);
+  assert.ok(!H.cand['kabir-malhotra'].activity.some(x => /^Signed the offer letter \(recorded/.test(x.what)));
+  assert.equal(H.cand['kabir-malhotra'].activity[0].what, 'Added a comment');
+});

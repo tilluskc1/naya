@@ -95,7 +95,7 @@ test('job cancel keeps finished drafts and can start again', () => {
 
 test('exits: confirm last working day has guards and undo; payroll is untouched', () => {
   const D = load(), O = D.onboard;
-  assert.equal(O.exits.length, 3);
+  assert.equal(O.exits.length, 4, 'Gaurav, Sana, Yash and Tanvi are serving notice');
   O.exits.forEach(e => { assert.ok(D.person[e.id]); assert.equal(e.lwd, O.addDays(e.resigned, e.notice)); assert.equal(O.tasksOf(e).length, 14); });
   const e = O.exits.find(x => x.lwdStatus === 'Proposed');
   const pay = JSON.stringify(D.payrollRuns || D.runs || null);
@@ -121,4 +121,94 @@ test('exit plan has five groups and ticking logs on the exit', () => {
   const t = O.tasksOf(e)[0];
   O.setTask('exit', e.id, t.id, true, 'Aarav Rao');
   assert.ok(t.done); assert.equal(e.log[0].verb.indexOf('ticked'), 0);
+});
+
+/* hiring and onboarding together, in the order app/index.html loads them */
+const loadBoth = () => {
+  const w = {}, ctx = vm.createContext({ window: w });
+  for (const f of ['app/data.js', 'app/modules/hiring.data.js', 'app/modules/onboarding.data.js', 'app/modules/documents.data.js']) vm.runInContext(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), ctx);
+  return w.NayaData;
+};
+
+test('Tanvi is serving notice: her exit matches her last day in data.js and the experience letter can be drafted', () => {
+  const D = load(), O = D.onboard, e = O.exitById('tanvi');
+  assert.ok(e, 'Tanvi has an exit');
+  assert.equal(e.lwd, '2026-12-04', 'last working day Fri 4 Dec, as in data.js');
+  assert.equal(D.person.tanvi.lastDay, '4 Dec 2026');
+  assert.equal(O.counts().exits, 4);
+  const fnf = O.tasksOf(e).find(t => /December payroll/.test(t.text));
+  assert.equal(fnf.due, '2026-12-04', 'the settlement goes into the December run on her last day');
+  assert.ok(D.task['tanvi-fnf'] && D.task['tanvi-fnf'].dueISO.slice(0, 10) <= e.lwd, 'the full-and-final task falls before her last day');
+  const g = D.docs.generate('experience', 'tanvi');
+  assert.ok(!g.error, g.error); assert.ok(g.paras.join(' ').includes('4 Dec 2026'));
+});
+
+test('seed joiners do not claim a hiring opening they did not come from', () => {
+  const D = loadBoth(), O = D.onboard, H = D.hiring;
+  O.joiners.filter(j => j.fromCandidate).forEach(j => assert.ok(H.candidates.some(c => c.name === j.name), j.name + ' is marked as hired through Hiring'));
+  const opening = (title, loc) => H.jobs.filter(x => x.status === 'Open' && x.location === loc && x.title.split(',')[0] === title);
+  O.joiners.filter(j => !j.personId).forEach(j => assert.equal(opening(j.position, j.location).length, 0, j.name + ' (still to join) does not fill an open job'));
+  H.candidates.filter(c => c.stage === 'hired').forEach(c => {
+    const jb = H.jobOf(c);
+    assert.ok(!O.joiners.some(j => j.position === jb.title.split(',')[0] && j.start === c.offer.joinDate), 'no other joiner fills ' + c.name + '’s opening');
+  });
+  assert.notEqual(O.joinerById('meenal-joshi').position, 'Support specialist');
+  assert.notEqual(O.joinerById('rohit-bansal').position, 'Account executive');
+});
+
+test('stage boundaries: day 1 to 7 is the first week, day 8 to 30 the first month', () => {
+  const D = load(), O = D.onboard, at = (n) => ({ start: O.addDays(D.today, -(n - 1)) }); /* at(n): today is the joiner's nth day */
+  assert.equal(O.stageOf({ start: O.addDays(D.today, 1) }), 'Pre-boarding');
+  assert.equal(O.stageOf(at(1)), 'First week');
+  assert.equal(O.stageOf(at(7)), 'First week');
+  assert.equal(O.stageOf(at(8)), 'First month', 'the 8th day is not the first week');
+  assert.equal(O.stageOf(O.joinerById('kavya')), 'First month', 'Kavya started Mon 16 Nov; Mon 23 Nov is her 8th day');
+  assert.equal(O.stageOf(at(30)), 'First month');
+  assert.equal(O.stageOf(at(31)), 'Done');
+});
+
+test('start dates are working days and plan due dates never fall on a weekend or holiday', () => {
+  const D = load(), O = D.onboard;
+  assert.match(O.validate(Object.assign({}, GOOD, { start: '2026-12-05' })).start, /isn’t a working day/, 'Saturday');
+  assert.match(O.validate(Object.assign({}, GOOD, { start: '2026-12-25' })).start, /isn’t a working day/, 'Christmas');
+  assert.equal(O.validate(GOOD).start, undefined);
+  O.joiners.concat(O.exits).forEach(r => O.tasksOf(r).forEach(t => assert.ok(D.isWorkday(t.due), r.id + ': ' + t.text + ' is due on ' + t.due)));
+  const a = O.tasksOf(O.joinerById('ananya-kulkarni')).find(t => t.text === 'Create the employee record and payroll profile');
+  assert.equal(a.due, '2026-11-20', 'Ananya’s day -3 task moves from Sun 22 Nov to Fri 20 Nov');
+  const j = O.startFromCandidate({ name: 'Ravi Teja', email: 'ravi.teja@example.com', joinDate: '2026-12-26' });
+  assert.ok(D.isWorkday(j.start), 'a hire never starts on a non-working day');
+});
+
+test('removing a joiner that came from Hiring frees the hire so onboarding can start again', () => {
+  const D = loadBoth(), O = D.onboard, H = D.hiring, c = H.cand['lavanya-gowda'];
+  const s = H.startOnboarding('lavanya-gowda'); assert.ok(s.ok);
+  assert.ok(c.onboarding); assert.ok(O.joinerById(s.result.id));
+  assert.ok(O.undoAdd(s.result.id).ok);
+  assert.equal(c.onboarding, null, 'the candidate no longer points at a removed joiner');
+  assert.ok(!c.activity.some(a => a.what === 'Started onboarding'));
+  assert.ok(H.startOnboarding('lavanya-gowda').ok, 'onboarding can start again');
+  assert.equal(O.joiners.filter(j => j.name === 'Lavanya Gowda').length, 1);
+});
+
+test('a hire with onboarding started cannot be undone or moved until the plan is removed', () => {
+  const D = loadBoth(), O = D.onboard, H = D.hiring, c = H.cand['kabir-malhotra'];
+  H.recordSignature('kabir-malhotra');
+  const h = H.move('kabir-malhotra', 'hired'); assert.ok(h.ok);
+  const s = H.startOnboarding('kabir-malhotra'); assert.ok(s.ok);
+  const u = H.undoMove(h.undo); assert.equal(u.code, 'onboarding'); assert.match(u.error, /onboarding plan/);
+  assert.equal(c.stage, 'hired'); assert.ok(O.joinerById(s.result.id));
+  assert.equal(H.move('kabir-malhotra', 'interview', { reason: 'x' }).code, 'onboarding');
+  assert.equal(H.move('kabir-malhotra', 'rejected', { reason: H.rejectReasons[5] }).code, 'onboarding');
+  assert.ok(O.undoAdd(s.result.id).ok);
+  assert.ok(H.undoMove(h.undo).ok, 'with the plan removed the hire can be undone');
+  assert.equal(c.stage, 'offer'); assert.equal(c.onboarding, null);
+});
+
+test('confirm last working day: undo takes out only its own log entry', () => {
+  const D = load(), O = D.onboard, e = O.exits.find(x => x.lwdStatus === 'Proposed');
+  const r = O.confirmLwd(e.id);
+  O.setTask('exit', e.id, O.tasksOf(e)[0].id, true);
+  assert.ok(r.undo().ok);
+  assert.match(e.log[0].verb, /^ticked/, 'the later tick stays');
+  assert.ok(!e.log.some(l => l.verb === 'confirmed the last working day'));
 });

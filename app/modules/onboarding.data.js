@@ -20,6 +20,10 @@
   var personOf = function (id) { return (D.person && D.person[id]) || null; };
   var nameOf = function (id) { var p = personOf(id); return p ? p.name : ''; };
   var stamp = function () { return D.clock ? D.clock() : label(D.today); };
+  /* Monday to Friday and not a public holiday (D.isWorkday when data.js has it) */
+  var workday = function (iso) { return D.isWorkday ? D.isWorkday(iso) : [0, 6].indexOf(new Date(ms(iso)).getUTCDay()) < 0; };
+  var prevWorkday = function (iso) { var k = iso, n = 0; while (!workday(k) && n++ < 14) k = addDays(k, -1); return k; };
+  var nextWorkday = function (iso) { var k = iso, n = 0; while (!workday(k) && n++ < 14) k = addDays(k, 1); return k; };
 
   var O = D.onboard = { joiners: [], exits: [] };
   O.label = label; O.addDays = addDays; O.diff = diff;
@@ -57,7 +61,7 @@
       var items = [];
       PLAN.forEach(function (t) {
         if (t[0] !== g) return; n++;
-        var due = addDays(j.start, t[2]), it = { id: j.id + '-t' + n, text: t[1], owner: ownerOf(g, j), due: due, off: t[2], done: false };
+        var due = prevWorkday(addDays(j.start, t[2])), it = { id: j.id + '-t' + n, text: t[1], owner: ownerOf(g, j), due: due, off: t[2], done: false };
         items.push(it);
       });
       out.push({ grp: g, owner: ownerOf(g, j), items: items });
@@ -124,18 +128,20 @@
     /* invented joiners with a start date still to come */
     var NEW = [
       ['ananya-kulkarni', 'Ananya Kulkarni', 'Software engineer', 'Engineering', 'Bengaluru', 'rahul', '2026-11-25'],
-      ['rohit-bansal', 'Rohit Bansal', 'Account executive', 'Sales', 'Pune', 'aman', '2026-12-01'],
-      ['meenal-joshi', 'Meenal Joshi', 'Support specialist', 'Support', 'Bengaluru', 'divya', '2026-12-07'],
+      ['rohit-bansal', 'Rohit Bansal', 'Key account manager', 'Sales', 'Pune', 'aman', '2026-12-01'],
+      ['meenal-joshi', 'Meenal Joshi', 'Support quality analyst', 'Support', 'Bengaluru', 'divya', '2026-12-07'],
       ['farhan-qadri', 'Farhan Qadri', 'Accountant', 'Finance', 'Bengaluru', 'rohit', '2026-12-14']
     ];
     NEW.forEach(function (n, i) {
-      var j = make({ id: n[0], name: n[1], email: slug(n[1]).replace(/-/g, '.') + '@example.com', position: n[2], department: n[3], location: n[4], managerId: n[5], start: n[6], fromCandidate: i < 2 }, seedDone(i === 0 ? ['Order and set up the laptop', 'Create email and chat accounts', 'Write the 30-60-90 day plan'] : []));
+      var j = make({ id: n[0], name: n[1], email: slug(n[1]).replace(/-/g, '.') + '@example.com', position: n[2], department: n[3], location: n[4], managerId: n[5], start: n[6], fromCandidate: false }, seedDone(i === 0 ? ['Order and set up the laptop', 'Create email and chat accounts', 'Write the 30-60-90 day plan'] : []));
       log(j, D.me.name, 'added ' + first(n[1]) + ' to onboarding', 'Offer accepted', 'person'); j.log[0].iso = addDays(n[6], -24); j.log[0].when = label(addDays(n[6], -24));
       if (i === 0) { seedJob(j, 'waiting', ['welcome', 'laptop'], ['welcome']); log(j, 'Naya', 'drafted the welcome email and the laptop request', 'Nothing was sent. ' + D.me.name + ' sent the welcome email.', 'naya'); }
       O.joiners.push(j);
     });
-    /* exits: three people serving notice, picked by id so the data stays the same on every load */
-    [['gaurav-shah', 'Better offer from a larger company', '2026-10-23', 'Proposed'], ['sana-ghosh', 'Moving to Hyderabad for family', '2026-10-16', 'Confirmed'], ['yash-patil', 'Higher studies from January', '2026-10-30', 'Proposed']].forEach(function (x, i) {
+    /* exits: four people serving notice, picked by id so the data stays the same on every load */
+    [['gaurav-shah', 'Better offer from a larger company', '2026-10-23', 'Proposed'], ['sana-ghosh', 'Moving to Hyderabad for family', '2026-10-16', 'Confirmed'], ['yash-patil', 'Higher studies from January', '2026-10-30', 'Proposed'],
+      /* Tanvi Joshi (data.js: tag leaving, last day Fri 4 Dec, task tanvi-fnf): 60 days from 5 Oct */
+      ['tanvi', 'Moving into a family business', '2026-10-05', 'Confirmed']].forEach(function (x, i) {
       var p = personOf(x[0]) || D.people[30 + i * 9]; if (!p) return;
       var days = parseInt(p.noticePeriod, 10) || 60, lwd = addDays(x[2], days);
       var e = { id: p.id, reason: x[1], resigned: x[2], notice: days, lwd: lwd, lwdStatus: x[3], interview: { done: false, ratings: {}, notes: '' }, log: [] };
@@ -148,7 +154,7 @@
   }
   function buildExit(e, p) {
     var mgr = nameOf(p.managerId) || 'Manager', n = 0, mk = function (grp, owner, items) {
-      return { grp: grp, owner: owner, items: items.map(function (t) { n++; return { id: e.id + '-x' + n, text: t[0], owner: t[2] || owner, due: addDays(e.lwd, t[1]), off: t[1], done: false }; }) };
+      return { grp: grp, owner: owner, items: items.map(function (t) { n++; return { id: e.id + '-x' + n, text: t[0], owner: t[2] || owner, due: prevWorkday(addDays(e.lwd, t[1])), off: t[1], done: false }; }) };
     };
     return [
       mk('Assets to return', 'IT desk', [['Laptop and charger', -1], ['ID card and access badge', -1, D.me.name], ['Company phone or SIM, if issued', -1]]),
@@ -164,7 +170,8 @@
   /* ---------- derived: stage, progress, blocked on, counts ---------- */
   O.stageOf = function (j) {
     var d = diff(j.start, D.today);
-    return d < 0 ? 'Pre-boarding' : d <= 7 ? 'First week' : d <= 30 ? 'First month' : 'Done';
+    /* d = days since the start date, so day 1 is d 0: the first week is d 0 to 6, the first month d 0 to 29 */
+    return d < 0 ? 'Pre-boarding' : d <= 6 ? 'First week' : d <= 29 ? 'First month' : 'Done';
   };
   O.progressOf = function (j) { var t = tasksOf(j), done = t.filter(function (x) { return x.done; }).length; return { done: done, total: t.length, pct: t.length ? Math.round(done / t.length * 100) : 0 }; };
   O.overdueOf = function (j) { return tasksOf(j).filter(function (x) { return !x.done && x.due < D.today; }); };
@@ -201,6 +208,7 @@
     if (!f.managerId || !personOf(f.managerId)) e.managerId = 'Choose a manager.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.start || ''))) e.start = 'Pick the start date.';
     else if (f.start < D.today) e.start = 'The start date can’t be in the past.';
+    else if (!workday(f.start)) e.start = label(f.start) + ' isn’t a working day. Pick a weekday that isn’t a public holiday.';
     return e;
   };
   O.addJoiner = function (f, by) {
@@ -215,18 +223,27 @@
   O.undoAdd = function (id) {
     var j = O.joinerById(id); if (!j || j.personId) return { error: 'This joiner can’t be removed.' };
     if (Object.keys(j.job.sent).length) return { error: 'Something was already sent for ' + j.name.split(' ')[0] + ', so the joiner can’t be removed here.' };
-    O.joiners.splice(O.joiners.indexOf(j), 1); return { ok: true };
+    O.joiners.splice(O.joiners.indexOf(j), 1);
+    /* a joiner who came from Hiring: free the hire so onboarding can start again (Hiring may not be loaded) */
+    var H = D.hiring, c = H && H.cand ? (j.candidateId && H.cand[j.candidateId]) || (H.candidates || []).filter(function (x) { return x.onboarding && x.onboarding.ref === j.id; })[0] : null;
+    if (c && c.onboarding) {
+      c.onboarding = null;
+      var k = -1; (c.activity || []).some(function (a, i) { if (a.what === 'Started onboarding') { k = i; return true; } return false; }); if (k > -1) c.activity.splice(k, 1);
+    }
+    return { ok: true };
   };
   /* called by the Hiring area when a candidate is hired: c = { name, position, department, location, managerId, joinDate, email, fromCandidate } */
   O.startFromCandidate = function (c) {
     c = c || {};
-    var start = c.joinDate && c.joinDate >= D.today ? c.joinDate : addDays(D.today, 14);
+    var start = nextWorkday(c.joinDate && c.joinDate >= D.today ? c.joinDate : addDays(D.today, 14));
     var j = O.addJoiner({ name: c.name || 'New joiner', email: c.email || (slug(c.name || 'new-joiner').replace(/-/g, '.') + '@example.com'), position: c.position || 'To be confirmed', department: O.DEPARTMENTS.indexOf(c.department) > -1 ? c.department : 'Operations',
       location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, fromCandidate: true }, 'Naya');
-    if (j.joiner) { if (c.joinDate && c.joinDate < D.today) log(j.joiner, 'Naya', 'moved the start date to ' + label(start), 'The date in the offer had passed.', 'naya'); return j.joiner; }
+    var cid = typeof c.fromCandidate === 'string' ? c.fromCandidate : null;
+    if (j.joiner) { j.joiner.candidateId = cid; if (c.joinDate && c.joinDate < D.today) log(j.joiner, 'Naya', 'moved the start date to ' + label(start), 'The date in the offer had passed.', 'naya'); return j.joiner; }
     /* the candidate has an email or name that already exists: keep the hire, drop the clash */
     var again = O.addJoiner({ name: c.name || 'New joiner', email: slug(c.name || 'joiner') + '.' + (O.joiners.length + 1) + '@example.com', position: c.position || 'To be confirmed', department: O.DEPARTMENTS.indexOf(c.department) > -1 ? c.department : 'Operations',
       location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, fromCandidate: true }, 'Naya');
+    if (again.joiner) again.joiner.candidateId = cid;
     if (again.joiner && c.joinDate && c.joinDate < D.today) log(again.joiner, 'Naya', 'moved the start date to ' + label(start), 'The date in the offer had passed.', 'naya');
     return again.joiner || null;
   };
@@ -335,7 +352,8 @@
     if (e.lwdStatus === 'Confirmed') return { error: 'The last working day is already confirmed.' };
     if (e.lwd < D.today) return { error: 'This date has passed.' };
     e.lwdStatus = 'Confirmed'; log(e, by || D.me.name, 'confirmed the last working day', label(e.lwd), 'person');
-    return { ok: true, undo: function () { if (e.lwdStatus !== 'Confirmed') return { error: 'Nothing to undo.' }; e.lwdStatus = 'Proposed'; e.log.shift(); return { ok: true }; } };
+    var entry = e.log[0]; /* undo takes out this entry only, not whatever was logged after it */
+    return { ok: true, undo: function () { if (e.lwdStatus !== 'Confirmed') return { error: 'Nothing to undo.' }; e.lwdStatus = 'Proposed'; var i = e.log.indexOf(entry); if (i > -1) e.log.splice(i, 1); return { ok: true }; } };
   };
   O.INTERVIEW = [
     ['role', 'The work matched what I was told when I joined'],
