@@ -6,7 +6,10 @@
     "test": "node --test tests/*.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
-    "visual": "node tests/visual/visual.mjs"
+    "visual": "node tests/visual/visual.mjs",
+    "tokens": "node scripts/tokens.mjs report",
+    "tokens:index": "node scripts/tokens.mjs index",
+    "tokens:lock": "node scripts/tokens.mjs lock"
   },
   "devDependencies": {
     "@storybook/html-vite": "^10.6.9",

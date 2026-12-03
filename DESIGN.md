@@ -191,7 +191,8 @@ Four appearance axes on `<html>`: `data-look` glass (default) | flat, `data-mode
 - Hairline edges only on floating layers (dialogs, drawers, menus, listboxes, palette) and on controls (inputs, buttons, tags).
 - Glass panels blur what is behind them (`--panel-blur`). Data (tables, charts, forms, drawers, menus) always sits on a solid `--surface` plate, in every look.
 - Reduced transparency (user or OS setting, or no `backdrop-filter`) turns glass panels opaque.
-- Layers use the z-index roles, never raw numbers: `--z-base` 0, `--z-raised` 1, `--z-sticky` 5, `--z-dock` 30, `--z-dropdown` 40, `--z-popover` 45, `--z-scrim` 60, `--z-modal` 61, `--z-toast` 70.
+- The lock is a test: `npm test` fails when `app/tokens.css` differs from `tests/tokens.lock.json`, when a `var()` names no token, when `app/foundations.html` does not list every token, or when a stylesheet holds a colour, font-size, shadow, duration or z-index literal. A token change needs the owner; then run `npm run tokens:lock` and `npm run tokens:index`.
+- Layers use the z-index roles, never raw numbers: `--z-base` 0, `--z-raised` 1, `--z-sticky` 5, `--z-dock` 30, `--z-dropdown` 40, `--z-popover` 45, `--z-scrim` 60, `--z-modal` 61, `--z-toast` 70. The one exception is `z-index:-1` on a pseudo-element inside its own component.
 
 ## Shapes
 

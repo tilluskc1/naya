@@ -1,4 +1,6 @@
 // Visual regression for app/: renders every route in the key appearance combos and diffs against goldens.
+// The component catalog and the token reference are checked section by section against pixel hashes in
+// golden/pages.json (full-page PNGs would add 30 MB); a changed section is written to out/ so you can look at it.
 //   npm run visual            compare against tests/visual/golden (fails on any changed screen)
 //   npm run visual -- --update  write new goldens (only after you have looked at the diffs)
 // Diffs and actual renders go to tests/visual/out (git-ignored).
@@ -9,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
+import crypto from 'node:crypto';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -27,24 +30,43 @@ const COMBOS = [
   { look: 'flat', mode: 'light', w: 1440 },
 ];
 const url = pathToFileURL(path.join(root, 'app/index.html')).href;
+/* the design system's own pages: a change to a component or a token shows up here even when no screen uses it yet */
+const PAGES = ['library', 'foundations'];
 
 fs.mkdirSync(GOLD, { recursive: true }); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const browser = await playwright.chromium.launch();
 let changed = 0, added = 0, same = 0;
+const HASHES = path.join(GOLD, 'pages.json');
+const known = fs.existsSync(HASHES) ? JSON.parse(fs.readFileSync(HASHES, 'utf8')) : {}, seen = {};
 for (const c of COMBOS) {
   const ctx = await browser.newContext({ viewport: { width: c.w, height: c.w === 390 ? 844 : 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', timezoneId: 'Asia/Kolkata' });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date('2026-11-23T18:30:00+05:30'));
   await page.addInitScript(([look, mode]) => { try { localStorage.clear(); } catch (e) { /* file: */ }
     document.addEventListener('DOMContentLoaded', () => { const h = document.documentElement; h.dataset.look = look; h.dataset.mode = mode; h.dataset.theme = 'blue'; }); }, [c.look, c.mode]);
-  for (const r of ROUTES) {
-    const name = `${c.look}-${c.mode}-${c.w}-${r}.png`;
+  for (const r of ROUTES.concat(PAGES)) {
+    const name = `${c.look}-${c.mode}-${c.w}-${r}.png`, whole = PAGES.includes(r);
     if (ONLY && !name.includes(ONLY)) continue;
-    await page.goto(url + '#' + r); await page.reload();
+    if (whole) await page.goto(pathToFileURL(path.join(root, 'app', r + '.html')).href); else { await page.goto(url + '#' + r); await page.reload(); }
     await page.evaluate(([look, mode]) => { const h = document.documentElement; h.dataset.look = look; h.dataset.mode = mode; h.dataset.theme = 'blue'; }, [c.look, c.mode]);
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' });
     await page.evaluate(() => Promise.all([...document.images].map(i => { i.loading = 'eager'; return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); })));
     await page.waitForTimeout(150);
+    if (whole) {
+      await page.waitForTimeout(600);
+      const parts = page.locator('section');
+      for (let i = 0, n = await parts.count(); i < n; i++) {
+        const el = parts.nth(i), id = await el.evaluate(e => e.id || e.getAttribute('aria-labelledby') || '');
+        if (!id) continue;
+        const key = name.replace('.png', '') + '#' + id, shot = await el.screenshot(), png = PNG.sync.read(shot);
+        const hash = crypto.createHash('sha256').update(png.width + 'x' + png.height).update(png.data).digest('hex').slice(0, 20);
+        seen[key] = hash;
+        if (UPDATE || !known[key]) added++;
+        else if (known[key] !== hash) { changed++; fs.writeFileSync(path.join(OUT, key.replace('#', '--') + '.png'), shot); console.log('diff  ' + key); }
+        else same++;
+      }
+      continue;
+    }
     const buf = await page.screenshot();
     const gold = path.join(GOLD, name);
     if (UPDATE || !fs.existsSync(gold)) { fs.writeFileSync(gold, buf); added++; continue; }
@@ -58,5 +80,6 @@ for (const c of COMBOS) {
   await ctx.close();
 }
 await browser.close();
+if (!ONLY && (UPDATE || added)) fs.writeFileSync(HASHES, JSON.stringify(Object.assign({}, UPDATE ? {} : known, seen), null, 1) + '\n');
 console.log(`${same} same, ${changed} changed, ${added} written`);
 if (changed && !UPDATE) process.exit(1);

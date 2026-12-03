@@ -24,7 +24,10 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
   bottom sheet on phone) with Edit forms that write back into NayaData, Calendar (day/week/month, Absence tracking, Add event),
   Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
-- `app/foundations.html` – living reference of every token in the current look.
+- `app/foundations.html` – living reference of every token in the current look. Its "Every token" table is generated: `npm run tokens:index`.
+- Token lock: `tests/tokens.test.mjs` fails when tokens.css differs from `tests/tokens.lock.json`, when a `var()` has no token, when
+  foundations.html falls behind, or when a stylesheet holds a colour, font-size, shadow, duration or z-index literal. After the owner
+  approves a token change: `npm run tokens:lock`. `npm run tokens` lists unused and undefined tokens.
 - `app/components.css` + `app/components.js` – component library v1.4, RELEASE CANDIDATE 3 Dec 2026, not locked (class prefix `n-`). The screens now use it
   for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
   compare and the evidence card. Lock it once the calendar and org chart move onto `NayaCalendar`/`NayaOrg` (`NayaOrg` can open a profile since
@@ -40,7 +43,8 @@ hairline edges only on floating layers (dialogs, drawers, menus, listboxes, pale
 Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTable) has a 44px header, 60px rows (48px
 compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
 cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
-Visual regression: `npm run visual` renders all 11 routes in 4 looks/widths and diffs against `tests/visual/golden`;
+Visual regression: `npm run visual` renders all 11 routes in 4 looks/widths and diffs against `tests/visual/golden`; it also checks every
+section of `library.html` and `foundations.html` against pixel hashes in `golden/pages.json` (a changed section lands in `tests/visual/out`);
 `npm run visual -- --update` rewrites the goldens after you have looked at the diffs. Profile photos: `app/img/people/<id>.jpg`
 (AI-generated faces supplied by the owner), set in `data.js` (`PHOTO`); only faces that fit the person's name, gender and age.
 Design audit fixes (1 Dec 2026, owner approved "ok fix it"): `DESIGN.md` at the root is the written design system for `app/`

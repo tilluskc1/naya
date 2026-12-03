@@ -57,6 +57,26 @@ body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4)
 .rules li:first-child{border-top:0}
 .rules b{color:var(--text-strong)}
 #apPanel{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-6)}
+.nbox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-1);margin-top:var(--s-2);max-width:22rem}
+.nbox span{display:grid;place-items:center;height:3.5rem;border-radius:var(--r-sm);color:var(--text-strong);font-size:var(--fs-2xs);font-weight:var(--fw-semibold)}
+.nbox small{display:block;font-weight:var(--fw-regular);color:var(--text-muted)}
+.dnd{display:grid;gap:var(--s-2);margin-top:var(--s-2);max-width:22rem}
+.dnd div{padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-strong);font-size:var(--fs-sm)}
+.dnd .lift{background:var(--surface);box-shadow:var(--dnd-lift-shadow)}
+.dnd .target{background:var(--dnd-target-bg);box-shadow:inset 0 0 0 2px var(--dnd-target-ring)}
+.dnd .insert{padding:0;height:2px;background:var(--dnd-insert)}
+.now{position:relative;margin-top:var(--s-2);max-width:22rem;height:6rem;border-radius:var(--r-md);background:var(--surface-2)}
+.now::after{content:"";position:absolute;left:0;right:0;top:40%;height:2px;background:var(--now-line)}
+.now > span{position:absolute;left:var(--s-3);top:calc(40% + var(--s-1));font-size:var(--fs-2xs);color:var(--text-muted)}
+.wrap > *{min-width:0}
+.tokwrap{margin-top:var(--s-4);overflow-x:auto}
+.tok{width:100%;border-collapse:collapse;font-size:var(--fs-xs);color:var(--text)}
+.tok th,.tok td{padding:var(--s-2) var(--s-3);text-align:left;vertical-align:middle;border-top:1px solid var(--line)}
+.tok thead th{border-top:0;font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-muted)}
+.tok tbody th{font:var(--fw-regular) var(--fs-2xs) var(--font-mono);color:var(--text-strong);white-space:nowrap}
+.tok .tok__fam th{padding-top:var(--s-5);font:var(--fw-semibold) var(--fs-sm) var(--font);color:var(--text-strong);border-top:0}
+.tok td[data-v]{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--text-muted);overflow-wrap:anywhere;min-width:12rem}
+.tok td[data-v] i{display:inline-block;width:1.25rem;height:1.25rem;margin-right:var(--s-2);border-radius:var(--r-xs);border:1px solid var(--line);vertical-align:middle}
 </style>
 </head>
 <body>
@@ -177,6 +197,368 @@ body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4)
     </div>
   </section>
 
+  <section class="sheet" aria-labelledby="nrT">
+    <h2 id="nrT">Drag and drop, time and the 9-box</h2>
+    <p>Roles added on 3 Dec 2026 for boards, checklists, the week grid and calibration. Each one follows the mode; the accent ones follow the theme.</p>
+    <div class="grid g2">
+      <div><span class="lbl">Drag and drop: lifted card, drop target, insert line</span>
+        <div class="dnd"><div class="lift">Meera Iyer, lifted <span class="mono">--dnd-lift-shadow</span></div><div class="insert" role="presentation"></div><div class="target">Drop here <span class="mono">--dnd-target-bg, --dnd-target-ring</span></div></div>
+        <p class="mono" style="margin-top:var(--s-2)">--dnd-insert is the 2px line between cards</p></div>
+      <div><span class="lbl">The current time in a day or week grid</span>
+        <div class="now"><span>Now, 2:30 pm · <span class="mono">--now-line</span></span></div></div>
+      <div><span class="lbl">9-box tints, low to high. The label carries the meaning, the tint only supports it.</span>
+        <div class="nbox">
+          <span style="background:var(--nbox-1-3)">1-3<small>--nbox-2</small></span><span style="background:var(--nbox-2-3)">2-3<small>--nbox-3</small></span><span style="background:var(--nbox-3-3)">3-3<small>--nbox-4</small></span>
+          <span style="background:var(--nbox-1-2)">1-2<small>--nbox-1</small></span><span style="background:var(--nbox-2-2)">2-2<small>--nbox-2</small></span><span style="background:var(--nbox-3-2)">3-2<small>--nbox-3</small></span>
+          <span style="background:var(--nbox-1-1)">1-1<small>--nbox-0</small></span><span style="background:var(--nbox-2-1)">2-1<small>--nbox-1</small></span><span style="background:var(--nbox-3-1)">3-1<small>--nbox-2</small></span>
+        </div>
+        <p class="lbl" style="margin-top:var(--s-2)">Named --nbox-PERFORMANCE-POTENTIAL, 1 low to 3 high.</p></div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="allT">
+    <h2 id="allT">Every token</h2>
+    <p>All names in tokens.css with the value they have in the look you picked above. Primitives are raw values; components may only use roles. The list is generated from tokens.css and a test fails when it falls behind.</p>
+    <div class="tokwrap" tabindex="0" role="region" aria-labelledby="allT">
+    <table class="tok">
+      <thead><tr><th scope="col">Token</th><th scope="col">Layer</th><th scope="col">Value now</th><th scope="col">Use</th></tr></thead>
+      <!-- tokens:index:start (generated by scripts/tokens.mjs index) -->
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Neutral ramp · 13</th></tr>
+        <tr><th scope="row">--n-0</th><td>Primitive</td><td data-v="--n-0"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-25</th><td>Primitive</td><td data-v="--n-25"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-50</th><td>Primitive</td><td data-v="--n-50"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-100</th><td>Primitive</td><td data-v="--n-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-200</th><td>Primitive</td><td data-v="--n-200"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-300</th><td>Primitive</td><td data-v="--n-300"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--n-400</th><td>Primitive</td><td data-v="--n-400"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-500</th><td>Primitive</td><td data-v="--n-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-600</th><td>Primitive</td><td data-v="--n-600"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-700</th><td>Primitive</td><td data-v="--n-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-800</th><td>Primitive</td><td data-v="--n-800"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-900</th><td>Primitive</td><td data-v="--n-900"></td><td>In use</td></tr>
+        <tr><th scope="row">--n-950</th><td>Primitive</td><td data-v="--n-950"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Theme ramp · 13</th></tr>
+        <tr><th scope="row">--c-50</th><td>Primitive</td><td data-v="--c-50"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-100</th><td>Primitive</td><td data-v="--c-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-200</th><td>Primitive</td><td data-v="--c-200"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-300</th><td>Primitive</td><td data-v="--c-300"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-400</th><td>Primitive</td><td data-v="--c-400"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--c-500</th><td>Primitive</td><td data-v="--c-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-600</th><td>Primitive</td><td data-v="--c-600"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-700</th><td>Primitive</td><td data-v="--c-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-800</th><td>Primitive</td><td data-v="--c-800"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-900</th><td>Primitive</td><td data-v="--c-900"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-950</th><td>Primitive</td><td data-v="--c-950"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-mark</th><td>Primitive</td><td data-v="--c-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--c-dusty</th><td>Primitive</td><td data-v="--c-dusty"></td><td>Not used yet</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Status colours · 24</th></tr>
+        <tr><th scope="row">--success-700</th><td>Primitive</td><td data-v="--success-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-100</th><td>Primitive</td><td data-v="--success-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-500</th><td>Primitive</td><td data-v="--success-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-700</th><td>Primitive</td><td data-v="--warning-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-100</th><td>Primitive</td><td data-v="--warning-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-500</th><td>Primitive</td><td data-v="--warning-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-700</th><td>Primitive</td><td data-v="--danger-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-100</th><td>Primitive</td><td data-v="--danger-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-500</th><td>Primitive</td><td data-v="--danger-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-700</th><td>Primitive</td><td data-v="--info-700"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-100</th><td>Primitive</td><td data-v="--info-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-500</th><td>Primitive</td><td data-v="--info-500"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-d-ink</th><td>Primitive</td><td data-v="--success-d-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-d-bg</th><td>Primitive</td><td data-v="--success-d-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-d-mark</th><td>Primitive</td><td data-v="--success-d-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-d-ink</th><td>Primitive</td><td data-v="--warning-d-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-d-bg</th><td>Primitive</td><td data-v="--warning-d-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-d-mark</th><td>Primitive</td><td data-v="--warning-d-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-d-ink</th><td>Primitive</td><td data-v="--danger-d-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-d-bg</th><td>Primitive</td><td data-v="--danger-d-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-d-mark</th><td>Primitive</td><td data-v="--danger-d-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-d-ink</th><td>Primitive</td><td data-v="--info-d-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-d-bg</th><td>Primitive</td><td data-v="--info-d-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-d-mark</th><td>Primitive</td><td data-v="--info-d-mark"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Chart and signal colours · 28</th></tr>
+        <tr><th scope="row">--signal</th><td>Primitive</td><td data-v="--signal"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-1</th><td>Primitive</td><td data-v="--cat-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-2</th><td>Primitive</td><td data-v="--cat-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-3</th><td>Primitive</td><td data-v="--cat-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-4</th><td>Primitive</td><td data-v="--cat-4"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-5</th><td>Primitive</td><td data-v="--cat-5"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-6</th><td>Primitive</td><td data-v="--cat-6"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-7</th><td>Primitive</td><td data-v="--cat-7"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-8</th><td>Primitive</td><td data-v="--cat-8"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-1</th><td>Primitive</td><td data-v="--cat-d-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-2</th><td>Primitive</td><td data-v="--cat-d-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-3</th><td>Primitive</td><td data-v="--cat-d-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-4</th><td>Primitive</td><td data-v="--cat-d-4"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-5</th><td>Primitive</td><td data-v="--cat-d-5"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-6</th><td>Primitive</td><td data-v="--cat-d-6"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-7</th><td>Primitive</td><td data-v="--cat-d-7"></td><td>In use</td></tr>
+        <tr><th scope="row">--cat-d-8</th><td>Primitive</td><td data-v="--cat-d-8"></td><td>In use</td></tr>
+        <tr><th scope="row">--seq-100</th><td>Primitive</td><td data-v="--seq-100"></td><td>In use</td></tr>
+        <tr><th scope="row">--seq-200</th><td>Primitive</td><td data-v="--seq-200"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--seq-300</th><td>Primitive</td><td data-v="--seq-300"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--seq-400</th><td>Primitive</td><td data-v="--seq-400"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--seq-500</th><td>Primitive</td><td data-v="--seq-500"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--seq-600</th><td>Primitive</td><td data-v="--seq-600"></td><td>In use</td></tr>
+        <tr><th scope="row">--seq-700</th><td>Primitive</td><td data-v="--seq-700"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--chart-good</th><td>Primitive</td><td data-v="--chart-good"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--chart-warning</th><td>Primitive</td><td data-v="--chart-warning"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--chart-serious</th><td>Primitive</td><td data-v="--chart-serious"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--chart-critical</th><td>Primitive</td><td data-v="--chart-critical"></td><td>Not used yet</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Type · 34</th></tr>
+        <tr><th scope="row">--font</th><td>Primitive</td><td data-v="--font"></td><td>In use</td></tr>
+        <tr><th scope="row">--font-display</th><td>Primitive</td><td data-v="--font-display"></td><td>In use</td></tr>
+        <tr><th scope="row">--font-mono</th><td>Primitive</td><td data-v="--font-mono"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-hero</th><td>Primitive</td><td data-v="--fs-hero"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-hero</th><td>Primitive</td><td data-v="--lh-hero"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-hero-2</th><td>Primitive</td><td data-v="--fs-hero-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-hero-2</th><td>Primitive</td><td data-v="--lh-hero-2"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--fs-display</th><td>Primitive</td><td data-v="--fs-display"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-display</th><td>Primitive</td><td data-v="--lh-display"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-h1</th><td>Primitive</td><td data-v="--fs-h1"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-h1</th><td>Primitive</td><td data-v="--lh-h1"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-h2</th><td>Primitive</td><td data-v="--fs-h2"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-h2</th><td>Primitive</td><td data-v="--lh-h2"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-h3</th><td>Primitive</td><td data-v="--fs-h3"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-h3</th><td>Primitive</td><td data-v="--lh-h3"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-lg</th><td>Primitive</td><td data-v="--fs-lg"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-lg</th><td>Primitive</td><td data-v="--lh-lg"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--fs-md</th><td>Primitive</td><td data-v="--fs-md"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-md</th><td>Primitive</td><td data-v="--lh-md"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-sm</th><td>Primitive</td><td data-v="--fs-sm"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-sm</th><td>Primitive</td><td data-v="--lh-sm"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--fs-xs</th><td>Primitive</td><td data-v="--fs-xs"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-xs</th><td>Primitive</td><td data-v="--lh-xs"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--fs-2xs</th><td>Primitive</td><td data-v="--fs-2xs"></td><td>In use</td></tr>
+        <tr><th scope="row">--lh-2xs</th><td>Primitive</td><td data-v="--lh-2xs"></td><td>In use</td></tr>
+        <tr><th scope="row">--fs-micro</th><td>Primitive</td><td data-v="--fs-micro"></td><td>In use</td></tr>
+        <tr><th scope="row">--fw-light</th><td>Primitive</td><td data-v="--fw-light"></td><td>In use</td></tr>
+        <tr><th scope="row">--fw-regular</th><td>Primitive</td><td data-v="--fw-regular"></td><td>In use</td></tr>
+        <tr><th scope="row">--fw-medium</th><td>Primitive</td><td data-v="--fw-medium"></td><td>In use</td></tr>
+        <tr><th scope="row">--fw-semibold</th><td>Primitive</td><td data-v="--fw-semibold"></td><td>In use</td></tr>
+        <tr><th scope="row">--fw-bold</th><td>Primitive</td><td data-v="--fw-bold"></td><td>In use</td></tr>
+        <tr><th scope="row">--track-hero</th><td>Primitive</td><td data-v="--track-hero"></td><td>In use</td></tr>
+        <tr><th scope="row">--track-hero-2</th><td>Primitive</td><td data-v="--track-hero-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--track-label</th><td>Primitive</td><td data-v="--track-label"></td><td>Not used yet</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Space · 12</th></tr>
+        <tr><th scope="row">--s-0</th><td>Primitive</td><td data-v="--s-0"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--s-1</th><td>Primitive</td><td data-v="--s-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-2</th><td>Primitive</td><td data-v="--s-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-3</th><td>Primitive</td><td data-v="--s-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-4</th><td>Primitive</td><td data-v="--s-4"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-5</th><td>Primitive</td><td data-v="--s-5"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-6</th><td>Primitive</td><td data-v="--s-6"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-7</th><td>Primitive</td><td data-v="--s-7"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-8</th><td>Primitive</td><td data-v="--s-8"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-10</th><td>Primitive</td><td data-v="--s-10"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-12</th><td>Primitive</td><td data-v="--s-12"></td><td>In use</td></tr>
+        <tr><th scope="row">--s-16</th><td>Primitive</td><td data-v="--s-16"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Radius · 7</th></tr>
+        <tr><th scope="row">--r-xs</th><td>Primitive</td><td data-v="--r-xs"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-sm</th><td>Primitive</td><td data-v="--r-sm"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-md</th><td>Primitive</td><td data-v="--r-md"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-lg</th><td>Primitive</td><td data-v="--r-lg"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-xl</th><td>Primitive</td><td data-v="--r-xl"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-2xl</th><td>Primitive</td><td data-v="--r-2xl"></td><td>In use</td></tr>
+        <tr><th scope="row">--r-pill</th><td>Primitive</td><td data-v="--r-pill"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Elevation · 5</th></tr>
+        <tr><th scope="row">--e-0</th><td>Primitive</td><td data-v="--e-0"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--e-1</th><td>Primitive</td><td data-v="--e-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--e-2</th><td>Primitive</td><td data-v="--e-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--e-3</th><td>Primitive</td><td data-v="--e-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--e-pop</th><td>Primitive</td><td data-v="--e-pop"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Motion · 4</th></tr>
+        <tr><th scope="row">--dur-fast</th><td>Primitive</td><td data-v="--dur-fast"></td><td>In use</td></tr>
+        <tr><th scope="row">--dur</th><td>Primitive</td><td data-v="--dur"></td><td>In use</td></tr>
+        <tr><th scope="row">--dur-slow</th><td>Primitive</td><td data-v="--dur-slow"></td><td>In use</td></tr>
+        <tr><th scope="row">--ease</th><td>Primitive</td><td data-v="--ease"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Layers · 9</th></tr>
+        <tr><th scope="row">--z-base</th><td>Primitive</td><td data-v="--z-base"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-raised</th><td>Primitive</td><td data-v="--z-raised"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-sticky</th><td>Primitive</td><td data-v="--z-sticky"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-dock</th><td>Primitive</td><td data-v="--z-dock"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-dropdown</th><td>Primitive</td><td data-v="--z-dropdown"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-popover</th><td>Primitive</td><td data-v="--z-popover"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-scrim</th><td>Primitive</td><td data-v="--z-scrim"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-modal</th><td>Primitive</td><td data-v="--z-modal"></td><td>In use</td></tr>
+        <tr><th scope="row">--z-toast</th><td>Primitive</td><td data-v="--z-toast"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Material and layout · 3</th></tr>
+        <tr><th scope="row">--blur</th><td>Primitive</td><td data-v="--blur"></td><td>In use</td></tr>
+        <tr><th scope="row">--rail-w</th><td>Primitive</td><td data-v="--rail-w"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--content-max</th><td>Primitive</td><td data-v="--content-max"></td><td>Not used yet</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Surfaces · 42</th></tr>
+        <tr><th scope="row">--canvas</th><td>Role</td><td data-v="--canvas"></td><td>In use</td></tr>
+        <tr><th scope="row">--canvas-ink</th><td>Role</td><td data-v="--canvas-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--canvas-ink-soft</th><td>Role</td><td data-v="--canvas-ink-soft"></td><td>In use</td></tr>
+        <tr><th scope="row">--canvas-accent</th><td>Role</td><td data-v="--canvas-accent"></td><td>In use</td></tr>
+        <tr><th scope="row">--ring-ok</th><td>Role</td><td data-v="--ring-ok"></td><td>In use</td></tr>
+        <tr><th scope="row">--ring-left</th><td>Role</td><td data-v="--ring-left"></td><td>In use</td></tr>
+        <tr><th scope="row">--rail-bg</th><td>Role</td><td data-v="--rail-bg"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-edge</th><td>Role</td><td data-v="--rail-edge"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-ink</th><td>Role</td><td data-v="--rail-ink"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-ink-active</th><td>Role</td><td data-v="--rail-ink-active"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-active</th><td>Role</td><td data-v="--rail-active"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-mark-bg</th><td>Role</td><td data-v="--rail-mark-bg"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--rail-mark-ink</th><td>Role</td><td data-v="--rail-mark-ink"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--canvas-ink-low</th><td>Role</td><td data-v="--canvas-ink-low"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--chip-bg</th><td>Role</td><td data-v="--chip-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--chip-ink</th><td>Role</td><td data-v="--chip-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--chip-edge</th><td>Role</td><td data-v="--chip-edge"></td><td>In use</td></tr>
+        <tr><th scope="row">--surface</th><td>Role</td><td data-v="--surface"></td><td>In use</td></tr>
+        <tr><th scope="row">--surface-2</th><td>Role</td><td data-v="--surface-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--surface-3</th><td>Role</td><td data-v="--surface-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--container-bg</th><td>Role</td><td data-v="--container-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--container-edge</th><td>Role</td><td data-v="--container-edge"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--container-ink</th><td>Role</td><td data-v="--container-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--container-ink-soft</th><td>Role</td><td data-v="--container-ink-soft"></td><td>In use</td></tr>
+        <tr><th scope="row">--frost-bg</th><td>Role</td><td data-v="--frost-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--frost-edge</th><td>Role</td><td data-v="--frost-edge"></td><td>In use</td></tr>
+        <tr><th scope="row">--frost-sheen</th><td>Role</td><td data-v="--frost-sheen"></td><td>In use</td></tr>
+        <tr><th scope="row">--frost-strong-bg</th><td>Role</td><td data-v="--frost-strong-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-bg</th><td>Role</td><td data-v="--feature-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-edge</th><td>Role</td><td data-v="--feature-edge"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--feature-ink</th><td>Role</td><td data-v="--feature-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-ink-soft</th><td>Role</td><td data-v="--feature-ink-soft"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-pill-bg</th><td>Role</td><td data-v="--feature-pill-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-pill-ink</th><td>Role</td><td data-v="--feature-pill-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-ring</th><td>Role</td><td data-v="--feature-ring"></td><td>In use</td></tr>
+        <tr><th scope="row">--feature-accent</th><td>Role</td><td data-v="--feature-accent"></td><td>In use</td></tr>
+        <tr><th scope="row">--ask-bg</th><td>Role</td><td data-v="--ask-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--ask-edge</th><td>Role</td><td data-v="--ask-edge"></td><td>In use</td></tr>
+        <tr><th scope="row">--note-bg</th><td>Role</td><td data-v="--note-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--panel-blur</th><td>Role</td><td data-v="--panel-blur"></td><td>In use</td></tr>
+        <tr><th scope="row">--panel-shadow</th><td>Role</td><td data-v="--panel-shadow"></td><td>In use</td></tr>
+        <tr><th scope="row">--card-shadow</th><td>Role</td><td data-v="--card-shadow"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Controls and data · 13</th></tr>
+        <tr><th scope="row">--field-bg</th><td>Role</td><td data-v="--field-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--field-edge</th><td>Role</td><td data-v="--field-edge"></td><td>Not used yet</td></tr>
+        <tr><th scope="row">--input-bg</th><td>Role</td><td data-v="--input-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--input-edge</th><td>Role</td><td data-v="--input-edge"></td><td>In use</td></tr>
+        <tr><th scope="row">--input-edge-hover</th><td>Role</td><td data-v="--input-edge-hover"></td><td>In use</td></tr>
+        <tr><th scope="row">--input-disabled</th><td>Role</td><td data-v="--input-disabled"></td><td>In use</td></tr>
+        <tr><th scope="row">--row-hover</th><td>Role</td><td data-v="--row-hover"></td><td>In use</td></tr>
+        <tr><th scope="row">--row-selected</th><td>Role</td><td data-v="--row-selected"></td><td>In use</td></tr>
+        <tr><th scope="row">--scrim</th><td>Role</td><td data-v="--scrim"></td><td>In use</td></tr>
+        <tr><th scope="row">--tooltip-bg</th><td>Role</td><td data-v="--tooltip-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--tooltip-ink</th><td>Role</td><td data-v="--tooltip-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--skeleton</th><td>Role</td><td data-v="--skeleton"></td><td>In use</td></tr>
+        <tr><th scope="row">--skeleton-shine</th><td>Role</td><td data-v="--skeleton-shine"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Text, lines and accents · 17</th></tr>
+        <tr><th scope="row">--text-strong</th><td>Role</td><td data-v="--text-strong"></td><td>In use</td></tr>
+        <tr><th scope="row">--text</th><td>Role</td><td data-v="--text"></td><td>In use</td></tr>
+        <tr><th scope="row">--text-muted</th><td>Role</td><td data-v="--text-muted"></td><td>In use</td></tr>
+        <tr><th scope="row">--text-faint</th><td>Role</td><td data-v="--text-faint"></td><td>In use</td></tr>
+        <tr><th scope="row">--line</th><td>Role</td><td data-v="--line"></td><td>In use</td></tr>
+        <tr><th scope="row">--line-strong</th><td>Role</td><td data-v="--line-strong"></td><td>In use</td></tr>
+        <tr><th scope="row">--action</th><td>Role</td><td data-v="--action"></td><td>In use</td></tr>
+        <tr><th scope="row">--action-hover</th><td>Role</td><td data-v="--action-hover"></td><td>In use</td></tr>
+        <tr><th scope="row">--on-action</th><td>Role</td><td data-v="--on-action"></td><td>In use</td></tr>
+        <tr><th scope="row">--accent</th><td>Role</td><td data-v="--accent"></td><td>In use</td></tr>
+        <tr><th scope="row">--accent-text</th><td>Role</td><td data-v="--accent-text"></td><td>In use</td></tr>
+        <tr><th scope="row">--accent-tint</th><td>Role</td><td data-v="--accent-tint"></td><td>In use</td></tr>
+        <tr><th scope="row">--on-accent</th><td>Role</td><td data-v="--on-accent"></td><td>In use</td></tr>
+        <tr><th scope="row">--mark</th><td>Role</td><td data-v="--mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--on-mark</th><td>Role</td><td data-v="--on-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--focus</th><td>Role</td><td data-v="--focus"></td><td>In use</td></tr>
+        <tr><th scope="row">--diff</th><td>Role</td><td data-v="--diff"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Status roles · 15</th></tr>
+        <tr><th scope="row">--success-ink</th><td>Role</td><td data-v="--success-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-bg</th><td>Role</td><td data-v="--success-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--success-mark</th><td>Role</td><td data-v="--success-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-ink</th><td>Role</td><td data-v="--warning-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-bg</th><td>Role</td><td data-v="--warning-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--warning-mark</th><td>Role</td><td data-v="--warning-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-ink</th><td>Role</td><td data-v="--danger-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-bg</th><td>Role</td><td data-v="--danger-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--danger-mark</th><td>Role</td><td data-v="--danger-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-ink</th><td>Role</td><td data-v="--info-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-bg</th><td>Role</td><td data-v="--info-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--info-mark</th><td>Role</td><td data-v="--info-mark"></td><td>In use</td></tr>
+        <tr><th scope="row">--neutral-ink</th><td>Role</td><td data-v="--neutral-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--neutral-bg</th><td>Role</td><td data-v="--neutral-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--neutral-mark</th><td>Role</td><td data-v="--neutral-mark"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Chart roles · 12</th></tr>
+        <tr><th scope="row">--chart-1</th><td>Role</td><td data-v="--chart-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-2</th><td>Role</td><td data-v="--chart-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-3</th><td>Role</td><td data-v="--chart-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-4</th><td>Role</td><td data-v="--chart-4"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-5</th><td>Role</td><td data-v="--chart-5"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-6</th><td>Role</td><td data-v="--chart-6"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-7</th><td>Role</td><td data-v="--chart-7"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-8</th><td>Role</td><td data-v="--chart-8"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-grid</th><td>Role</td><td data-v="--chart-grid"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-axis</th><td>Role</td><td data-v="--chart-axis"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-ink</th><td>Role</td><td data-v="--chart-ink"></td><td>In use</td></tr>
+        <tr><th scope="row">--chart-ink-soft</th><td>Role</td><td data-v="--chart-ink-soft"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Calendar events · 7</th></tr>
+        <tr><th scope="row">--ev-anniversary</th><td>Role</td><td data-v="--ev-anniversary"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-birthday</th><td>Role</td><td data-v="--ev-birthday"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-task</th><td>Role</td><td data-v="--ev-task"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-timeoff</th><td>Role</td><td data-v="--ev-timeoff"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-holiday</th><td>Role</td><td data-v="--ev-holiday"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-payroll</th><td>Role</td><td data-v="--ev-payroll"></td><td>In use</td></tr>
+        <tr><th scope="row">--ev-event</th><td>Role</td><td data-v="--ev-event"></td><td>In use</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="tok__fam"><th colspan="4" scope="colgroup">Drag and drop, time, 9-box · 19</th></tr>
+        <tr><th scope="row">--dnd-lift-shadow</th><td>Role</td><td data-v="--dnd-lift-shadow"></td><td>In use</td></tr>
+        <tr><th scope="row">--dnd-target-bg</th><td>Role</td><td data-v="--dnd-target-bg"></td><td>In use</td></tr>
+        <tr><th scope="row">--dnd-target-ring</th><td>Role</td><td data-v="--dnd-target-ring"></td><td>In use</td></tr>
+        <tr><th scope="row">--dnd-insert</th><td>Role</td><td data-v="--dnd-insert"></td><td>In use</td></tr>
+        <tr><th scope="row">--now-line</th><td>Role</td><td data-v="--now-line"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-0</th><td>Role</td><td data-v="--nbox-0"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-1</th><td>Role</td><td data-v="--nbox-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-2</th><td>Role</td><td data-v="--nbox-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-3</th><td>Role</td><td data-v="--nbox-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-4</th><td>Role</td><td data-v="--nbox-4"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-1-1</th><td>Role</td><td data-v="--nbox-1-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-2-1</th><td>Role</td><td data-v="--nbox-2-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-3-1</th><td>Role</td><td data-v="--nbox-3-1"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-1-2</th><td>Role</td><td data-v="--nbox-1-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-2-2</th><td>Role</td><td data-v="--nbox-2-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-3-2</th><td>Role</td><td data-v="--nbox-3-2"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-1-3</th><td>Role</td><td data-v="--nbox-1-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-2-3</th><td>Role</td><td data-v="--nbox-2-3"></td><td>In use</td></tr>
+        <tr><th scope="row">--nbox-3-3</th><td>Role</td><td data-v="--nbox-3-3"></td><td>In use</td></tr>
+      </tbody>
+      <!-- tokens:index:end -->
+    </table>
+    </div>
+  </section>
+
   <section class="sheet" aria-labelledby="ruT">
     <h2 id="ruT">Rules</h2>
     <ul class="rules" style="margin-top:var(--s-3)">
@@ -189,6 +571,25 @@ body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4)
     </ul>
   </section>
 </main>
-<script>NayaAppearance.mount(document.getElementById('apPanel'));</script>
+<script>
+NayaAppearance.mount(document.getElementById('apPanel'));
+/* fill "Value now" for every token and refill when the look, mode, theme or transparency changes */
+(function () {
+  var cells = document.querySelectorAll('.tok td[data-v]'), probe = document.createElement('i');
+  function isColour(v) { return !!v && !/^[\d.\-]/.test(v) && window.CSS && CSS.supports('color', v); }
+  function fill() {
+    var cs = getComputedStyle(document.documentElement);
+    cells.forEach(function (td) {
+      var v = cs.getPropertyValue(td.getAttribute('data-v')).trim().replace(/\s+/g, ' ');
+      td.textContent = '';
+      if (isColour(v) || /gradient\(/.test(v)) { var sw = probe.cloneNode(); sw.style.background = 'var(' + td.getAttribute('data-v') + ')'; sw.setAttribute('aria-hidden', 'true'); td.appendChild(sw); }
+      td.appendChild(document.createTextNode(v.length > 90 ? v.slice(0, 88) + '…' : v));
+    });
+  }
+  fill();
+  new MutationObserver(fill).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look', 'data-mode', 'data-theme', 'data-transparency', 'style'] });
+  if (window.matchMedia) window.matchMedia('(max-width:760px)').addEventListener('change', fill);
+})();
+</script>
 </body>
 </html>

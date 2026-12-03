@@ -400,7 +400,7 @@ button.n-entry:hover .n-entry__t{text-decoration:underline;text-underline-offset
 .n-doc__head h3{font:var(--fw-bold) var(--fs-h2)/1.2 var(--font-display);color:var(--text-strong)}
 .n-doc__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:var(--s-6)}
 .n-doc h4{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-muted);margin-bottom:var(--s-1)}
-.n-doc .n-dl dd{font-family:var(--font-mono);font-size:0.8125rem}
+.n-doc .n-dl dd{font-family:var(--font-mono);font-size:var(--fs-xs)}
 .n-net{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-4);flex-wrap:wrap;padding:var(--s-4) var(--s-5);border-radius:var(--r-md);background:var(--surface-2)}
 .n-net b{font:var(--fw-bold) var(--fs-h1)/1 var(--font-display);color:var(--text-strong);font-variant-numeric:tabular-nums}
 .n-doc__foot{font-size:var(--fs-2xs);color:var(--text-muted)}
@@ -462,7 +462,7 @@ button.n-entry:hover .n-entry__t{text-decoration:underline;text-underline-offset
 .n-ev--anniversary{--ev:var(--ev-anniversary)}.n-ev--birthday{--ev:var(--ev-birthday)}.n-ev--task{--ev:var(--ev-task)}
 .n-ev--holiday{--ev:var(--ev-holiday)}.n-ev--payroll{--ev:var(--ev-payroll)}.n-ev--event{--ev:var(--ev-event)}
 .n-ev--timeoff{--ev:var(--ev-timeoff);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ev) 18%,var(--surface)) 0 6px,color-mix(in srgb,var(--ev) 8%,var(--surface)) 6px 12px)}
-.n-more{font-size:0.6875rem;color:var(--text-muted);padding-left:6px}
+.n-more{font-size:var(--fs-micro);color:var(--text-muted);padding-left:6px}
 .n-cal__detail{padding:var(--s-4) var(--s-5);border-top:1px solid var(--line);background:var(--surface-2)}
 .n-cal__detail h4{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong);margin-bottom:var(--s-2)}
 .n-agenda li{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:var(--s-3);padding:var(--s-3) var(--s-5);border-top:1px solid var(--line)}
