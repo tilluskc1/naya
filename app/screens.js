@@ -24,7 +24,8 @@
   var toD = function (iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
   var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var dow = function (d) { return (d.getDay() + 6) % 7; };
-  var dayLabel = function (k) { var d = toD(k); return DAYS[dow(d)].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+  /* one date format: "Mon 23 Nov" this year, "Sun 3 Mar 2024" in any other year */
+  var dayLabel = function (k) { var d = toD(k); return DAYS[dow(d)].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (String(k).slice(0, 4) !== String(D.today).slice(0, 4) ? ' ' + d.getFullYear() : ''); };
 
   function ensureSprite() { if (window.NayaIcons) window.NayaIcons.mount(); }
 
@@ -40,7 +41,7 @@
   function mount(root, start, opts) {
     opts = opts || {};
     ensureSprite();
-    var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: '2026-11-24', filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
+    var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: D.today, filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
       ptab: 'job', repTab: 'overview', report: null, edit: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
@@ -64,7 +65,11 @@
     /* ---------- derived numbers (one source of truth) ---------- */
     function notReady() { return D.notReadyIds(); }
     function ready() { return D.company.people - notReady().length; }
-    function todo() { return D.tasks.filter(function (t) { return t.state === 'todo' && D.isOpen(t.id); }); }
+    function todo() { return D.myWork(); } /* my payroll tasks and what every area says needs me, in focus order; work waiting on others is in the Tasks table */
+    function goOf(t) { return t.go || 'task-' + t.id; }
+    /* nothing blocks pay and the run waits on you (lock it, sign it off): that step is Today's focus, ahead of other areas' items */
+    function runStep() { return !D.blockingTasks().length && ['inputs', 'locked'].indexOf(D.runPhase()) > -1; }
+    function lateTag(t) { return D.isLate(t) || t.late ? badge('Overdue', 'danger') + ' ' : ''; }
     function statusOf(p) { return notReady().indexOf(p.id) > -1 ? 'decision' : 'ready'; }
 
     /* ---------- shared pieces ---------- */
@@ -75,7 +80,7 @@
         '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button></header>';
     }
     function greet() { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + D.me.name.split(' ')[0]; }
-    function updates() { var c = D.counts(), R = D.run; return c.blocking ? c.blocking + (c.blocking === 1 ? ' person needs' : ' people need') + ' a decision before payday' : R.stage === 'inputs' ? 'Nothing blocks the run. Lock it next' : !R.approvals[0].done ? 'Run locked. Sign it off next' : 'Waiting on Rohit Sen to approve'; }
+    function updates() { return D.runWords().head; }
     function ring() {
       var r = 28, C = 2 * Math.PI * r, left = notReady().length / D.company.people;
       return '<svg class="ring" viewBox="0 0 64 64" role="img" aria-label="' + ready() + ' of ' + D.company.people + ' people ready, ' + notReady().length + ' left"><circle class="ring__ok" cx="32" cy="32" r="' + r + '"/>' +
@@ -94,6 +99,10 @@
     /* "View as" (demo personas, D.persona): HR keeps the shell above; a manager or an employee gets their own Home (module me) */
     function isHR() { return D.persona === 'hr'; }
     function selfNav() {
+      /* web: the sidebar is the page's tabs, in the same order (Home, Pay, Time off, Attendance, Growth, Documents, Profile, Team), then Chat.
+         Phone: the dock keeps its five, Home, Time off, Pay, Team, Chat */
+      if (WEB()) return [['me', 'Home', 'home'], ['me-pay', 'Pay', 'pay'], ['me-timeoff', 'Time off', 'leave'], ['me-attendance', 'Attendance', 'clock', 1], ['me-growth', 'Growth', 'target', 1], ['me-documents', 'Documents', 'file', 1], ['me-profile', 'Profile', 'user', 1]]
+        .concat(D.can('me.team') ? [['me-team', 'Team', 'people']] : [], [['chat', 'Chat', 'chat']]);
       return [['me', 'Home', 'home'], ['me-timeoff', 'Time off', 'leave'], ['me-pay', 'Pay', 'pay'], ['me-attendance', 'Attendance', 'clock', 1], ['me-growth', 'Growth', 'target', 1], ['me-documents', 'Documents', 'file', 1], ['me-profile', 'Profile', 'user', 1]]
         .concat(D.can('me.team') ? [['me-team', 'Team', 'people']] : [], [['chat', 'Chat', 'chat']]);
     }
@@ -103,8 +112,15 @@
       return '<div class="persona ' + cls + '"><label class="n-label" for="' + id + '">View as (demo)</label><span class="n-select"><select class="n-input" id="' + id + '" data-act="persona" aria-describedby="' + id + '-h">' + D.personas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === D.persona ? ' selected' : '') + '>' + esc(D.personaLabel(x.id)) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span><small id="' + id + '-h">Demo switch, not a sign-in.</small></div>';
     }
     function allowed(name) { return isHR() || D.can(name === 'task' ? 'tasks' : name); }
+    /* the area's own name, never a person's (pageName follows an open profile) */
+    function areaName(name) {
+      if (name === 'task' || name === 'tasks') return 'Tasks';
+      var M = modOf(name); if (M) return M.label;
+      var d = DOCK.concat(MORE).filter(function (x) { return x[0] === name; })[0];
+      return d ? d[1] : 'This area';
+    }
     function noAccess(name) {
-      return '<section class="screen" aria-label="No access">' + head(pageName(name, '')) + '<div class="noaccess" role="status"><h2>You do not have access to this area</h2><p>' + esc(pageName(name, '')) + ' is for HR. You are viewing Naya as ' + esc(D.personaLabel()) + '.</p>' +
+      return '<section class="screen" aria-label="No access">' + head(areaName(name)) + '<div class="noaccess" role="status"><h2>You do not have access to this area</h2><p>' + esc(areaName(name)) + ' is for HR. You are viewing Naya as ' + esc(D.personaLabel()) + '.</p>' +
         '<button type="button" class="n-btn n-btn--primary" data-go="me">' + icon('home', 'ic--sm') + 'Go to Home</button></div></section>';
     }
     function dock() {
@@ -124,41 +140,41 @@
     /* ---------- screens ---------- */
     var S = {};
     S.today = function () {
-      var list = todo(), t = list[0], next = list[1];
+      var list = todo(), step = runStep(), t = step ? null : list[0], next = step ? list[0] : list[1];
       var hd = t && D.decisionOf(t.id);
-      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + (hd ? ' · ' + esc(hd.status) : '') + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + (t.why ? '<p class="lede">' + esc(t.why) + '</p>' : '') + (t.risk ? '<p class="hero__risk">' + icon('alert', 'ic--sm') + '<span>' + esc(t.risk) + '</span></p>' : '') + cta(esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
-        : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">' + esc(runNext()) + '</p>' + cta('Open the run', 'payroll') + '</article>';
+      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + (hd ? ' · ' + esc(hd.status) : '') + '</p>' + (D.isLate(t) ? '<p>' + lateTag(t) + '<span>Was due ' + esc(t.due) + '</span></p>' : '') + '<h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + (t.why ? '<p class="lede">' + esc(t.why) + '</p>' : '') + (t.risk ? '<p class="hero__risk">' + icon('alert', 'ic--sm') + '<span>' + esc(t.risk) + '</span></p>' : '') + cta(esc(t.cta) + (t.mins ? ' <span class="n-btn__meta">· ' + t.mins + ' min</span>' : ''), goOf(t)) + '</article>'
+        : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">' + esc(D.runWords().title) + '</h2><p class="lede">' + esc(runNext()) + '</p>' + cta('Open the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
         head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="n-btn n-btn--icon n-btn--glass me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
-          (next ? '<button type="button" class="peek" data-go="task-' + next.id + '"><span>Next up · ' + esc(next.title) + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
+          (next ? '<button type="button" class="peek" data-go="' + goOf(next) + '"><span>Next up · ' + esc(next.title) + (D.isLate(next) ? ' · Overdue' : '') + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
         '</div><button type="button" class="n-btn n-btn--secondary n-btn--lg ask-phone" data-act="asknaya" data-v="today"><span class="n-mark" aria-hidden="true">N</span>Ask Naya</button></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
         webToday(list) +
       '</section>';
     };
     /* web Today (1024px and wider): the owner's Glass desktop mockup, data driven */
     function webToday(list) {
-      var t = list[0], rest = list.slice(1, 3), left = notReady(), names = left.map(function (id) { return D.person[id].name.split(' ')[0]; });
+      var step = runStep(), t = step ? null : list[0], rest = step ? list.slice(0, 2) : list.slice(1, 3), left = notReady(), names = left.map(function (id) { return D.person[id].name.split(' ')[0]; });
       var start = toD('2026-11-23'), days = '', ev = '';
       for (var i = 0; i < 7; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i); var k = iso(d), isT = k === D.today, isP = k === D.run.payday;
         days += '<li class="' + (isT ? 'is-today' : '') + (isP ? ' is-pay' : '') + '"' + (isT ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b><span class="sr">' + DAYS[i] + ' </span>' + d.getDate() + '</b>' + (isT ? '<em>Today</em>' : isP ? '<em>Payday</em>' : '') + '</li>';
-        if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(a.title) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(a.title) + '</b>') + '</li>'; }
+        if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(D.runWords().agenda(a)) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(D.runWords().agenda(a)) + '</b>') + '</li>'; }
       }
       var focus = t ? '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? avatar(D.person[t.person], 'tw-avatar') : '') + '</div>' +
           '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + (t.risk ? ' ' + esc(t.risk) : '') + '</p>' +
-          '<dl class="n-compare">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' +
-          '<div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span></button><span class="n-muted">Due ' + esc(t.due) + '</span></div></article>'
-        : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>' + esc(runNext()) + '</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Open the run</button></div></article>';
+          (t.records ? '<dl class="n-compare">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' : '') +
+          '<div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="' + goOf(t) + '">' + esc(t.cta) + (t.mins ? ' <span class="n-btn__meta">· ' + t.mins + ' min</span>' : '') + '</button><span class="n-muted">' + lateTag(t) + (D.isLate(t) ? 'Was due ' : 'Due ') + esc(t.due) + '</span></div></article>'
+        : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">' + esc(D.runWords().title) + '</h3><p>' + esc(runNext()) + '</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Open the run</button></div></article>';
       return '<div class="tw">' +
-        '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
+        '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>' + esc(D.runWords().payline) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
           '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
         '<div class="tw-cols"><div class="tw-l">' +
-          '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">You approve, then ' + esc(D.run.approvals[1].name) + ', ' + esc(D.run.approvals[1].role) + '</span></div>' +
+          '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">' + esc(D.runWords().who) + '</span></div>' +
             focus +
-            (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="task-' + x.id + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">by ' + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
+            (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="' + goOf(x) + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">' + lateTag(x) + (D.isLate(x) ? 'was due ' : 'by ') + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
           '</section>' +
           '<button type="button" class="tw-ask" data-act="asknaya" data-v="today"><span class="n-mark" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya about November payroll</span><span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
         '</div><div class="tw-side">' +
@@ -172,25 +188,26 @@
         '</div></div></div>';
     }
     S.tasks = function () {
-      var tab = st.taskTab, blk = D.blockingTasks(), rows = D.tasks.filter(function (t) { return tab === 'done' ? (t.state === 'done' || st.resolved[t.id]) : tab === 'todo' ? (t.state === 'todo' && D.isOpen(t.id)) : tab === 'blocking' ? blk.indexOf(t) > -1 : t.state === tab; });
+      var tab = st.taskTab, blk = D.blockingTasks(), rows = tab === 'todo' ? todo() : D.byFocus(D.tasks).filter(function (t) { return tab === 'done' ? (t.state === 'done' || st.resolved[t.id]) : tab === 'blocking' ? blk.indexOf(t) > -1 : t.state === tab; });
       var hero = tab === 'todo' ? rows[0] : null; if (hero) rows = rows.slice(1);
-      var groups = [['today', 'Today'], ['week', 'This week'], ['later', 'Later']], shown = 0;
+      var groups = [['blocks', 'Blocks the run'], ['late', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later']], shown = 0;
+      var groupOf = function (t) { var r = D.focusRank(t); return r === 0 ? 'blocks' : r === 1 ? 'late' : r === 5 ? 'later' : t.group; }; /* the phone list follows the focus order */
       var counts = { todo: todo().length, waiting: D.tasks.filter(function (t) { return t.state === 'waiting'; }).length, done: D.tasks.filter(function (t) { return t.state === 'done' || st.resolved[t.id]; }).length };
       var list = groups.map(function (g) {
-        var gr = rows.filter(function (t) { return t.group === g[0]; }).slice(0, Math.max(0, 6 - shown)); shown += gr.length;
+        var gr = rows.filter(function (t) { return groupOf(t) === g[0]; }).slice(0, st.taskAll ? Infinity : Math.max(0, 6 - shown)); shown += gr.length;
         if (!gr.length) return '';
         return '<section class="group" aria-label="' + g[1] + '"><h2 class="group__h">' + g[1] + '</h2><ul class="n-entries">' + gr.map(function (t) {
           var state = st.resolved[t.id] ? 'done' : t.state, sr = D.taskStatus(t).word + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ', blocks the run' : '');
-          var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="n-entry__t">' + esc(t.title) + '</span><span class="n-entry__d">' + esc(t.due) + '</span><span class="sr">, ' + sr + '</span>';
-          return '<li>' + (t.records ? '<button type="button" class="n-entry" data-go="task-' + t.id + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
+          var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="n-entry__t">' + esc(t.title) + '</span><span class="n-entry__d">' + (D.isLate(t) ? badge('Overdue', 'danger') : esc(t.due)) + '</span><span class="sr">, ' + (D.isLate(t) ? 'was due ' + esc(t.due) : sr) + '</span>';
+          return '<li>' + (t.records || t.go ? '<button type="button" class="n-entry" data-go="' + goOf(t) + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
         }).join('') + '</ul></section>';
       }).join('');
-      var tsub = counts.todo + ' to do, ' + blk.length + (blk.length === 1 ? ' blocks' : ' block') + ' the run';
+      var others = D.openWork().length - counts.todo, tsub = counts.todo + ' for you' + (others ? ', ' + others + ' with others' : '') + ', ' + blk.length + (blk.length === 1 ? ' blocks' : ' block') + ' the run';
       if (WEB()) return '<section class="screen" aria-label="Tasks">' + head('Tasks', tsub) + taskStats() + tasksTable() + '</section>';
       return '<section class="screen" aria-label="Tasks">' + head('Tasks', tsub) + taskStats() +
         '<div class="cols"><div class="col-main">' + '<div class="n-seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['blocking', 'Blocking'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-        (hero ? '<article class="hero hero--compact" aria-labelledby="t-now-' + uid + '"><p class="eyebrow">Do now</p><h2 id="t-now-' + uid + '">' + esc(hero.hero || hero.title) + '</h2>' + cta(esc(hero.cta), 'task-' + hero.id) + '</article>' : '') +
-        '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="n-empty">Nothing here yet.</p>') + '</div></div></section>';
+        (hero ? '<article class="hero hero--compact" aria-labelledby="t-now-' + uid + '"><p class="eyebrow">Do now</p><h2 id="t-now-' + uid + '">' + esc(hero.hero || hero.title) + '</h2>' + cta(esc(hero.cta), goOf(hero)) + '</article>' : '') +
+        '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' + (rows.length > shown ? '<button type="button" class="quiet" data-act="taskall">Show all ' + (rows.length + (hero ? 1 : 0)) + '</button>' : '') : '<p class="n-empty">Nothing here yet.</p>') + '</div></div></section>';
     };
     S.task = function (id) {
       var t = D.task[id]; if (!t || !t.records) return S.tasks();
@@ -221,9 +238,9 @@
         '</article></div><div class="col-side"><p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never changes pay on its own.</b> Your decision is logged with your name for Finance on run v' + D.run.version + '. Anything that changes or holds pay asks you to confirm first.</span></p><button type="button" class="n-btn n-btn--secondary ask-task" data-act="asknaya" data-v="task-' + id + '"><span class="n-mark n-mark--sm" aria-hidden="true">N</span>Ask Naya about this</button></div></div></section>';
     };
     /* ---------- decisions, the run and its sign-off (state and rules in data.js) ---------- */
-    function runNext() { var R = D.run; return R.stage === 'inputs' ? 'Every decision is made. Lock the run next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You approved the run. Rohit Sen approves next.'; }
+    function runNext() { return D.runWords().next; }
     function first(sel) { sel.split(', ').some(function (s) { var el = root.querySelector(s); if (el) el.focus(); return !!el; }); } /* the first selector that matches, in the order given */
-    function undoToast(msg, fn) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg, 'Undo', fn); }
+    function undoToast(msg, fn) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg, 'Undo', fn, { scope: 'run' }); } /* a run decision: its Undo applies anywhere until the run is locked */
     /* an undo toast only undoes the decision it was made for */
     function undoRefused(u) { return u.error === 'changed' ? 'This was changed since. Nothing undone.' : 'The run is locked. Unlock it to change this.'; }
     function decided(id, r, msg) {
@@ -235,15 +252,15 @@
       if (act === 'decide' || act === 'markdone') {
         o = act === 'markdone' ? 'done' : a.getAttribute('data-o'); r = D.decide(id, o);
         if (r.error) { toast(r.error === 'locked' ? 'The run is locked. Unlock it to change this.' : 'That choice isn’t available.'); return true; }
-        if (act === 'markdone') { render(); first('.title'); undoToast('Marked done: ' + D.task[id].title + '.', function () { var u = D.undoDecision(id, r.prev, r.decision); if (u.error) { toast(undoRefused(u)); return; } render(); first('[data-act="markdone"][data-id="' + id + '"], .title'); toast('Undone.'); }); return true; }
-        decided(id, r, D.decisionOf(id).status + ': ' + D.task[id].title + '. Logged for Finance.'); return true;
+        if (act === 'markdone') { render(); first('.title'); undoToast(D.saidOf(id, 'done'), function () { var u = D.undoDecision(id, r.prev, r.decision); if (u.error) { toast(undoRefused(u)); return; } render(); first('[data-act="markdone"][data-id="' + id + '"], .title'); toast('Undone.'); }); return true; }
+        decided(id, r, D.saidOf(id, o)); return true;
       }
       if (act === 'rechoose') { var was = st.rechoose; st.rechoose = id || null; rerender(id ? '.evi__act button' : '[data-act="rechoose"][data-id="' + was + '"]'); return true; }
       if (act === 'toblocking') { st.taskTab = 'blocking'; st.taskView = 'blocking'; go('tasks'); return true; }
       if (act === 'signoff') {
         r = D.signOff({ attest: st.attest });
         if (r.error) { toast(r.error === 'attest' ? 'Tick both checks to approve.' : 'Lock the run before you sign off.'); return true; }
-        st.attest = [false, false]; render(); first('[data-act="dialog"][data-v="withdraw"], .title'); toast('You approved run v' + D.run.version + '. Rohit Sen in Finance is told and approves next.'); return true;
+        st.attest = [false, false]; render(); first('[data-act="dialog"][data-v="withdraw"], .title'); toast('You approved run v' + D.run.version + '. Rohit Sen in Finance is told and approves next.', { kind: 'run' }); return true; /* a run step replaces the last one */
       }
       return false;
     }
@@ -253,7 +270,7 @@
         var id = f.getAttribute('data-id'), o = f.getAttribute('data-o'), op = D.optionOf(id, o), r = D.decide(id, o, { note: val('note') });
         if (r.error === 'reason') { st.dlgErr = { note: 'Enter a reason. Finance sees it with the decision.' }; render(); refocus('[aria-invalid="true"]'); return; }
         if (r.error) { st.dialog = null; render(); toast(r.error === 'locked' ? 'The run is locked. Unlock it to change this.' : 'That choice isn’t available.'); return; }
-        decided(id, r, op.status + ': ' + D.task[id].title + '. Logged for Finance.'); return;
+        decided(id, r, D.saidOf(id, o)); return;
       }
       var k = f.getAttribute('data-k'), R = D.run, res, msg, to;
       if (k === 'sendback') { res = D.sendBack(val('note')); if (res.error === 'note') { st.dlgErr = { note: 'Write what needs to change.' }; render(); refocus('[aria-invalid="true"]'); return; } msg = 'Sent back with your note. Run v' + R.version + ' takes changes.'; to = '[data-act="dialog"][data-v="lock"], .title'; }
@@ -262,7 +279,7 @@
       else if (k === 'withdraw') { res = D.withdrawApproval(); msg = 'Approval withdrawn. Run v' + R.version + ' is locked and waits on you.'; to = '.signoff h2'; }
       st.dialog = null; st.dlgErr = null; st.attest = [false, false]; render();
       if (res && res.error) { toast(res.error === 'blocked' ? 'Resolve the items that block the run first.' : 'That isn’t possible at this stage.'); return; }
-      first(to); toast(msg); return e;
+      first(to); toast(msg, { kind: 'run' }); return e;
     }
     /* pay on hold stays out of the bank file: say so wherever the run's total is stated */
     function money(n) { return '₹' + INR.format(n); }
@@ -395,7 +412,7 @@
           onDone: function () {
             c.state = 'done'; c.when = nowShort();
             var lp = root.querySelector('[data-last="' + st.chatId + '"]'); if (lp) lp.textContent = lastLine(m);
-            if (window.NayaUI && NayaUI.toast) NayaUI.toast(c.toast, 'Undo', function () { chatUndo(m, false); });
+            if (window.NayaUI && NayaUI.toast) NayaUI.toast(c.toast, 'Undo', function () { chatUndo(m, false); }, { scope: 'run' });
           },
           onUndo: function () { chatUndo(m, true); },
           onDismiss: function () { c.state = 'dismissed'; } };
@@ -466,6 +483,8 @@
       if (r === 'payroll') st.payTab = p[1] || 'overview';
       else if (r === 'reports') { st.report = p[1] || null; st.repTab = p[1] ? 'all' : 'overview'; }
       else if (r === 'timeoff') st.toTab = p[1] || 'overview';
+      else if (r === 'people' && p[1]) st.peopleView = p[1];
+      else if (r === 'settings' && p[1]) st.setTab = p[1];
       if (r.indexOf('person-') === 0) { lastFocus = r.slice(7); st.ptab = 'job'; st.edit = null; }
       go(r);
     }
@@ -521,7 +540,7 @@
     /* =================== HRIS layer: tables, profile, calendar, time off =================== */
     var NOW = '2026-11-23T09:00';
     var WEB = function () { return (window.innerWidth || 0) >= 1024; };
-    var fmtD = function (k) { if (!k) return ''; var d = toD(k.slice(0, 10)); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); };
+    var fmtD = function (k) { if (!k) return ''; return dayLabel(String(k).slice(0, 10)); };
     /* a short range for lists: "24–27 Nov", "30 Nov – 2 Dec"; the year only when it is not this year */
     var fmtRange = function (a, b) { var x = toD(a.slice(0, 10)), y = toD((b || a).slice(0, 10)), yr = toD(D.today).getFullYear();
       var one = function (d, m) { return d.getDate() + (m ? ' ' + MON[d.getMonth()] : '') + (m && d.getFullYear() !== yr ? ' ' + d.getFullYear() : ''); };
@@ -867,18 +886,18 @@
     /* ---------- Tasks ---------- */
     function taskState(t) { return st.resolved[t.id] ? 'done' : t.state; }
     function taskCounts() {
-      var inc = D.tasks.filter(function (t) { return taskState(t) === 'todo'; });
-      return { incomplete: inc.length, past: inc.filter(function (t) { return t.dueISO && t.dueISO < NOW; }).length, soon: inc.filter(function (t) { return t.dueISO && t.dueISO >= NOW && t.dueISO <= '2026-11-25T09:00'; }).length, approvals: D.tasks.filter(function (t) { return t.state === 'waiting'; }).length };
+      var inc = D.tasks.concat(D.work()).filter(function (t) { return taskState(t) === 'todo' && D.isOpen(t.id); });
+      return { incomplete: inc.length, past: inc.filter(function (t) { return D.isLate(t); }).length, soon: inc.filter(function (t) { return t.dueISO && t.dueISO >= NOW && t.dueISO <= '2026-11-25T09:00'; }).length, approvals: D.tasks.filter(function (t) { return t.state === 'waiting'; }).length };
     }
-    function taskStats() { var c = taskCounts(); return '<dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Incomplete</dt><dd class="n-kpi__value">' + c.incomplete + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Past due</dt><dd class="n-kpi__value">' + c.past + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Due soon</dt><dd class="n-kpi__value">' + c.soon + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Approvals</dt><dd class="n-kpi__value">' + c.approvals + '</dd></div></dl>'; }
+    function taskStats() { var c = taskCounts(); return '<dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Incomplete</dt><dd class="n-kpi__value">' + c.incomplete + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Overdue</dt><dd class="n-kpi__value">' + c.past + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Due soon</dt><dd class="n-kpi__value">' + c.soon + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Approvals</dt><dd class="n-kpi__value">' + c.approvals + '</dd></div></dl>'; }
     function tasksTable() {
-      var cfg = { label: 'Tasks', sort: 'due', rows: D.tasks, views: [['open', 'Open tasks', function (t) { return taskState(t) !== 'done'; }], ['blocking', 'Blocking the run', function (t) { return D.blockingTasks().indexOf(t) > -1; }], ['mine', 'Assigned to me', function (t) { return t.assignee === 'You'; }], ['all', 'All tasks', function () { return true; }]],
+      var cfg = { label: 'Tasks', sort: 'due', rows: D.tasks.concat(D.work()), views: [['open', 'Open tasks', function (t) { return taskState(t) !== 'done'; }], ['blocking', 'Blocking the run', function (t) { return D.blockingTasks().indexOf(t) > -1; }], ['mine', 'Assigned to me', function (t) { return t.assignee === 'You'; }], ['all', 'All tasks', function () { return true; }]],
         cols: [
           { k: 'status', label: 'Status', filter: true, get: function (t) { return D.taskStatus(t).word; }, fmt: function (t) { var s = D.taskStatus(t); return badge(s.word, s.tone); } },
-          { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return (t.records ? '<button type="button" class="linkbtn" data-go="task-' + t.id + '">' + esc(t.title) + '</button>' : esc(t.title)) + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ' ' + badge('Blocks the run', 'warning') : ''); } },
-          { k: 'app', label: 'App', filter: true }, { k: 'assignee', label: 'Assignee', filter: true }, { k: 'related', label: 'Related to' },
-          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, csv: function (t) { return t.dueISO || t.due; }, find: function (t) { return (t.dueISO ? t.dueISO + ' ' : '') + t.due; }, fmt: function (t) { return esc(t.due); } },
-          { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { var o = D.optionsOf(t.id); if (!t.records || taskState(t) !== 'todo') return ''; /* anything that blocks the run or can change pay opens for review; simple tasks keep Mark done with Undo */
+          { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return (t.records || t.go ? '<button type="button" class="linkbtn" data-go="' + goOf(t) + '">' + esc(t.title) + '</button>' : esc(t.title)) + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ' ' + badge('Blocks the run', 'warning') : ''); } },
+          { k: 'app', label: 'Source', filter: true }, { k: 'assignee', label: 'Assignee', filter: true }, { k: 'related', label: 'Related to', hidden: true },
+          { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, csv: function (t) { return t.dueISO || t.due; }, find: function (t) { return (t.dueISO ? t.dueISO + ' ' : '') + t.due; }, fmt: function (t) { return esc(t.due); } }, /* Overdue shows in Status */
+          { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { if (t.kind === 'module') return btn('Open', 'data-go="' + goOf(t) + '"', 'sm'); var o = D.optionsOf(t.id); if (!t.records || taskState(t) !== 'todo') return ''; /* anything that blocks the run or can change pay opens for review; simple tasks keep Mark done with Undo */
             return t.blocks || o.length !== 1 || o[0].pay ? btn('Review', 'data-go="task-' + t.id + '"', 'sm') : btn('Mark done', 'data-act="markdone" data-id="' + t.id + '"', 'sm'); } }
         ] };
       if (st.taskView) { if (!st.tb.tasks) st.tb.tasks = NayaTable.state(cfg); st.tb.tasks.view = st.taskView; st.tb.tasks.page = 0; st.taskView = null; }
@@ -1138,11 +1157,15 @@
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = isHR() ? 'people' : 'me'; arg = ''; }
       if (name === 'today' && !isHR()) { st.route = name = 'me'; arg = ''; } /* a manager's or an employee's Today is their Home */
+      if (st.drawer && !allowed(name)) { st.route = name = 'me'; arg = ''; } /* a profile opened from an area this persona can't see opens over their Home */
       var denied = !allowed(name), M = denied ? null : modOf(name), mapi = M && modApi(M);
       var body = denied ? noAccess(name) : M ?'<div class="mod mod--' + M.id + '" data-mod="' + M.id + '">' + M.render(mapi, arg) + '</div>' : name === 'task' ? S.task(arg) : (S[name] || S.today)();
       var nav = dock();
+      if (!opts.inert) toastSweep();
       var dl = root.querySelector('.dock__list'), dlTop = dl ? dl.scrollTop : -1; /* the sidebar list keeps its scroll position across renders */
       root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
+      /* a modal dialog, sheet or drawer makes the page behind it inert: nothing under the scrim takes focus, clicks or a screen reader's cursor */
+      if (!opts.inert) { var modal = root.querySelector('[aria-modal="true"]'); if (modal && modal.parentNode === root) Array.prototype.forEach.call(root.children, function (c) { if (c.classList.contains('app') || c.classList.contains('skip')) c.inert = true; }); }
       dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; }
         var cue = function () { var up = dl.scrollTop > 2, down = dl.scrollTop + dl.clientHeight < dl.scrollHeight - 2; dl.setAttribute('data-more', (up ? 'up ' : '') + (down ? 'down' : '')); }; dl.onscroll = cue; cue(); } /* the list fades where more areas are hidden */
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
@@ -1180,7 +1203,16 @@
       setHash(target, fromHistory);
       render(); window.scrollTo(0, 0);
     }
-    function toast(msg) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg); } /* library n-toasts: lives in <body>, so it survives re-renders */
+    function toast(msg, opts) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg, null, null, opts); } /* library n-toasts: lives in <body>, so it survives re-renders */
+    /* toasts follow the area: an Undo made in one area is dropped when you move to another, and run decisions' Undo once the run is locked */
+    var toastArea = null;
+    function areaOf(r) { var n = String(r || '').split('-')[0]; return n === 'task' ? 'tasks' : n; }
+    function toastSweep() {
+      var T = typeof window !== 'undefined' && window.NayaUI && window.NayaUI.toast; if (!T || !T.clear || typeof document === 'undefined' || !document.body) return;
+      var a = areaOf(st.route);
+      if (a !== toastArea) { toastArea = a; T.scope(a); T.clear(function (i) { return i.undo && i.scope !== 'run' && i.scope !== a; }); }
+      if (D.run.stage !== 'inputs') T.clear(function (i) { return i.undo && i.scope === 'run'; });
+    }
     /* ---------- modules (app/modules/<id>.js) ----------
        A module owns one sidebar area. It renders HTML strings like the screens above and uses its own attributes, so nothing
        collides with the shell: data-mact + data-v (click), form[data-mform] (submit), [data-mchange], [data-minput].
@@ -1202,7 +1234,7 @@
         formFoot: function (saveLabel) { return m2(formFoot(saveLabel)); },
         go: go, render: render, rerender: rerender, refocus: refocus,
         route: function (r) { st.route = r; setHash(r, rendering); }, /* name the current tab in the address without moving focus; a tab click adds a history entry, a correction made while rendering does not */
-        toast: function (msg, actionLabel, fn) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn); else toast(msg); },
+        toast: function (msg, actionLabel, fn, o) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn, o); else toast(msg, o); }, /* o: { kind, scope } ('run' keeps an Undo until the run is locked) */
         focusNext: function () { focusNext = true; } };
       var api = Object.create(MAPI); api.ms = st.mod[M.id]; api.mod = M; return api;
     }
@@ -1252,7 +1284,8 @@
       if (!isHR() && (/^(edit|paction|pmenu|rmcontact|addskill|toreq|tocancel)$/.test(act) || (act === 'dialog' && /^(addemp|company|event|contact)$/.test(v)))) { toast('Only HR can change this. You are viewing as ' + D.personaLabel() + '.'); return; }
       if (act === 'skip') { var h1 = root.querySelector('.title'); if (h1) h1.focus(); }
       else if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
-      else if (act === 'tasktab') { st.taskTab = v; render(); root.querySelector('[data-v="' + v + '"]').focus(); }
+      else if (act === 'taskall') { st.taskAll = true; var nth = root.querySelectorAll('.listcard .n-entry').length; render(); var es = root.querySelectorAll('.listcard .n-entry'); if (es[nth]) es[nth].focus(); }
+      else if (act === 'tasktab') { st.taskTab = v; st.taskAll = false; render(); root.querySelector('[data-v="' + v + '"]').focus(); }
       else if (act === 'filter') { st.filter = v; render(); root.querySelector('[data-act="filter"][data-v="' + v + '"]').focus(); }
       else if (act === 'person') { lastFocus = v; st.drawer = v; focusNext = true; render(); }
       else if (act === 'close') { guard(closeDrawer); }
@@ -1440,10 +1473,23 @@
       var pal = document.getElementById('n-palette');
       var dlgOpen = function (v) { st.dlgFrom = v; st.dialog = v; st.dialogT = null; st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); };
       if (pal._setItems) pal._setItems(palItems());
-      pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); if (ev.detail.act) dlgOpen(ev.detail.act); else go(ev.detail.go); });
+      pal.addEventListener('n-palette-pick', function (ev) {
+        ev.preventDefault(); var d = ev.detail;
+        if (d.act === 'resetdemo') { st.setTab = 'company'; go('settings'); dlgOpen('resetdemo'); } /* the dialog opens over the page that holds the button */
+        else if (d.act) dlgOpen(d.act); else if (/\//.test(d.go)) chatRef(d.go); else go(d.go); /* 'payroll/payslips': a page and its tab */
+      });
     }
     function setPal() { var pal = typeof document !== 'undefined' && document.getElementById && document.getElementById('n-palette'); if (pal && pal._setItems) pal._setItems(palItems()); }
     /* the palette lists what the persona may open: HR gets every page; a manager or an employee their Home tabs, Chat and the directory */
+    /* the built-in tabs the palette can open: [group, route/tab, label, icon, keywords] */
+    function subpages() { return [['Payroll', 'payroll/runs', 'Payroll runs', 'pay', 'runs history past months'], ['Payroll', 'payroll/payslips', 'Payslips', 'pay', 'payslip salary slip'],
+      ['Payroll', 'payroll/salary', 'Salary structure', 'pay', 'ctc components basic hra'], ['Payroll', 'payroll/deductions', 'Deductions', 'pay', 'pf esi esic pt tds tax'],
+      ['Time off', 'timeoff/requests', 'Time off requests', 'leave', 'leave requests approve'], ['Time off', 'timeoff/balances', 'Leave balances', 'leave', 'balances leave left'],
+      ['Time off', 'timeoff/policies', 'Leave policies', 'leave', 'policies rules'], ['People', 'people/directory', 'Directory', 'people', 'directory cards'],
+      ['People', 'people/org', 'Org chart', 'people', 'org chart reporting tree manager'], ['Settings', 'settings/appearance', 'Appearance', 'settings', 'appearance theme dark mode text size look'],
+      ['Settings', 'settings/company', 'Company settings', 'settings', 'company branding'], ['Settings', 'settings/payroll', 'Payroll settings', 'settings', 'pay cycle payday'],
+      ['Settings', 'settings/leave', 'Leave and holidays', 'settings', 'holidays leave'], ['Settings', 'settings/roles', 'Roles', 'settings', 'roles permissions access'],
+      ['Settings', 'settings/notifications', 'Notifications', 'settings', 'notifications email alerts']]; }
     function palItems() {
       if (!isHR()) return [{ label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', go: 'me-timeoff' }, { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat hr', go: 'chat' }]
         .concat(selfNav().concat([['settings', 'Settings', 'settings']]).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: 'my ' + d[1], go: d[0] }; }))
@@ -1454,9 +1500,12 @@
         { label: 'Open the November run', kind: 'Action', icon: 'pay', group: 'Actions', keywords: 'payroll pay approve salary', go: 'payroll' },
         { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat', go: 'chat' },
         { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar meeting schedule', act: 'event' }]
+        .concat([{ label: 'Reset demo data', kind: 'Action', icon: 'settings', group: 'Actions', keywords: 'reset clear restart seed demo start over', act: 'resetdemo' }])
         .concat(DOCK.concat(modNav(), MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: (modOf(d[0]) || {}).keywords || '', go: d[0] }; }))
-        .concat(MODS.reduce(function (a, m) { return m.palette && modShown(m) ? a.concat(m.palette(modApi(m)) || []) : a; }, []))
-        .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: t.records ? 'task-' + t.id : 'tasks' }; })) /* tasks without records have no detail page */
+        .concat(subpages().map(function (x) { return { label: x[2], kind: 'Page', icon: x[3], group: x[0], keywords: x[4] || '', go: x[1] }; }))
+        /* one kind scheme: a page is kind 'Page' and sits in its area's group */
+        .concat(MODS.reduce(function (a, m) { return m.palette && modShown(m) ? a.concat((m.palette(modApi(m)) || []).map(function (it) { if (!it.group || it.group === 'Pages') { it.group = m.label; if (it.kind !== 'Action') it.kind = 'Page'; } return it; })) : a; }, []))
+        .concat(D.tasks.concat(D.work()).filter(function (t) { return t.state !== 'done'; }).map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: t.go || (t.records ? 'task-' + t.id : 'tasks') }; })) /* tasks without records have no detail page */
         .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position, p.empNo].join(' '), go: 'person-' + p.id }; }));
     }
     function switchPersona(id, from) {
@@ -1475,7 +1524,7 @@
       if (opts.hash) { try { history.replaceState(null, '', '#' + st.route); } catch (e) { /* hash optional */ } }
       setPal(); render(); window.scrollTo(0, 0);
       var back = root.querySelector('.persona.' + (from || 'dock__persona') + ' select'); if (!back || !back.offsetParent) back = root.querySelector('.title'); if (back) back.focus();
-      toast('Viewing as ' + D.personaLabel() + '. Demo only.');
+      toast('Viewing as ' + D.personaLabel() + '. Demo only.', { kind: 'persona' });
     }
     render();
     return { go: go, state: st };

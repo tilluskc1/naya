@@ -4,8 +4,8 @@
   var people = [
     { id: 'kavya', name: 'Kavya Menon', role: 'Support specialist', office: 'Bengaluru', status: 'decision', tags: ['new', 'attention'], joined: '16 Nov 2026', manager: 'Divya Rao', pan: '••••• 218K', bank: 'HDFC ••••4821', task: 'kavya' },
     { id: 'arjun', name: 'Arjun Rao', role: 'Operations lead', office: 'Pune', status: 'decision', tags: ['attention'], joined: '12 Jul 2022', manager: 'Neha Kulkarni', pan: '••••• 904L', bank: 'ICICI ••••1170', task: 'checkouts' },
-    { id: 'sneha', name: 'Sneha Das', role: 'Operations associate', office: 'Pune', status: 'decision', tags: ['attention'], joined: '1 Feb 2025', manager: 'Neha Kulkarni', pan: '••••• 551D', bank: 'SBI ••••7702', task: 'checkouts-sneha' },
-    { id: 'pooja', name: 'Pooja Nair', role: 'Engineer', office: 'Bengaluru', status: 'decision', tags: ['attention'], joined: '3 Mar 2024', manager: 'Rahul Iyer', pan: '••••• 316P', bank: 'Axis ••••2290', task: 'pooja' },
+    { id: 'sneha', name: 'Sneha Das', role: 'Operations associate', office: 'Pune', status: 'decision', tags: ['attention'], joined: '3 Feb 2025', manager: 'Neha Kulkarni', pan: '••••• 551D', bank: 'SBI ••••7702', task: 'checkouts-sneha' },
+    { id: 'pooja', name: 'Pooja Nair', role: 'Engineer', office: 'Bengaluru', status: 'decision', tags: ['attention'], joined: '4 Mar 2024', manager: 'Rahul Iyer', pan: '••••• 316P', bank: 'Axis ••••2290', task: 'pooja' },
     { id: 'ishita', name: 'Ishita Rao', role: 'Sales associate', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '2 Nov 2026', manager: 'Aman Shah', pan: '••••• 772R', bank: 'HDFC ••••0154' },
     { id: 'harsh', name: 'Harsh Iyer', role: 'Designer', office: 'Bengaluru', status: 'ready', tags: ['new'], joined: '9 Nov 2026', manager: 'Rahul Iyer', pan: '••••• 108H', bank: 'Kotak ••••3381' },
     { id: 'tanvi', name: 'Tanvi Joshi', role: 'Operations associate', office: 'Pune', status: 'ready', tags: ['leaving'], joined: '4 Aug 2023', manager: 'Neha Kulkarni', pan: '••••• 663T', bank: 'SBI ••••9045', lastDay: '4 Dec 2026' },
@@ -23,18 +23,27 @@
     { id: 'checkouts', state: 'todo', group: 'week', title: 'Confirm Arjun’s check-out', hero: 'Arjun Rao has no check-out on Fri 20 Nov', why: 'Arjun checked in on Fri 20 Nov but has no check-out.', cta: 'Review check-out', mins: 1, due: 'Tue 12 pm', dueISO: '2026-11-24T12:00', person: 'arjun', owner: 'Neha Kulkarni', blocks: true, risk: 'Arjun is paid as present unless Neha confirms otherwise by Tue 12 pm.',
       records: [{ label: 'Fri 20 Nov', parts: [['In 09:12 · no out', false]] }, { label: 'Manager', parts: [['Neha Kulkarni', false]] }],
       reason: 'Missing check-outs are paid as present. Their manager confirms later, so nobody loses pay by default.', source: 'Attendance import 20 Nov', alt: 'Pay as present' },
-    { id: 'checkouts-sneha', state: 'todo', group: 'week', title: 'Confirm Sneha’s check-out', hero: 'Sneha Das has no check-out on Fri 20 Nov', why: 'Sneha checked in on Fri 20 Nov but has no check-out.', cta: 'Review check-out', mins: 1, due: 'Tue 12 pm', dueISO: '2026-11-24T12:00', person: 'sneha', owner: 'Neha Kulkarni', blocks: true, risk: 'Sneha is paid as present unless Neha confirms otherwise by Tue 12 pm.',
-      records: [{ label: 'Fri 20 Nov', parts: [['In 09:40 · no out', false]] }, { label: 'Manager', parts: [['Neha Kulkarni', false]] }],
-      reason: 'Missing check-outs are paid as present. Their manager confirms later, so nobody loses pay by default.', source: 'Attendance import 20 Nov', alt: 'Pay as present' },
-    { id: 'december', state: 'todo', group: 'later', title: 'Open December inputs', why: 'December attendance and changes open on 1 Dec.', cta: 'Open inputs', mins: 1, due: 'Tue 1 Dec', dueISO: '2026-12-01T09:00', owner: 'You', risk: 'December inputs stay closed until you open them on Tue 1 Dec.',
+    { id: 'checkouts-sneha', state: 'todo', group: 'week', title: 'Sneha checked in on a leave day', hero: 'Sneha Das checked in on her leave day', why: 'Sneha was on approved casual leave on Fri 20 Nov, but checked in at 09:40 and has no check-out.', cta: 'Review the day', mins: 1, due: 'Tue 12 pm', dueISO: '2026-11-24T12:00', person: 'sneha', owner: 'Neha Kulkarni', blocks: true, risk: 'Sneha is paid for the day as casual leave unless Neha says otherwise by Tue 12 pm.',
+      records: [{ label: 'Fri 20 Nov', parts: [['Casual leave, approved', false]] }, { label: 'Check-in', parts: [['In 09:40 · ', false], ['no out', true]] }],
+      reason: 'A check-in on an approved leave day is flagged so payroll does not pay the day twice. Sneha says she came in for two hours to hand over a file and left at 11:50 (request RG-117). The day is paid once, as the leave she booked.', source: 'Attendance import 20 Nov', alt: 'Pay as casual leave' },
+    { id: 'december', state: 'todo', group: 'later', title: 'Open December inputs', why: 'December attendance and changes open on 1 Dec.', cta: 'Open inputs', mins: 1, due: 'Tue 1 Dec', dueISO: '2026-12-01T09:00', opens: '2026-12-01', owner: 'You', risk: 'December inputs stay closed until you open them on Tue 1 Dec.',
       records: [{ label: 'Opens', parts: [['Tue 1 Dec', false]] }, { label: 'Cut-off', parts: [['Mon 21 Dec', false]] }],
       reason: 'December payroll needs inputs opened before the 21 Dec cut-off.', source: 'Payroll calendar', alt: 'Snooze a day' },
-    { id: 'rohit-claim', state: 'waiting', group: 'today', title: 'Rohit to approve Pooja’s claim', due: 'Tue 6 pm', owner: 'Rohit Sen' },
+    { id: 'rohit-claim', state: 'waiting', group: 'today', title: 'Rohit to approve Pooja’s claim', due: 'Tue 6 pm', dueISO: '2026-11-24T18:00', owner: 'Rohit Sen' },
     { id: 'rohit-run', state: 'waiting', group: 'week', title: 'Rohit to approve the run', due: 'After you', owner: 'Rohit Sen' },
-    { id: 'import', state: 'done', group: 'today', title: 'Attendance imported', due: '06:00', owner: 'Naya' },
-    { id: 'cheque', state: 'done', group: 'week', title: 'Kavya’s cheque received', due: 'Sun 22', owner: 'Kavya Menon' }
+    { id: 'import', state: 'done', group: 'today', title: 'Attendance imported', due: '06:00', dueISO: '2026-11-23T06:00', owner: 'Naya' },
+    { id: 'cheque', state: 'done', group: 'week', title: 'Kavya’s cheque received', due: 'Sun 22', dueISO: '2026-11-22', owner: 'Kavya Menon' }
   ];
   var taskById = {}; tasks.forEach(function (t) { taskById[t.id] = t; });
+  /* one format for every due date: "Tue 24 Nov, 6 pm", or "Sun 22 Nov" when there is no time */
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dueLabel(iso) {
+    if (!iso) return '';
+    var d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)), out = WD[d.getDay()] + ' ' + d.getDate() + ' ' + MO[d.getMonth()] + (iso.slice(0, 4) !== '2026' ? ' ' + iso.slice(0, 4) : '');
+    if (iso.length > 10) { var h = +iso.slice(11, 13), m = iso.slice(14, 16); out += ', ' + (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' am' : ' pm'); }
+    return out;
+  }
+  tasks.forEach(function (t) { if (t.dueISO) t.due = dueLabel(t.dueISO); });
 
   window.NayaData = {
     company: { name: 'Meridian India', people: 72, ready: 68, notReady: 4, newJoiners: 3 },
@@ -70,6 +79,7 @@
       }
     }
   };
+  window.NayaData.dueLabel = dueLabel;
 })();
 
 /* ---------- HRIS layer (fields modelled on a full HRIS, adapted for India) ----------
@@ -92,7 +102,7 @@
     aman: ['Aman', 'Shah', 'Sales manager', 'Sales', 'Bengaluru', '2021-07-05', 'Full-Time', 'Manager', 'leela', 120000]
   };
   var MGR = { 'Divya Rao': 'divya', 'Neha Kulkarni': 'neha', 'Rahul Iyer': 'rahul', 'Aman Shah': 'aman', 'Leela Kapoor': 'leela' };
-  var START = { kavya: '2026-11-16', arjun: '2022-07-12', sneha: '2025-02-01', pooja: '2024-03-03', ishita: '2026-11-02', harsh: '2026-11-09', tanvi: '2023-08-04', rohit: '2021-01-18' };
+  var START = { kavya: '2026-11-16', arjun: '2022-07-12', sneha: '2025-02-03', pooja: '2024-03-04', ishita: '2026-11-02', harsh: '2026-11-09', tanvi: '2023-08-04', rohit: '2021-01-18' };
   var DEPT_OF = { kavya: 'Support', arjun: 'Operations', sneha: 'Operations', pooja: 'Engineering', ishita: 'Sales', harsh: 'Design', tanvi: 'Operations', rohit: 'Finance' };
   var GROSS = { kavya: 42000, arjun: 82000, sneha: 46000, pooja: 118000, ishita: 52000, harsh: 68000, tanvi: 44000 };
 
@@ -132,13 +142,18 @@
   /* Profile photos: AI-generated faces of people who do not exist (supplied by the owner, 1 Dec 2026).
      Only faces that fit the person's name, gender and age are used; everyone else shows initials, as in a real directory. */
   var PHOTO = ['aarav', 'arjun', 'rohit', 'harsh', 'rahul', 'aman', 'irfan-ghosh', 'dev-kumar', 'kavya', 'pooja', 'sneha', 'tanvi', 'leela', 'fatima-naidu'];
+  /* people start on a working day: a generated Saturday or Sunday start moves to the Monday after (ids stay the same) */
+  function workStart(k) { var d = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)), w = d.getDay(); if (w === 6 || w === 0) d.setDate(d.getDate() + (w === 6 ? 2 : 1)); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
+  /* addresses come from the person's city: street, area and PIN code belong together */
+  var STREETS = { Bengaluru: [['MG Road', '560001'], ['Indiranagar 100 Ft Road', '560038'], ['Koramangala 5th Block', '560095'], ['Jayanagar 4th Block', '560041'], ['HSR Layout Sector 2', '560102']],
+    Pune: [['Baner Road', '411045'], ['FC Road, Shivajinagar', '411004'], ['North Main Road, Koregaon Park', '411001'], ['Paud Road, Kothrud', '411038'], ['Viman Nagar', '411014']] };
   D.people.forEach(function (p, n) {
     var det = DETAIL[p.id], parts = p.name.split(' ');
     if (PHOTO.indexOf(p.id) > -1) p.photo = 'img/people/' + p.id + '.jpg';
     p.first = parts[0]; p.last = parts.slice(1).join(' '); p.middle = p.id === 'kavya' ? 'R' : '';
     p.nickname = p.id === 'kavya' ? 'Kav' : '';
     p.empNo = 'MI-' + pad(n + 1, 4);
-    p.start = det ? det[5] : START[p.id] || p._start;
+    p.start = workStart(det ? det[5] : START[p.id] || p._start);
     p.position = p.role;
     p.department = det ? det[3] : DEPT_OF[p.id] || p._dep;
     p.division = DEPT[p.department];
@@ -163,9 +178,10 @@
     p.gender = /a$|i$|ya$/.test(p.first) && ['Aarav', 'Ravi', 'Mohit', 'Rahul', 'Rohit', 'Harsh', 'Arjun'].indexOf(p.first) < 0 ? 'Female' : 'Male';
     p.dob = BIRTHDAY_NOV[p.id] || (1984 + n % 16) + '-' + pad(1 + n * 7 % 12, 2) + '-' + pad(1 + n * 13 % 28, 2);
     p.education = ['Bachelor’s degree', 'Master’s degree', 'Diploma'][n % 3];
-    p.addr1 = (12 + n) + ', ' + ['MG Road', 'Indiranagar 100 Ft Road', 'Koramangala 5th Block', 'Baner Road', 'FC Road'][n % 5];
+    var street = (STREETS[p.office] || STREETS.Bengaluru)[n % 5];
+    p.addr1 = (12 + n) + ', ' + street[0];
     p.addr2 = n % 3 ? 'Flat ' + (100 + n) : '';
-    p.city = p.office; p.state = c.state; p.pin = c.pin + pad(n % 100, 2); p.country = 'India';
+    p.city = p.office; p.state = c.state; p.pin = street[1]; p.country = 'India';
     p.emergency = p.id === 'kavya' ? [{ name: 'Ravi Menon', relation: 'Father', phone: '+91 90000 77812' }] : n % 3 === 0 ? [{ name: ['Anil', 'Sunita', 'Vikram', 'Kavita', 'Mahesh', 'Rekha', 'Suresh', 'Anjali'][n % 8] + ' ' + p.last, relation: 'Spouse', phone: '+91 90000 ' + pad(20000 + n, 5) }] : [];
     p.bio = { skills: p.id === 'kavya' ? ['Customer support', 'Kannada', 'Zendesk'] : [p.department, 'Teamwork'], about: p.id === 'kavya' ? 'Joined Meridian in November after three years in fintech support.' : '', duties: p.id === 'kavya' ? 'Answers payroll and benefits tickets for Bengaluru customers.' : '', links: p.id === 'kavya' ? [{ label: 'LinkedIn', url: 'https://www.linkedin.com/' }] : [] };
     p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: 0, documents: 0, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
@@ -210,13 +226,13 @@
 
   /* ---------- calendar events ---------- */
   D.holidays = [
-    { date: '2026-11-01', title: 'Kannada Rajyotsava', note: 'Bengaluru office closed' },
+    { date: '2026-11-01', title: 'Kannada Rajyotsava', note: 'Bengaluru office closed', offices: ['Bengaluru'] }, /* offices: where it applies; none = every office */
     { date: '2026-11-08', title: 'Diwali', note: 'All offices closed' },
     { date: '2026-11-24', title: 'Guru Nanak Jayanti', note: 'Optional holiday' },
     { date: '2026-12-25', title: 'Christmas', note: 'All offices closed' }
   ];
   D.events = [];
-  D.holidays.forEach(function (h) { D.events.push({ type: 'holiday', date: h.date, title: h.title, note: h.note }); });
+  D.holidays.forEach(function (h) { D.events.push({ type: 'holiday', date: h.date, title: h.title + (h.offices ? ', ' + h.offices.join(' and ') + (h.offices.length === 1 ? ' office' : ' offices') : ''), note: h.note, offices: h.offices || null }); });
   var annNote = function (n) { return n + (n === 1 ? ' year' : ' years') + ' at ' + D.company.name; };
   D.people.forEach(function (p) {
     var md = p.dob.slice(5), sd = p.start.slice(5), y = +p.start.slice(0, 4);
@@ -233,13 +249,13 @@
   var APP = { kavya: 'Payroll', pooja: 'Expenses', checkouts: 'Attendance', 'checkouts-sneha': 'Attendance', december: 'Payroll', 'rohit-claim': 'Expenses', 'rohit-run': 'Payroll', import: 'Attendance', cheque: 'Onboarding' };
   D.tasks.forEach(function (t) { t.app = APP[t.id] || 'Payroll'; t.assignee = t.owner; t.related = t.person ? D.person[t.person].name : t.id.indexOf('rohit') === 0 ? 'November payroll' : D.company.name; t.ofCompany = t.related === D.company.name; });
   D.tasks.push(
-    { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 124 (earlier 12BB) from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Onboarding', assignee: 'You', related: 'Harsh Iyer',
+    { id: 'form12bb', state: 'todo', group: 'today', title: 'Collect Form 124 (earlier 12BB) from Harsh', why: 'Harsh hasn’t declared rent or investments for TDS.', cta: 'Send reminder', mins: 1, due: 'Fri 20 Nov, 6 pm', dueISO: '2026-11-20T18:00', person: 'harsh', owner: 'You', app: 'Payroll', assignee: 'You', related: 'Harsh Iyer',
       records: [{ label: 'Form 124 (earlier 12BB)', parts: [['Not submitted', true]] }, { label: 'Regime', parts: [['New', false]] }], reason: 'Without a declaration TDS uses the new regime with no deductions.', source: 'Onboarding checklist', alt: 'Use new regime', risk: 'Harsh’s TDS uses the new regime with no deductions unless he declares by Fri 20 Nov.' },
-    { id: 'tanvi-fnf', state: 'todo', group: 'week', title: 'Prepare Tanvi’s full and final', why: 'Tanvi’s last day is 4 Dec.', cta: 'Start F&F', mins: 10, due: 'Thu 3 Dec', dueISO: '2026-12-03T18:00', person: 'tanvi', owner: 'You', app: 'Offboarding', assignee: 'You', related: 'Tanvi Joshi',
+    { id: 'tanvi-fnf', state: 'todo', group: 'week', title: 'Prepare Tanvi’s full and final', why: 'Tanvi’s last day is 4 Dec.', cta: 'Start F&F', mins: 10, due: 'Thu 3 Dec, 6 pm', dueISO: '2026-12-03T18:00', person: 'tanvi', owner: 'You', app: 'Offboarding', assignee: 'You', related: 'Tanvi Joshi',
       records: [{ label: 'Last day', parts: [['Fri 4 Dec', false]] }, { label: 'Leave to encash', parts: [['6 days', false]] }], reason: 'Full and final settlement includes leave encashment and any recoveries.', source: 'Resignation accepted 4 Nov', alt: 'Snooze a day', risk: 'Tanvi’s last day is Fri 4 Dec; her settlement must be ready by Thu 3 Dec.' }
   );
   D.task = {}; D.tasks.forEach(function (t) { D.task[t.id] = t; });
-  D.events.push({ type: 'task', date: '2026-11-20', title: 'Collect Form 124 (earlier 12BB) from Harsh', note: 'Past due', go: 'task-form12bb', task: 'form12bb' }, { type: 'task', date: '2026-12-03', title: 'Prepare Tanvi’s full and final', note: 'Due Thu 3 Dec', go: 'task-tanvi-fnf', task: 'tanvi-fnf' });
+  D.events.push({ type: 'task', date: '2026-11-20', title: 'Collect Form 124 (earlier 12BB) from Harsh', note: 'Overdue', go: 'task-form12bb', task: 'form12bb' }, { type: 'task', date: '2026-12-03', title: 'Prepare Tanvi’s full and final', note: 'Due Thu 3 Dec, 6 pm', go: 'task-tanvi-fnf', task: 'tanvi-fnf' });
 
   /* ---------- payroll (INR) ---------- */
   D.runs = [
@@ -273,27 +289,31 @@
      closes: false keeps the task open (a reminder or a request waits on someone and still blocks the run) */
   /* a missing check-out: ask the manager, or pay the day in full (a pay decision, so it asks to confirm) */
   function checkoutOpts(first) {
-    return [{ id: 'ask', label: 'Ask Neha', status: 'Waiting on Neha', tone: 'info', closes: false, note: 'Asked Neha Kulkarni to confirm the check-out.' },
-      { id: 'present', label: 'Pay as present', status: 'Paying as present', tone: 'success', pay: true, verb: 'Pay ' + first + ' as present', effect: first + ' is paid for Fri 20 Nov as a full day. If Neha finds a shorter day, it is corrected in December pay.', note: 'Paid as present. Neha can correct it next month.' }];
+    return [{ id: 'ask', label: 'Ask Neha', status: 'Waiting on Neha', tone: 'info', closes: false, note: 'Asked Neha Kulkarni to confirm the check-out.', said: 'Asked Neha Kulkarni to confirm ' + first + '’s check-out. It still blocks the run.' },
+      { id: 'present', label: 'Pay as present', status: 'Paying as present', tone: 'success', pay: true, verb: 'Pay ' + first + ' as present', effect: first + ' is paid for Fri 20 Nov as a full day. If Neha finds a shorter day, it is corrected in December pay.', note: 'Paid as present. Neha can correct it next month.', said: first + ' is paid as present for Fri 20 Nov. Logged for Finance.' }];
   }
   var OPTS = {
-    kavya: [{ id: 'pay', label: 'Pay as usual', status: 'Paying as usual', tone: 'success', pay: true, verb: 'Pay Kavya as usual', effect: 'Kavya is paid on Wed 25 Nov into the account held as K MENON. If the bank rejects the name, her pay comes back and goes out late.', note: 'Paying into the account as it is. The first name and middle initial differ from her PAN.' },
-      { id: 'ask', label: 'Ask Kavya to correct the bank name', status: 'Waiting on Kavya', tone: 'info', closes: false, note: 'Asked Kavya for a bank letter with her full name.' },
-      { id: 'hold', label: 'Hold her pay', status: 'On hold', tone: 'warning', pay: true, reason: true, verb: 'Hold Kavya’s pay', effect: 'Kavya is not paid on Wed 25 Nov. Her pay goes out with the next run once you release the hold.' }],
-    pooja: [{ id: 'remind', label: 'Remind Rohit', status: 'Waiting on Rohit', tone: 'info', closes: false, note: 'Reminded Rohit Sen to approve EXP-221.' },
-      { id: 'defer', label: 'Move the claim to December', status: 'Claim moved to December', tone: 'success', pay: true, verb: 'Move the claim to December', effect: 'Pooja is paid ₹4,210 less on Wed 25 Nov. The claim is paid with December pay.' }],
+    kavya: [{ id: 'pay', label: 'Pay as usual', status: 'Paying as usual', tone: 'success', pay: true, verb: 'Pay Kavya as usual', effect: 'Kavya is paid on Wed 25 Nov into the account held as K MENON. If the bank rejects the name, her pay comes back and goes out late.', note: 'Paying into the account as it is. The first name and middle initial differ from her PAN.', said: 'Kavya is paid as usual on Wed 25 Nov. Logged for Finance.' },
+      { id: 'ask', label: 'Ask Kavya to correct the bank name', status: 'Waiting on Kavya', tone: 'info', closes: false, note: 'Asked Kavya for a bank letter with her full name.', said: 'Asked Kavya for a bank letter with her full name. Her pay still blocks the run.' },
+      { id: 'hold', label: 'Hold her pay', status: 'On hold', tone: 'warning', pay: true, reason: true, verb: 'Hold Kavya’s pay', effect: 'Kavya is not paid on Wed 25 Nov. Her pay goes out with the next run once you release the hold.', said: 'Kavya’s pay is on hold. Logged for Finance.' }],
+    pooja: [{ id: 'remind', label: 'Remind Rohit', status: 'Waiting on Rohit', tone: 'info', closes: false, note: 'Reminded Rohit Sen to approve EXP-221.', said: 'Reminded Rohit Sen to approve Pooja’s claim. It still blocks the run.' },
+      { id: 'defer', label: 'Move the claim to December', status: 'Claim moved to December', tone: 'success', pay: true, verb: 'Move the claim to December', effect: 'Pooja is paid ₹4,210 less on Wed 25 Nov. The claim is paid with December pay.', said: 'Pooja’s claim moves to December pay. Logged for Finance.' }],
     checkouts: checkoutOpts('Arjun'),
-    'checkouts-sneha': checkoutOpts('Sneha'),
-    form12bb: [{ id: 'remind', label: 'Send reminder', status: 'Reminder sent', tone: 'info', closes: false, note: 'Reminded Harsh to submit Form 124.' },
-      { id: 'regime', label: 'Use new regime', status: 'New regime, no declarations', tone: 'success', pay: true, verb: 'Use the new regime', effect: 'Harsh’s TDS for November uses the new regime with no deductions. He can still declare later.' }],
-    december: [{ id: 'done', label: 'Open inputs', status: 'Inputs opened', tone: 'success' }],
-    'tanvi-fnf': [{ id: 'done', label: 'Start F&F', status: 'F&F started', tone: 'success' }]
+    /* Sneha's day is approved casual leave with a short visit: it is paid once, as leave. The option ids stay 'ask' and 'present'. */
+    'checkouts-sneha': [{ id: 'ask', label: 'Ask Neha', status: 'Waiting on Neha', tone: 'info', closes: false, note: 'Asked Neha Kulkarni whether Sneha’s leave on Fri 20 Nov stands.', said: 'Asked Neha Kulkarni whether Sneha’s leave day stands. It still blocks the run.' },
+      { id: 'present', label: 'Pay as casual leave', status: 'Paid as casual leave', tone: 'success', pay: true, verb: 'Pay Sneha’s day as casual leave', effect: 'Sneha is paid for Fri 20 Nov once, as the casual leave she booked. Her two hours in the office don’t add pay, and one casual leave day stays used.', note: 'Paid as casual leave. Neha can still approve the 11:50 check-out in Attendance.', said: 'Sneha is paid for Fri 20 Nov as casual leave. Logged for Finance.' }],
+    form12bb: [{ id: 'remind', label: 'Send reminder', status: 'Reminder sent', tone: 'info', closes: false, note: 'Reminded Harsh to submit Form 124.', said: 'Reminded Harsh to submit Form 124.' },
+      { id: 'regime', label: 'Use new regime', status: 'New regime, no declarations', tone: 'success', pay: true, verb: 'Use the new regime', effect: 'Harsh’s TDS for November uses the new regime with no deductions. He can still declare later.', said: 'Harsh’s November TDS uses the new regime. Logged for Finance.' }],
+    december: [{ id: 'done', label: 'Open inputs', status: 'Inputs opened', tone: 'success', said: 'December inputs are open.' }],
+    'tanvi-fnf': [{ id: 'done', label: 'Start F&F', status: 'F&F started', tone: 'success', said: 'Tanvi’s full and final is started.' }]
   };
   D.decisions = {};
   D.resolved = {}; /* task id -> true when its decision closes it; the app reads this */
   D.optionsOf = function (id) { var t = D.task[id]; return OPTS[id] || (t && t.state === 'todo' ? [{ id: 'done', label: 'Mark done', status: 'Done', tone: 'success' }] : []); };
   D.optionOf = function (id, o) { return D.optionsOf(id).filter(function (x) { return x.id === o; })[0] || null; };
   D.decisionOf = function (id) { return D.decisions[id] || null; };
+  /* the toast after a decision: one sentence that says what happens now */
+  D.saidOf = function (id, o) { var op = D.optionOf(id, o), t = D.task[id]; return op && op.said ? op.said : t ? t.title.replace(/\.$/, '') + ': ' + (op ? op.status.toLowerCase() : 'done') + '.' : ''; };
   /* a task is open with no decision yet, or with one that waits on someone */
   D.isOpen = function (id) { var d = D.decisions[id]; return !d || D.optionOf(id, d.choice).closes === false; };
   D.blockingTasks = function () { return D.tasks.filter(function (t) { return t.blocks && t.state === 'todo' && D.isOpen(t.id); }); };
@@ -347,11 +367,80 @@
   };
   /* status word for a task: the decision itself, never a generic "Done" for a decision */
   D.taskStatus = function (t) {
-    var d = D.decisions[t.id], late = t.state === 'todo' && t.dueISO && t.dueISO < '2026-11-23T09:00';
+    if (t.kind === 'module') return { word: t.word, tone: t.tone }; /* an area's own item says what the area says */
+    var d = D.decisions[t.id], late = D.isLate(t);
     if (d) return { word: d.status, tone: d.tone };
     if (t.state === 'waiting') return { word: 'Waiting', tone: 'info' };
     if (t.state === 'done') return { word: 'Done', tone: 'success' };
-    return { word: late ? 'Past due' : 'To do', tone: late ? 'danger' : '' };
+    if (t.opens && t.opens > D.today) return { word: 'Opens ' + D.dueLabel(t.opens), tone: '' };
+    return { word: late ? 'Overdue' : 'To do', tone: late ? 'danger' : '' };
+  };
+  /* the demo's clock: Mon 23 Nov, 9 am */
+  D.now = '2026-11-23T09:00';
+  /* overdue: still open and its due time has passed */
+  D.isLate = function (t) { if (t && t.kind === 'module') return !!t.late; return !!(t && t.state === 'todo' && t.dueISO && t.dueISO < D.now && D.isOpen(t.id)); };
+  /* the order Today and Tasks work through: what blocks pay, then overdue, then due today, then by date; undated after that,
+     and anything that can't be started yet (December inputs open on 1 Dec) last. Payroll blockers keep their seed order. */
+  D.focusRank = function (t) {
+    if (t.opens && t.opens > D.today) return 5;
+    if (t.blocks && t.state === 'todo' && D.isOpen(t.id)) return 0;
+    if (D.isLate(t) || t.late) return 1;
+    var day = t.dueISO ? t.dueISO.slice(0, 10) : '';
+    return day === D.today ? 2 : day ? 3 : 4;
+  };
+  /* Tasks is the one list: the payroll tasks above plus what each HR area says needs you. Every area is optional (guarded) and
+     counted the way the area itself counts it, so Tasks, Today and each area's "Needs you" number agree.
+     A row: { id, kind: 'module', source, title, sub, assignee, related, due, dueISO, late, word, tone, go } */
+  D.work = function () {
+    var out = [], me = D.me.name, nm = function (id) { var p = D.person[id]; return p ? p.name : id; };
+    var row = function (src, key, o) {
+      out.push({ id: src.toLowerCase() + ':' + key, kind: 'module', source: src, app: src, state: 'todo', title: o.title, sub: o.sub || '', why: o.sub || '', cta: o.cta || 'Open',
+        assignee: !o.who || o.who === me ? 'You' : o.who, related: o.related || '', dueISO: o.due || '', due: o.due ? D.dueLabel(o.due) : 'No date', late: !!o.late,
+        word: o.late ? 'Overdue' : o.word || 'To do', tone: o.late ? 'danger' : o.tone || '', go: o.go,
+        group: o.late || (o.due && o.due <= D.today) ? 'today' : o.due && o.due <= '2026-11-29' ? 'week' : 'later' });
+    };
+    if (D.hiring && D.can('hiring')) D.hiring.needs().forEach(function (n, i) {
+      var c = D.hiring.cand && D.hiring.cand[n.cid];
+      row('Hiring', n.kind + ':' + n.cid + ':' + (n.by || '') + ':' + i, { title: n.text, sub: n.sub, word: n.word, tone: n.tone, late: n.late > 0, due: n.iv && D.hiring.dueOf ? D.hiring.dueOf(n.iv) : '',
+        who: n.by ? nm(n.by) : me, related: c ? c.name : '', go: 'hiring-candidate-' + n.cid, cta: 'Open candidate' });
+    });
+    if (D.att && D.can('attendance')) D.att.requests.filter(function (r) { return !r.task && r.status === 'Pending'; }).forEach(function (r) {
+      row('Attendance', r.id, { title: 'Review ' + nm(r.person).split(' ')[0] + '’s attendance fix for ' + D.dueLabel(r.date), sub: r.id + ' · ' + r.reason, word: 'Waiting for you', tone: 'warning',
+        related: nm(r.person), go: 'attendance-regularisation', cta: 'Review request' });
+    });
+    if (D.docs && D.can('documents')) D.docs.all().filter(function (it) { var w = it.status === 'Waiting for signature' && D.docs.waitingOn(it); return w && w.name === me; }).forEach(function (it) {
+      row('Documents', it.id, { title: 'Sign ' + (it.personName || nm(it.person)) + '’s ' + it.title.charAt(0).toLowerCase() + it.title.slice(1), sub: 'Waiting for your signature since ' + D.dueLabel(it.date), word: 'Waiting on you', tone: 'warning',
+        related: it.personName || nm(it.person), go: 'documents-doc-' + it.id, cta: 'Open document' });
+    });
+    if (D.onboard && D.can('onboarding')) {
+      D.onboard.joiners.forEach(function (j) { D.onboard.overdueOf(j).forEach(function (t) {
+        row('Onboarding', j.id + ':' + t.id, { title: t.text + ' for ' + j.name, sub: (t.owner === me ? 'Your task' : 'Owned by ' + t.owner) + ' in ' + j.name.split(' ')[0] + '’s onboarding plan. ' + (j.start <= D.today ? 'Joined ' : 'Joins ') + D.dueLabel(j.start) + '.', late: true, due: t.due, who: t.owner, related: j.name, go: 'onboarding-plan-' + j.id, cta: 'Open plan' });
+      }); });
+      D.onboard.exits.forEach(function (x) { D.onboard.overdueOf(x).forEach(function (t) {
+        row('Onboarding', 'exit:' + (x.person || x.id) + ':' + t.id, { title: t.text + ' for ' + (x.name || nm(x.person)), sub: (t.owner === me ? 'Your task' : 'Owned by ' + t.owner) + ' in the offboarding plan.', late: true, due: t.due, who: t.owner, related: x.name || nm(x.person), go: 'onboarding-exit-' + (x.person || x.id), cta: 'Open exit' });
+      }); });
+    }
+    if (D.perf && D.can('performance')) {
+      var P = D.perf, late = P.list().filter(function (r) { return P.inCycle(r) && r.self.state !== 'submitted' && D.today > P.cycle.selfDue; });
+      if (late.length) row('Performance', 'self-late', { title: late.length + (late.length === 1 ? ' self review is overdue' : ' self reviews are overdue'), sub: late.map(function (r) { return nm(r.person); }).join(', '), late: true, due: P.cycle.selfDue, related: 'Review cycle', go: 'performance-reviews', cta: 'Open reviews' });
+      P.toRemind().forEach(function (g) {
+        row('Performance', 'open:' + g.manager.id, { title: g.manager.name + ': ' + g.reviews.length + (g.reviews.length === 1 ? ' manager review open' : ' manager reviews open'), sub: g.reviews.map(function (r) { return nm(r.person); }).join(', '),
+          word: g.reminded ? 'Reminded' : 'Open', tone: g.reminded ? 'info' : 'warning', due: P.cycle.managerDue, who: g.manager.name, related: 'Review cycle', go: 'performance-reviews', cta: 'Open reviews' });
+      });
+      P.list().filter(function (r) { return P.inCycle(r) && r.mgr.state === 'sentback'; }).forEach(function (r) {
+        row('Performance', 'back:' + r.person, { title: nm(r.person) + '’s review was sent back', sub: 'Waiting on ' + nm(r.managerId), word: 'Sent back', tone: 'warning', who: nm(r.managerId), related: nm(r.person), go: 'performance-review-' + r.person, cta: 'Open review' });
+      });
+    }
+    return out;
+  };
+  /* every open item, payroll tasks first in focus order: what Tasks lists and what Today counts */
+  D.openWork = function () { return D.byFocus(D.tasks.filter(function (t) { return t.state === 'todo' && D.isOpen(t.id); }).concat(D.work())); };
+  /* what the signed-in person has to do themselves: Today's focus and count, and the phone To do list. Work that waits on
+     someone else stays in the Tasks table (Open tasks), where HR follows it. */
+  D.myWork = function () { return D.openWork().filter(function (t) { return (t.assignee || t.owner || 'You') === 'You'; }); };
+  D.byFocus = function (list) {
+    return list.map(function (t, i) { return [D.focusRank(t), t.blocks ? '' : t.dueISO || '', i, t]; })
+      .sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || a[2] - b[2]; }).map(function (x) { return x[3]; });
   };
   D.lockRun = function (o) {
     if (D.run.stage !== 'inputs') return { error: 'stage' };
@@ -389,16 +478,49 @@
   };
   /* Finance approves second and releases pay; the user never can */
   D.canApproveAs = function (role) { return role === 'Payroll admin'; };
+  /* where the run is, in one word: inputs | locked | hr (you approved, Finance not yet) | approved | released | paid | published */
+  D.runPhase = function () {
+    var R = D.run, s = R.stage;
+    if (s === 'inputs') return 'inputs';
+    if (s === 'locked') return R.approvals[1].done ? 'approved' : R.approvals[0].done ? 'hr' : 'locked';
+    return s;
+  };
+  /* every sentence a screen says about the run comes from here, so Today, Tasks and Payroll never disagree */
+  D.runWords = function () {
+    var R = D.run, ph = D.runPhase(), n = D.blockingTasks().length, fin = R.approvals[1].name, role = R.approvals[1].role, pay = R.paydayLabel;
+    var W = {
+      inputs: { head: n ? n + (n === 1 ? ' person needs' : ' people need') + ' a decision before payday' : 'Nothing blocks the run. Lock it next',
+        title: 'Nothing blocks the run', next: 'Every decision is made. Lock the run next.', who: 'You approve, then ' + fin + ', ' + role, status: 'provisional' },
+      locked: { head: 'Run locked. Sign it off next', title: 'The run is locked', next: 'The run is locked. Sign it off next.', who: 'You approve, then ' + fin + ', ' + role, status: 'locked' },
+      hr: { head: 'Waiting on ' + fin + ' to approve', title: 'Waiting on ' + fin, next: 'You approved the run. ' + fin + ' approves next and releases pay.', who: 'You approved. Waiting on ' + fin + ', ' + role, status: 'approved by you' },
+      approved: { head: 'Approved by you and ' + fin + '. Pay is released next', title: 'The run is approved', next: 'You and ' + fin + ' approved the run. ' + fin + ' releases pay next.', who: 'Approved by you and ' + fin + ', ' + role, status: 'approved' },
+      released: { head: 'Pay is released. It reaches accounts on ' + pay, title: 'Pay is released', next: 'Pay is released to the bank and reaches accounts on ' + pay + '.', who: 'Approved by you and ' + fin + ', ' + role, status: 'released' },
+      paid: { head: 'Everyone is paid. Payslips go out next', title: 'Everyone is paid', next: 'Pay reached every account. Payslips go out next.', who: 'Approved by you and ' + fin + ', ' + role, status: 'paid' },
+      published: { head: 'Payslips are out. ' + R.name + ' is done', title: R.name + ' is done', next: 'Pay is in every account and payslips are out.', who: 'Approved by you and ' + fin + ', ' + role, status: 'published' }
+    }[ph] || {};
+    W.phase = ph;
+    var at = ['inputs', 'locked', 'hr', 'approved', 'released', 'paid', 'published'].indexOf(ph);
+    W.payline = (at < 5 ? 'Payroll goes out ' : 'Paid on ') + pay;
+    /* an agenda item about the run, worded for where the run is now */
+    W.agenda = function (a) {
+      if (!a || a.go !== 'payroll') return a ? a.title : '';
+      if (a.title === 'Approve the run') return at < 2 ? 'Approve the run' : at === 2 ? fin + ' approves the run' : 'Run approved';
+      if (a.title === 'Payroll goes out') return at < 4 ? 'Payroll goes out' : at === 4 ? 'Pay released, reaches accounts' : 'Pay reached accounts';
+      if (a.title === 'Payslips go out') return at < 6 ? 'Payslips go out' : 'Payslips sent';
+      return a.title;
+    };
+    return W;
+  };
   D.syncRun = function () {
     var R = D.run, n = D.blockingTasks().length, a0 = R.approvals[0], a1 = R.approvals[1];
     Object.keys(D.resolved).forEach(function (k) { delete D.resolved[k]; });
     Object.keys(D.decisions).forEach(function (k) { if (!D.isOpen(k)) D.resolved[k] = true; });
     R.approvalsDone = (a0.done ? 1 : 0) + (a1.done ? 1 : 0);
-    R.status = R.stage === 'inputs' ? 'provisional' : R.stage;
+    R.status = D.runWords().status;
     a0.state = a0.done ? 'Approved ' + String(a0.at).split(', ').pop() : R.stage === 'locked' ? 'Waiting on you' : n ? 'After ' + n + (n === 1 ? ' decision' : ' decisions') : 'Lock the run first';
     a1.state = a1.done ? 'Approved' : a0.done ? 'Waiting on Rohit' : 'Opens after you';
     var ans = D.chat.answers['Who still needs to approve?'];
-    if (ans) ans.text = a0.done ? 'You approved run v' + R.version + '. Rohit Sen in Finance approves next and releases pay.' : 'You first, then Rohit Sen in Finance. Nothing is approved yet' + (n ? ', and ' + n + (n === 1 ? ' person still needs' : ' people still need') + ' a decision.' : '. Lock the run, then sign off.');
+    if (ans) ans.text = a1.done ? 'Nobody. You and Rohit Sen in Finance approved run v' + R.version + '.' : a0.done ? 'You approved run v' + R.version + '. Rohit Sen in Finance approves next and releases pay.' :'You first, then Rohit Sen in Finance. Nothing is approved yet' + (n ? ', and ' + n + (n === 1 ? ' person still needs' : ' people still need') + ' a decision.' : '. Lock the run, then sign off.');
   };
   D.syncRun();
   /* Pay for one person and month. Simplified, illustrative maths: verify before use. */
@@ -527,19 +649,20 @@
   var dd = function (k) { var x = String(k).split('-').map(Number); return new Date(x[0], x[1] - 1, x[2]); };
   var di = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
   D.fmtDate = function (k) { if (!k) return ''; var d = dd(String(k).slice(0, 10)); return d.getDate() + ' ' + MONS[d.getMonth()] + ' ' + d.getFullYear(); };
-  /* a working day is Monday to Friday and not a public holiday; optional holidays stay working days */
-  D.isWorkday = function (k) {
+  /* a working day is Monday to Friday and not a public holiday; optional holidays stay working days.
+     office (optional): a holiday of one office (Kannada Rajyotsava, Bengaluru) is a working day in the others */
+  D.isWorkday = function (k, office) {
     var w = dd(k).getDay(); if (w === 0 || w === 6) return false;
-    return !D.holidays.some(function (h) { return h.date === k && !/^Optional/.test(h.note || ''); });
+    return !D.holidays.some(function (h) { return h.date === k && !/^Optional/.test(h.note || '') && (!office || !h.offices || h.offices.indexOf(office) > -1); });
   };
   /* days between start and end (inclusive); a half day on the first or last working day counts 0.5 */
-  D.workingDays = function (start, end, halfStart, halfEnd) {
+  D.workingDays = function (start, end, halfStart, halfEnd, office) {
     if (!start || !end || end < start) return 0;
-    var n = 0, d = dd(start), last = dd(end);
-    for (; d <= last; d.setDate(d.getDate() + 1)) if (D.isWorkday(di(d))) n++;
-    if (start === end) { if ((halfStart || halfEnd) && D.isWorkday(start)) n -= 0.5; return n; } /* one day: one half-day switch */
-    if (halfStart && D.isWorkday(start)) n -= 0.5;
-    if (halfEnd && D.isWorkday(end)) n -= 0.5;
+    var n = 0, d = dd(start), last = dd(end), wd = function (k) { return D.isWorkday(k, office); };
+    for (; d <= last; d.setDate(d.getDate() + 1)) if (wd(di(d))) n++;
+    if (start === end) { if ((halfStart || halfEnd) && wd(start)) n -= 0.5; return n; } /* one day: one half-day switch */
+    if (halfStart && wd(start)) n -= 0.5;
+    if (halfEnd && wd(end)) n -= 0.5;
     return n;
   };
   /* the signed-in person (follows the "View as" persona; Aarav by default) */
@@ -561,7 +684,7 @@
     if (!o.start) { out.errors.start = 'Choose a start date.'; return out; }
     if (end < o.start) { out.errors.end = 'The end must be on or after the start.'; return out; }
     if (o.start < D.today) out.errors.start = 'Start can’t be in the past. Today is ' + D.fmtDate(D.today) + '.';
-    out.days = D.workingDays(o.start, end, o.halfStart, o.halfEnd);
+    out.days = D.workingDays(o.start, end, o.halfStart, o.halfEnd, D.person[who] && D.person[who].office); /* the person's office holidays */
     out.after = out.available - out.days;
     if (!out.days && !out.errors.start) out.errors.end = 'These dates have no working days. Weekends and holidays are not counted.';
     var clash = D.timeoff.requests.filter(function (r) { return r.person === who && (r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= o.start; })[0];
@@ -721,6 +844,7 @@
     if (p && has(/\b(remind|nudge|chase|follow up|ping)\b|\bask \w+ (to|for|about)\b/)) return I('remind');
     if (has(/\b(release|disburse|approve|process|run|send out|sign off)\b.*\b(pay|payroll|run|salary|salaries|bank file)\b|\bpay (everyone|everybody|all|the team)\b/) && !has(/\bwho\b/)) return I('release');
     if (has(/\b(prepare|build|create|start|make|draft|generate)\b.*\b(draft|payroll|run)\b|\bpayroll draft\b/)) return I('draft');
+    if (has(/\b(documents?|docs|paperwork|kyc|proofs?|form 124|12bb|owe\w*)\b/) && !has(/\bpayslips?\b/)) return I('docs');
     if (has(/\b(leave|time off|holiday|vacation|away|absent|off this week|off today)\b|\bbalance\b/)) return I(p ? 'balance' : 'leave');
     if (!p && has(/\b(approv\w*|sign.?off)\b/)) return I('approvals');
     if (p && has(/\b(pay|paid|payslip|salary|net|gross|ctc|lower|higher|less|more|deduct\w*|tds|pf|esi|earn\w*)\b/)) return I('payslip');
@@ -807,9 +931,9 @@
     checkouts: function (t) { var p = D.person[t.person]; return 'Hi Neha, ' + p.name + ' has no check-out on ' + t.records[0].label + ' (' + record(t, 0) + '). Please confirm the hours by ' + t.due + '. Until then ' + first(p) + ' is paid as present. Thanks, ' + D.me.name.split(' ')[0]; },
     form12bb: function (t) { return 'Hi Harsh, we haven’t received your Form 124 (earlier 12BB). Please declare rent and investments by ' + t.due + '. Without it, TDS uses the new regime with no deductions. Thanks, ' + D.me.name.split(' ')[0]; }
   };
-  DRAFT['checkouts-sneha'] = DRAFT.checkouts;
+  DRAFT['checkouts-sneha'] = function (t) { return 'Hi Neha, Sneha Das was on approved casual leave on Fri 20 Nov but checked in at 09:40 and has no check-out. She says she came in for two hours to hand over a file and left at 11:50. Does her leave day stand? Please reply by ' + t.due + '. Until then she is paid for the day as casual leave. Thanks, ' + D.me.name.split(' ')[0]; };
   var TO = { pooja: 'rohit', checkouts: 'neha', 'checkouts-sneha': 'neha' };
-  var REMIND_Q = { kavya: 'Remind Kavya to fix her bank name', pooja: 'Remind Rohit about Pooja’s claim', checkouts: 'Ask Neha about Arjun’s check-out', 'checkouts-sneha': 'Ask Neha about Sneha’s check-out', form12bb: 'Remind Harsh about Form 124' };
+  var REMIND_Q = { kavya: 'Remind Kavya to fix her bank name', pooja: 'Remind Rohit about Pooja’s claim', checkouts: 'Ask Neha about Arjun’s check-out', 'checkouts-sneha': 'Ask Neha about Sneha’s leave day', form12bb: 'Remind Harsh about Form 124' };
   function lockedAnswer(t) { return { reading: 'Reading the November run', tag: 'payroll', text: 'The run is locked, so decisions on ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + ' can’t change. Unlock the run on Payroll first.', sources: [T(t), { label: 'November run', go: 'payroll' }] }; }
   R.remind = function (p) {
     var t = D.tasks.filter(function (x) { return x.state === 'todo' && D.optionsOf(x.id).some(function (o) { return (o.id === 'ask' || o.id === 'remind') && (x.person === p.id || o.label.indexOf(first(p)) > -1); }); })[0];
@@ -852,7 +976,7 @@
         consequence: (D.liftOf(t.id, o.id) ? D.liftOf(t.id, o.id).text + ' ' : '') + (o.effect || (f + ' is paid ' + inr(net) + ' on ' + payday + '. ' + (o.note || ''))), reasonLabel: hold ? 'Reason for holding pay' : 'Reason for paying as usual',
         reasonHint: 'Saved with the decision. Finance sees it. You can undo until the run is locked.', sources: [T(t)],
         confirm: hold ? 'Confirm hold of ' + poss(f) + ' pay' : 'Confirm ' + f + ' is paid', busy: 'Saving…', doneVerb: hold ? 'Held' : 'Decided',
-        undoText: hold ? 'Undone. ' + poss(f) + ' pay is not held.' : 'Undone. ' + poss(f) + ' pay is blocked again.', toast: o.status + ': ' + t.title + '. Logged for Finance.' } };
+        undoText: hold ? 'Undone. ' + poss(f) + ' pay is not held.' : 'Undone. ' + poss(f) + ' pay is blocked again.', toast: D.saidOf(t.id, o.id) } };
   }
   R.hold = function (p) { return payCard(p, 'hold'); };
   R.pay = function (p) { return payCard(p, 'pay'); };
@@ -896,6 +1020,25 @@
     return SUGGEST.map(function (s, i) { var bag = (s + ' ' + HINT[s]).toLowerCase(); return { s: s, i: i, n: w.filter(function (x) { return bag.indexOf(x) > -1; }).length }; })
       .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, 3).map(function (x) { return x.s; });
   };
+  /* documents new joiners (or one person) still owe, read from the documents records when that area is loaded, else from each profile */
+  R.docs = function (p) {
+    var who = p ? [p] : D.people.filter(function (x) { return (x.tags || []).indexOf('new') > -1; });
+    var OWED = { 'Not submitted': 'not submitted', 'Needs check': 'needs a check', 'Waiting for signature': 'not signed yet', 'Expired': 'expired' };
+    var reqs = D.docs && D.docs.requests ? D.docs.requests() : [], owe = [], done = [], src = [];
+    who.forEach(function (x) {
+      var list = D.docs && D.docs.ofPerson ? D.docs.ofPerson(x.id) : D.documentsOf ? D.documentsOf(x) : [];
+      var bad = list.filter(function (d) { return OWED[d.status]; });
+      if (!bad.length) { done.push(x.name); return; }
+      owe.push(x.name + ': ' + bad.map(function (d, i) {
+        var r = reqs.filter(function (q) { return q.person === x.id && q.status === 'Requested' && q.typeLabel === d.title; })[0];
+        return (i ? d.title.charAt(0).toLowerCase() + d.title.slice(1) : d.title) + ' ' + OWED[d.status] + (r ? ' (asked for on ' + D.dueLabel(r.createdAt) + ', due ' + D.dueLabel(r.due) + (r.due < D.today ? ', overdue' : '') + ')' : '');
+      }).join('; ') + '.');
+      src.push({ label: poss(first(x)) + ' documents', go: 'person-' + x.id });
+    });
+    var text = !who.length ? 'There are no new joiners right now.' : (owe.length ? owe.join('\n\n') : '') + (done.length ? (owe.length ? '\n\n' : '') + done.join(' and ') + (done.length === 1 ? ' has' : ' have') + ' every document in.' : '');
+    if (D.docs && reqs.length) src.push({ label: 'Document requests', go: 'documents-requests' });
+    return { reading: 'Reading ' + (p ? poss(first(p)) + ' documents' : 'documents for ' + plural(who.length, 'new joiner')), tag: 'people', text: text, sources: src };
+  };
   R.unknown = function (p, q) {
     return { reading: 'Searching payroll, people, tasks and time off', tag: p ? 'people' : 'payroll',
       text: 'I don’t have records for that, so I won’t guess. I can answer from November payroll, open tasks, pay for one person and time off. These are the closest questions I can answer.', sources: [], follow: C.closest(q),
@@ -937,7 +1080,7 @@
   C.threads = [
     { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', ctx: 'task-kavya', msgs: [{ who: 'me', text: 'Why is Kavya blocked?' }, naya('Why is Kavya blocked?')] },
     { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', id: 'seed-oct', q: 'What changes from October?', intent: 'changes', reading: 'Reading October and November payroll', text: oct.text, sources: [{ label: 'Payroll runs, October and November', go: 'payroll/runs' }, { label: 'Salary register', go: 'reports/salary' }], follow: [], card: null, state: 'done' }] },
-    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', id: 'seed-docs', q: 'Which new joiners still owe documents?', intent: 'docs', reading: 'Reading onboarding checklists', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', sources: [{ label: 'Collect Form 124 from Harsh', go: 'task-form12bb' }, { label: 'Harsh’s profile', go: 'person-harsh' }], follow: [], card: null, state: 'done' }] }
+    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, naya('Which new joiners still owe documents?')] }
   ];
 })();
 

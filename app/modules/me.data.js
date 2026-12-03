@@ -11,7 +11,7 @@
   var toD = function (k) { var p = String(k).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
   var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var addDays = function (k, n) { var d = toD(k); d.setDate(d.getDate() + n); return iso(d); };
-  var day = function (k) { if (!k) return ''; var d = toD(k); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+  var day = function (k) { if (!k) return ''; var d = toD(k); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (String(k).slice(0, 4) !== String(D.today).slice(0, 4) ? ' ' + d.getFullYear() : ''); };
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
   var lc = function (t) { t = String(t || ''); return /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
   var first = function (p) { return p.first || p.name.split(' ')[0]; };

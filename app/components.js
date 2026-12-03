@@ -40,26 +40,72 @@
   var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
   /* ---------- toasts ---------- */
-  /* toast(msg) or toast(msg, actionLabel, onAction): the action button calls onAction (e.g. a real undo). At most 3 stay on screen. */
-  function toast(msg, action, onAction) {
+  /* toast(msg) or toast(msg, actionLabel, onAction[, opts]): the action button calls onAction (e.g. a real undo).
+     At most 2 stay on screen; the newest replaces the oldest. opts.kind: a new toast of the same kind replaces the last one
+     (e.g. 'persona'). Each toast belongs to the current scope (toast.scope(name), e.g. the area) so a host can drop undo toasts
+     that no longer apply: toast.clear(function (info) { return info.undo && info.scope !== 'payroll'; }).
+     Timing (WCAG 2.2.1): plain toasts stay 5 s, toasts with an action 15 s; both pause while hovered or focused, and Escape closes one. */
+  var TOAST_MS = 5000, TOAST_UNDO_MS = 15000, toastScope = '';
+  function dropToast(t) { if (t._timer) clearTimeout(t._timer); t._timer = null; t._gone = true; if (t.parentNode) t.parentNode.removeChild(t); }
+  function toast(msg, action, onAction, opts) {
+    opts = opts || {};
     var region = $('#n-toasts');
     if (!region) { region = document.createElement('div'); region.id = 'n-toasts'; region.className = 'n-toasts'; region.setAttribute('role', 'status'); region.setAttribute('aria-live', 'polite'); document.body.appendChild(region); }
+    if (opts.kind) $$('.n-toast', region).forEach(function (o) { if (o._kind === opts.kind) dropToast(o); });
     var t = document.createElement('div'); t.className = 'n-toast';
+    t._kind = opts.kind || ''; t._scope = opts.scope != null ? String(opts.scope) : toastScope; t._undo = !!action;
     t.innerHTML = '<span>' + esc(msg) + '</span>' + (action ? '<button type="button">' + esc(action) + '</button>' : '');
     region.appendChild(t);
     if (!region._back) { region._back = true; region.addEventListener('focusin', function (e) { if (e.relatedTarget && !region.contains(e.relatedTarget)) region._from = e.relatedTarget; }); }
-    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () {
-      var from = region._from; t.remove(); if (typeof onAction === 'function') onAction(); else toast('Undone');
+    var back = function () {
       /* the toast (and the focused button) is gone: put focus back where it was, else on the page heading, never <body> */
-      var a = document.activeElement;
+      var from = region._from, a = document.activeElement;
       if (!a || a === document.body || !a.isConnected) {
         if (from && from.isConnected && from !== document.body && from.focus) from.focus();
         else { var h = $('h1'); if (h) { if (!h.hasAttribute('tabindex')) h.tabIndex = -1; h.focus(); } }
       }
+    };
+    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () {
+      dropToast(t); if (typeof onAction === 'function') onAction(); else toast('Undone');
+      back();
     });
-    while (region.children.length > 3) region.removeChild(region.firstChild);
-    setTimeout(function () { t.remove(); }, action ? 8000 : 4200);
+    while (region.children.length > 2) dropToast(region.firstChild);
+    /* the timer pauses while the pointer or focus is on the toast and resumes with the time that was left */
+    var left = action ? TOAST_UNDO_MS : TOAST_MS, since = 0, hover = false, focus = false;
+    var run = function () { if (t._gone || hover || focus || t._timer) return; since = Date.now(); t._timer = setTimeout(function () { dropToast(t); }, left); };
+    var hold = function () { if (t._timer) { clearTimeout(t._timer); t._timer = null; left = Math.max(1000, left - (Date.now() - since)); } };
+    t.addEventListener('mouseenter', function () { hover = true; hold(); });
+    t.addEventListener('mouseleave', function () { hover = false; run(); });
+    t.addEventListener('focusin', function () { focus = true; hold(); });
+    t.addEventListener('focusout', function (e) { if (t.contains(e.relatedTarget)) return; focus = false; run(); });
+    t.addEventListener('keydown', function (e) { if (e.key === 'Escape') { dropToast(t); back(); } });
+    run();
+    unhide(region);
+    return t;
   }
+  /* a toast never hides the control you are on or the page's next step (WCAG 2.4.11): if the focused element, a primary button
+     or a form control on the page sits under the toasts, the page scrolls up just enough, without pushing the first one off the top */
+  function unhide(region) {
+    if (!region.getBoundingClientRect || !window.scrollBy) return;
+    var rt = region.getBoundingClientRect(); if (!rt.height) return;
+    var a = document.activeElement, list = $$('.n-btn--primary, input:not([type="hidden"]), select, textarea').concat(a && a !== document.body ? [a] : []);
+    var need = 0, room = Infinity;
+    list.forEach(function (el) {
+      if (region.contains(el) || el.closest('.dock, [role="dialog"], .n-drawer, .n-palette, [aria-modal="true"]')) return;
+      var r = el.getBoundingClientRect(); if (!r.width || r.bottom <= 0 || r.top >= window.innerHeight) return;
+      room = Math.min(room, r.top - 8);
+      if (r.bottom > rt.top - 8 && r.top < rt.bottom && r.right > rt.left && r.left < rt.right) need = Math.max(need, r.bottom - rt.top + 12);
+    });
+    if (need > 0) window.scrollBy(0, Math.min(need, Math.max(0, room)));
+  }
+  /* the scope new toasts belong to (the host sets it to the current area) */
+  toast.scope = function (name) { if (name !== undefined) toastScope = String(name || ''); return toastScope; };
+  /* drop the toasts a test accepts ({ kind, scope, undo, text }); with no test, all of them */
+  toast.clear = function (test) {
+    var region = $('#n-toasts'), n = 0; if (!region) return 0;
+    $$('.n-toast', region).forEach(function (t) { if (!test || test({ kind: t._kind, scope: t._scope, undo: t._undo, text: t.textContent })) { dropToast(t); n++; } });
+    return n;
+  };
 
   /* ---------- overlays: dialog, drawer, palette ---------- */
   var openStack = [];

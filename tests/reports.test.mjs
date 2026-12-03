@@ -167,7 +167,7 @@ test('search: date columns match the date as shown', () => {
     const { T, app } = loadApp(route, state);
     const s = app.state.tb[key], c = s.cfg.cols.find((x) => x.k === col), r = s.cfg.rows[0];
     const shown = c.fmt(r);
-    assert.match(shown, /^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    assert.match(shown, /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}( \d{4})?$/); /* the year only outside the current year */
     assert.ok(found(T, s, shown) > 0, key + ' finds ' + shown);
     assert.equal(found(T, s, c.get ? c.get(r) : r[col]), 0, key + ' hidden ISO');
   });

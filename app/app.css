@@ -180,6 +180,8 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 
 /* keyboard focus and toasts never land under the floating phone dock (WCAG 2.4.11) */
 @media (max-width:1023.98px){html{scroll-padding-bottom:6rem}.n-toasts{bottom:6rem}}
+/* while a toast shows, the page gets room below its last control, so the toast can move it up instead of covering it */
+body:has(.n-toast) .app:not(.app--chat) > :not(.dock){margin-bottom:6rem}
 
 /* ---------- phone: split columns flatten into the single column ---------- */
 .cols,.col-main,.col-side{display:contents}

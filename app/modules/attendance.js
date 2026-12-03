@@ -62,7 +62,7 @@
     var d = open[0].date, names = open.map(function (m) { return first(m.person); });
     var dec = open.map(function (m) { return m.decision; }).filter(Boolean);
     ms.nudgeCfg = { from: 'Naya noticed', title: plural(open.length, 'missing check-out') + ' on ' + fmt(d) + ' ' + (open.length === 1 ? 'blocks' : 'block') + ' the November run',
-      facts: [['Who', names.join(' and ')]], due: 'Tue 12 pm', consequence: (open.length === 1 ? names[0] + ' is paid as present' : 'Both are paid as present') + (dec.length ? '' : ' unless Neha says otherwise'),
+      facts: [['Who', names.join(' and ')]], due: (D.task[open[0].task] || {}).due || 'Tue 24 Nov, 12 pm', consequence: open.map(function (m) { var o = D.optionsOf(m.task).filter(function (x) { return x.id === 'present'; })[0]; return first(m.person) + ' is ' + (o && /leave/i.test(o.label) ? 'paid for the day as the leave already booked' : 'paid as present'); }).join('; ') + (dec.length ? '' : ', unless Neha says otherwise'),
       action: 'Open the tasks', laterText: 'Hidden until tomorrow, 9 am.', state: ms.nudgeLater ? 'later' : 'open' };
     return '<section class="att-nudge" data-att-nudge></section>';
   }
