@@ -28,10 +28,11 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
 - Token lock: `tests/tokens.test.mjs` fails when tokens.css differs from `tests/tokens.lock.json`, when a `var()` has no token, when
   foundations.html falls behind, or when a stylesheet holds a colour, font-size, shadow, duration or z-index literal. After the owner
   approves a token change: `npm run tokens:lock`. `npm run tokens` lists unused and undefined tokens.
-- `app/components.css` + `app/components.js` – component library v1.5, RELEASE CANDIDATE 3 Dec 2026, not locked (class prefix `n-`). The screens now use it
+- `app/components.css` + `app/components.js` – component library v1.6, LOCKED 3 Dec 2026 (class prefix `n-`; `tests/components.test.mjs` compares both files with
+  `tests/components.lock.json`; a change needs the owner, then `npm run components:lock`). The screens now use it
   for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
   compare and the evidence card. Since v1.5 the Calendar screen runs on `NayaCalendar` and the People org chart on `NayaOrg`
-  (mounted after render through the `CHARTS` hook); the library is ready for the owner to lock. Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
+  (mounted after render through the `CHARTS` hook); new parts go into the library (and `library.html`) instead of the screens, and `npm run visual` must stay clean. `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
   selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
@@ -44,7 +45,8 @@ hairline edges only on floating layers (dialogs, drawers, menus, listboxes, pale
 Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTable) has a 44px header, 60px rows (48px
 compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
 cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
-Visual regression: `npm run visual` renders all 11 routes in 4 looks/widths and diffs against `tests/visual/golden`; it also checks every
+Visual regression: `npm run visual` renders the 11 shell routes in 4 looks/widths and diffs against `tests/visual/golden`, checks the area
+routes (`AREAS` in `tests/visual/visual.mjs`) by pixel hash; it also checks every
 section of `library.html` and `foundations.html` against pixel hashes in `golden/pages.json` (a changed section lands in `tests/visual/out`);
 `npm run visual -- --update` rewrites the goldens after you have looked at the diffs. Profile photos: `app/img/people/<id>.jpg`
 (AI-generated faces supplied by the owner), set in `data.js` (`PHOTO`); only faces that fit the person's name, gender and age.
@@ -81,7 +83,7 @@ Audit fix round (3 Dec 2026, owner asked "fix all issues"): library v1.4 adds th
 `NayaBoard`, `NayaNineBox`, `NayaTimeGrid`, `NayaGoals`, `NayaChecklist`, `NayaViewer`, `NayaComments`, `n-combo--multi`, `n-compare--text`,
 `n-drawer--docked`, `n-slider`, e-sign blocks, `NayaChart.dist|funnel|stack`), `NayaUI.toast(msg, 'Undo', fn)`, palette groups and
 keywords, NayaTable inline edit and sticky first column. tokens.css got additive roles only (`--z-*` layers, `--dnd-*`, `--now-line`,
-`--nbox-*`); they wait for the owner's sign-off. The run is a real state machine in `data.js` (`D.decide`, lock, sign-off, withdraw,
+`--nbox-*`); they are part of the v2.1 lock. The run is a real state machine in `data.js` (`D.decide`, lock, sign-off, withdraw,
 unlock, send back; `D.counts` is the one source for Today, Tasks and Payroll). Anything that changes or holds pay asks to confirm,
 shows the consequence and can be undone until the run is locked. Use `var(--z-*)` for layers, never raw z-index numbers.
 Rules: controls are 44px (n-btn, n-btn--sm, n-switch--lg in forms); dialogs use n-dialog; event chips use n-ev--TYPE.
@@ -149,3 +151,18 @@ Any refactor that should not change the UI: compare against `reference/Naya-v8.h
 
 `.claude/skills/impeccable` (pbakaus/impeccable @ 2fc5e14), `.claude/skills/unslop`
 (heydamir/unslop @ 620163e) and `.claude/skills/apple-design` (emilkowalski/skills @ 64eb3de, MIT) are installed as skills only. Impeccable's auto-run hooks are not installed.
+Review fix round (3 Dec 2026, owner asked "finish it"): one work list. `D.work()` reads what each area says needs someone
+(Hiring `needs()`, Attendance requests, Documents waiting, Onboarding overdue tasks, Performance reviews), `D.openWork()` is
+payroll tasks plus those rows (the Tasks table, with a Source column), `D.myWork()` is the signed-in person's share (Today's
+focus and count, the phone To do list). `D.runPhase()` / `D.runWords()` supply every sentence about the run on Today;
+`D.isLate`, `D.dueLabel` and `D.byFocus` give the Overdue mark, the one due format and the focus order. Dates outside the
+current year show the year. Holidays carry `offices`. Toasts: `NayaUI.toast(msg, action, fn, { kind, scope })`, at most two,
+they time out (5 s, 15 s with Undo), a same-kind toast replaces the old one, and the shell drops Undo toasts that no longer
+apply. A modal dialog, sheet or drawer makes the page behind it inert. A manager writes reviews on the HR form at
+`#me-review-<id>` (`window.NayaPerfReview`), approves offers, submits scorecards and ticks onboarding tasks from My space;
+an employee reads a letter at `#me-documents-doc-<id>` before signing (`D.docs.bodyOf` is the one source of a document's
+text; a letter with no text or no pay on record cannot be signed or sent). An unsubmitted self review is readable only by
+its author (`D.perf.selfView`). Offer and appointment letters carry Annexure A from the payroll split and state PF, ESI and
+PT per person. After the run is locked, November attendance requests show as closed instead of offering a dead Approve.
+Known and left open: at 390px a control scrolled under the floating phone dock is partly covered at that scroll position
+(axe target-size); every page's last control can scroll clear of the dock.

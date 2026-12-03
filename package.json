@@ -9,7 +9,8 @@
     "visual": "node tests/visual/visual.mjs",
     "tokens": "node scripts/tokens.mjs report",
     "tokens:index": "node scripts/tokens.mjs index",
-    "tokens:lock": "node scripts/tokens.mjs lock"
+    "tokens:lock": "node scripts/tokens.mjs lock",
+    "components:lock": "node scripts/components.mjs lock"
   },
   "devDependencies": {
     "@storybook/html-vite": "^10.6.9",

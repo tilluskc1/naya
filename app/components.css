@@ -1,5 +1,7 @@
 /* =====================================================================
-   NAYA COMPONENT LIBRARY · v1.5 · release candidate · 3 Dec 2026
+   NAYA COMPONENT LIBRARY · v1.6 · LOCKED 3 Dec 2026
+   Locked: a change needs the owner, then `npm run components:lock` (tests/components.test.mjs checks the files
+   against tests/components.lock.json). Add new parts in library.html first.
    Every component uses tokens.css roles only, so it works in Glass and Flat,
    light and dark, all four themes. Class prefix: n-
    Data components (fields, grids, charts, menus, dialogs, documents) sit on

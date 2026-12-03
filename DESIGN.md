@@ -155,7 +155,7 @@ Where things live:
 |---|---|---|
 | Tokens (primitives + semantic roles) | `app/tokens.css` | v2.1, locked 3 Dec 2026, 265 tokens; changes need the owner's approval. The lock is enforced: `tests/tokens.test.mjs` compares against `tests/tokens.lock.json`. v2.1 added layer roles `--z-*`, drag and drop `--dnd-*`, `--now-line` and 9-box tints `--nbox-*`, and removed 12 unused tokens |
 | Reset, icons, focus | `app/base.css`, `app/icons.js` | shared |
-| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.5, release candidate 3 Dec 2026, not locked; catalog in `app/library.html` |
+| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.6, locked 3 Dec 2026; the lock is enforced: `tests/components.test.mjs` compares both files against `tests/components.lock.json` (`npm run components:lock` after the owner approves a change); catalog in `app/library.html` |
 | Screens | `app/screens.js`, `app/app.css` | consume the library; role tokens only |
 | HR areas (modules) | `app/modules/<id>.js`, `<id>.data.js`, `<id>.css` | Performance, Hiring, Onboarding, Documents, Attendance, My space. Registered with `NayaApp.register`; consume the library; their CSS is layout only |
 | Living token reference | `app/foundations.html` | |
@@ -259,6 +259,15 @@ View as (3 Dec 2026): the demo has three personas, HR admin, manager and employe
 Demo state (3 Dec 2026): the demo keeps a person's changes in this browser only, saved as one key, `naya:demo-state` (`D.persist` in `data.js`). Settings → Company → Demo data says this and offers "Reset demo data", which opens an `n-dialog` saying what is lost before it clears the key and reloads. Appearance settings are separate and stay. A screen never saves on its own: `render()` schedules the save. A new data module adds one line at its end, `if (D.persist) D.persist.register('hiring');`, or passes `{ get, set }` when its state lives in a closure.
 
 Callbacks and saved state (3 Dec 2026): every part reports changes through `cfg.onX` and a bubbling `n-*` event, takes its state back through cfg, and replaces its handlers when mounted again on the same element. Modules keep that state in their module state and pass it back in `after()`; no MutationObservers, cloned nodes or hand-built copies of library markup. The library's "Callbacks and saved state" section shows each option with a live event log. Screen-reader-only text (`.sr`) is pinned to the left edge of its positioned container, so it never widens a scroll area.
+
+Work list, toasts and overlays (3 Dec 2026, v1.6):
+- One list of work. Tasks shows payroll tasks plus what each area says needs someone, with a Source column; Today and the phone To do list count only the signed-in person's share. Overdue is a danger badge (word + colour); every due date reads "Tue 24 Nov, 6 pm"; a date outside the current year shows the year.
+- Every sentence about the run on Today comes from the run state, so the strip, the week card and the approvals card always agree.
+- Toasts: at most two, newest replaces oldest, a toast of the same kind replaces the last one. Plain toasts last 5 s, Undo toasts 15 s; hover and focus pause them. A toast never covers the focused control or the primary action. An Undo that no longer applies (other area, run locked) is removed.
+- A modal dialog, bottom sheet or drawer makes the page behind it inert.
+- One primary per view holds inside parts too: a comment form's Post button and row actions in lists are secondary; the primary sits in the confirm dialog.
+- People read what they sign: a letter opens in the viewer with its terms and annexure before the "I have read" tick; a letter with no text, or with no pay on record, cannot be signed or sent.
+- An action that can no longer apply shows as closed with the reason. Never a live button that refuses after the click.
 
 ## Do's and Don'ts
 
