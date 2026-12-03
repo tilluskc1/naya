@@ -64,15 +64,10 @@
       '2026-12-01': [{ time: '9 am', title: 'Open December inputs', chip: 'You', go: 'task-december' }]
     },
     chat: {
-      prompts: ['Why is Kavya blocked?', 'What changes from October?', 'Who still needs to approve?'],
       answers: {
         'What changes from October?': { text: '', source: { label: 'October run', go: 'payroll' } },
         'Who still needs to approve?': { text: 'You first, then Rohit Sen in Finance. Nothing is approved yet, and 4 people still need a decision.', source: { label: 'Approvals', go: 'payroll' } }
-      },
-      thread: [
-        { who: 'me', text: 'Why is Kavya blocked?' },
-        { who: 'naya', text: 'Her bank account name is “K MENON” but her PAN says “KAVYA R MENON”. The bank file needs them to match before Wed 25 Nov.', source: { label: 'Kavya’s record', go: 'person-kavya' }, actions: [{ label: 'Review bank name', go: 'task-kavya' }, { label: 'Open Kavya’s record', go: 'person-kavya' }] }
-      ]
+      }
     }
   };
 })();
@@ -319,20 +314,34 @@
     return { net: net, held: held, heldAmt: h, payable: net - h, paid: D.run.people - held.length };
   };
   D.clock = function (d) { d = d || new Date(); var h = d.getHours(), m = d.getMinutes(); return 'Mon 23 Nov, ' + (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm'); };
-  /* Returns { error } or { prev } (pass prev to undoDecision). */
+  /* Leaving a pay decision (hold, pay as usual, pay as present, defer, regime) is itself a pay change.
+     Returns null, or { hold, text } naming what the change lifts or replaces. */
+  D.liftOf = function (id, choice) {
+    var d = D.decisions[id], po = d && D.optionOf(id, d.choice), t = D.task[id];
+    if (!po || !po.pay || d.choice === choice) return null;
+    var p = t && t.person && D.person[t.person], f = p ? (p.first || p.name.split(' ')[0]) : 'This person', no = D.optionOf(id, choice), s = p && D.payOf(p);
+    var waits = no && no.closes === false ? f + '’s pay waits again until someone decides.' : '';
+    if (d.choice === 'hold') return { hold: true, text: 'This lifts the hold on ' + f + '’s pay. ' + (waits || f + ' is paid ' + fmtInr(s ? s.net : 0) + ' on ' + D.run.paydayLabel + '.') };
+    return { hold: false, text: 'This replaces “' + d.status + '”.' + (waits ? ' ' + waits : '') };
+  };
+  /* Returns { error } or { prev, decision } (pass both to undoDecision). Nothing changes unless the run takes inputs. */
   D.decide = function (id, choice, o) {
     o = o || {};
     var t = D.task[id], opt = D.optionOf(id, choice), note = String(o.note || '').trim();
     if (!t || !opt) return { error: 'unknown' };
-    if (opt.reason && !note) return { error: 'reason' };
-    if (t.blocks && D.run.stage !== 'inputs') return { error: 'locked' };
+    var lift = D.liftOf(id, choice);
+    if ((opt.reason || (lift && lift.hold)) && !note) return { error: 'reason' };
+    if (D.run.stage !== 'inputs') return { error: 'locked' };
     var prev = D.decisions[id] || null;
-    D.decisions[id] = { choice: choice, status: opt.status, tone: opt.tone, by: o.by || D.me.name, at: o.at || D.clock(), note: note || opt.note || '' };
+    D.decisions[id] = { choice: choice, status: opt.status, tone: opt.tone, by: o.by || D.me.name, at: o.at || D.clock(), note: note || opt.note || '',
+      earlier: prev ? [{ choice: prev.choice, status: prev.status, by: prev.by, at: prev.at, note: prev.note }].concat(prev.earlier || []) : [] };
     D.syncRun();
-    return { prev: prev };
+    return { prev: prev, decision: D.decisions[id] };
   };
-  D.undoDecision = function (id, prev) {
-    if (D.task[id] && D.task[id].blocks && D.run.stage !== 'inputs') return { error: 'locked' };
+  /* expected: the decision the undo was issued for; if the decision has changed since, nothing is undone */
+  D.undoDecision = function (id, prev, expected) {
+    if (D.run.stage !== 'inputs') return { error: 'locked' };
+    if (expected !== undefined && (D.decisions[id] || null) !== expected) return { error: 'changed' };
     if (prev) D.decisions[id] = prev; else delete D.decisions[id];
     D.syncRun(); return {};
   };
@@ -528,8 +537,9 @@
     if (!start || !end || end < start) return 0;
     var n = 0, d = dd(start), last = dd(end);
     for (; d <= last; d.setDate(d.getDate() + 1)) if (D.isWorkday(di(d))) n++;
+    if (start === end) { if ((halfStart || halfEnd) && D.isWorkday(start)) n -= 0.5; return n; } /* one day: one half-day switch */
     if (halfStart && D.isWorkday(start)) n -= 0.5;
-    if (halfEnd && end !== start && D.isWorkday(end)) n -= 0.5;
+    if (halfEnd && D.isWorkday(end)) n -= 0.5;
     return n;
   };
   D.myBalance = function (type) { /* what Aarav can still ask for: accrued - used - approved for later - pending */
@@ -566,10 +576,14 @@
   D.addRequest = function (r) { D.timeoff.requests.push(r); if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); return r; };
   /* cancel one of my own pending requests; returns a function that puts it back */
   D.cancelRequest = function (id) {
-    var r = D.timeoff.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return function () {};
+    var r = D.timeoff.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return function () { return { error: 'Nothing to undo.' }; };
     D.setRequestStatus(id, 'Canceled');
     D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === r.person && ev.date === r.start); });
-    return function () { r.status = 'Pending'; if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); };
+    return function () { /* puts it back only if it still fits: no clash with a newer request, enough balance; returns { error } or {} */
+      if (r.status !== 'Canceled') return { error: 'This request has changed since. Nothing undone.' };
+      var chk = D.leaveCheck({ type: r.type, start: r.start, end: r.end, halfStart: r.halfStart, halfEnd: r.halfEnd }), k = Object.keys(chk.errors)[0];
+      if (k) return { error: 'Can’t restore it. ' + chk.errors[k] };
+      r.status = 'Pending'; if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); return {}; };
   };
   D.jobLabels = { start: 'Start date', position: 'Position', department: 'Department', location: 'Location', empType: 'Employment type', empStatus: 'Employment status', managerId: 'Manager', division: 'Division' };
   D.jobProblems = function (v) {
@@ -577,6 +591,13 @@
     Object.keys(need).forEach(function (k) { if (!String(v[k] == null ? '' : v[k]).trim()) e[k] = 'Enter ' + need[k] + '.'; });
     if (v.start && !/^\d{4}-\d{2}-\d{2}$/.test(v.start)) e.start = 'Enter a valid start date.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.effective || '')) e.effective = 'Enter the date the change takes effect.';
+    return e;
+  };
+  /* While the run is not taking inputs, fields that change who is paid in November or what they are paid can't change. Errors by field. */
+  var PAY_KEYS = { start: 1, lastDay: 1, salary: 1, ctc: 1, payMode: 1, ifsc: 1, regime: 1, pf: 1, esi: 1, pt: 1 };
+  D.payEditProblems = function (p, v) {
+    var e = {}; if (D.run.stage === 'inputs') return e;
+    Object.keys(v).forEach(function (k) { if (PAY_KEYS[k] && String(v[k] == null ? '' : v[k]) !== String(p[k] == null ? '' : p[k])) e[k] = 'Run v' + D.run.version + ' is locked. Unlock it on Payroll to change pay for November.'; });
     return e;
   };
   /* Apply a job form. Today or earlier: changes the record now. Later: kept as a scheduled change and the shown values stay. Every change goes to the history log. */
@@ -616,11 +637,6 @@
     (D.chat.threads || []).forEach(function (t) { if (t.id === 't2') t.msgs[1].text = text; });
   };
   D.recompute();
-  D.chat.threads = [
-    { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', msgs: D.chat.thread.slice() },
-    { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', text: D.chat.answers['What changes from October?'].text, source: D.chat.answers['What changes from October?'].source }] },
-    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', source: { label: 'Harsh’s record', go: 'person-harsh' } }] }
-  ];
   D.sample = { basic: 30000, hra: 15000, special: 5000, epf: 3600, pt: 200, tds: 2200 };
 
   /* ---------- settings: invented, masked registration IDs (never editable) ---------- */
@@ -674,6 +690,7 @@
   var typeName = function (id) { var t = D.timeoff.types.filter(function (x) { return x.id === id; })[0]; return t ? t.name.toLowerCase() : id; };
   var open = function (t) { return t.state === 'todo' && D.isOpen(t.id); };
   var taskOf = function (p) { return D.tasks.filter(function (t) { return t.person === p.id && open(t); })[0] || null; };
+  var heldTask = function (p) { return D.tasks.filter(function (t) { var d = D.decisions[t.id]; return t.person === p.id && d && d.choice === 'hold'; })[0] || null; };
   var record = function (t, i) { return t.records && t.records[i] ? t.records[i].parts.map(function (x) { return x[0]; }).join('') : ''; };
   var nextStep = function () { var R = D.run; return R.stage === 'inputs' ? 'Lock the run on Payroll next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You signed off. Rohit Sen in Finance approves next and releases pay.'; };
   var T = function (t) { return { label: t.title, go: 'task-' + t.id }; };
@@ -693,9 +710,11 @@
     var s = String(q || '').toLowerCase().replace(/’/g, '\''), p = findPerson(s), has = function (re) { return re.test(s); };
     var I = function (intent) { return { intent: intent, person: p ? p.id : null }; };
     if (has(/\b(export|download)\b/)) return I('export');
+    /* "don't hold Kavya", "hold off on Kavya": never drafts a hold. Lifting applies only to someone who is held. */
+    if (p && has(/\b(don'?t|do not|never|no need to)\b[^.?!]*\bhold\b|\bhold off\b/)) return I(heldTask(p) ? 'pay' : 'nohold');
     if (p && has(/\bhold\b/) && !has(/\b(release|lift|remove|unhold|undo)\b/)) return I('hold');
     if (p && has(/as usual|as present|\bpay (him|her|them)\b|\b(release|lift|remove)\b.*\bhold\b|\bunhold\b|go ahead and pay/)) return I('pay');
-    if (p && has(/\b(remind|nudge|chase|follow up|message|tell|ping)\b|\bask \w+ (to|for|about)\b/)) return I('remind');
+    if (p && has(/\b(remind|nudge|chase|follow up|ping)\b|\bask \w+ (to|for|about)\b/)) return I('remind');
     if (has(/\b(release|disburse|approve|process|run|send out|sign off)\b.*\b(pay|payroll|run|salary|salaries|bank file)\b|\bpay (everyone|everybody|all|the team)\b/) && !has(/\bwho\b/)) return I('release');
     if (has(/\b(prepare|build|create|start|make|draft|generate)\b.*\b(draft|payroll|run)\b|\bpayroll draft\b/)) return I('draft');
     if (has(/\b(leave|time off|holiday|vacation|away|absent|off this week|off today)\b|\bbalance\b/)) return I(p ? 'balance' : 'leave');
@@ -793,14 +812,21 @@
     if (!t) return { reading: 'Reading ' + poss(p.name) + ' open items', tag: 'people', text: 'There is no open item for ' + p.name + ' that needs a reminder. ' + poss(first(p)) + ' November pay status is ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase() + '.', sources: [P(p)], follow: ['What blocks the run?'] };
     var o = D.optionsOf(t.id).filter(function (x) { return x.id === 'ask' || x.id === 'remind'; })[0], d = D.decisionOf(t.id), to = D.person[TO[t.id] || t.person] || p, subj = D.person[t.person] || p;
     if (d && d.choice === o.id) return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll', text: 'This reminder already went to ' + to.name + ': ' + d.by + ', ' + d.at + '. ' + t.title + ' is ' + d.status.toLowerCase() + '.', sources: [T(t), P(to)], follow: ['What blocks the run?'] };
-    if (t.blocks && D.run.stage !== 'inputs') return lockedAnswer(t);
+    if (D.run.stage !== 'inputs') return lockedAnswer(t);
     var draft = (DRAFT[t.id] || function () { return 'Hi ' + first(to) + ', a reminder about ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + '. It is due ' + t.due + '. Thanks, ' + D.me.name.split(' ')[0]; })(t);
+    var lift = D.liftOf(t.id, o.id); /* the task has a pay decision (a hold, say): sending this replaces it, so it is a pay change */
+    var card = { type: 'action', task: t.id, option: o.id, title: 'Send a reminder to ' + to.name, affects: 'Affects ' + poss(subj.name) + ' November pay. ' + (t.risk || ''),
+      before: D.taskStatus(t).word, after: first(to) + ' gets the message by email and in Naya', draftLabel: 'Message to ' + to.name, draft: draft,
+      sources: [T(t)], confirm: 'Send reminder to ' + first(to), busy: 'Sending…', doneVerb: 'Sent', undoText: 'Undone. The reminder to ' + first(to) + ' was withdrawn.',
+      toast: 'Reminder sent to ' + to.name + '. ' + t.title + ' now waits on ' + first(to) + '.' };
+    if (lift) {
+      card.pay = true; card.need = 'reason'; card.consequence = lift.text; card.after = (lift.hold ? 'Hold lifted. ' : d.status + ' replaced. ') + first(to) + ' gets the message';
+      card.reasonLabel = lift.hold ? 'Reason for lifting the hold' : 'Reason for the change'; card.reasonHint = 'Saved with the decision. The earlier decision and its reason stay in the task’s history.';
+      card.undoText = 'Undone. ' + d.status + ' again, and the reminder was withdrawn.';
+    }
     return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + ' and ' + poss(to.name) + ' contact details', tag: 'payroll',
-      text: 'I drafted a reminder to ' + to.name + '. Read it and edit it if you need to. Nothing is sent until you confirm.', sources: [T(t), P(to)],
-      card: { type: 'action', task: t.id, option: o.id, title: 'Send a reminder to ' + to.name, affects: 'Affects ' + poss(subj.name) + ' November pay. ' + (t.risk || ''),
-        before: D.taskStatus(t).word, after: first(to) + ' gets the message by email and in Naya', draftLabel: 'Message to ' + to.name, draft: draft,
-        sources: [T(t)], confirm: 'Send reminder to ' + first(to), busy: 'Sending…', doneVerb: 'Sent', undoText: 'Undone. The reminder to ' + first(to) + ' was withdrawn.',
-        toast: 'Reminder sent to ' + to.name + '. ' + t.title + ' now waits on ' + first(to) + '.' } };
+      text: lift ? 'I drafted a reminder to ' + to.name + '. ' + lift.text + ' So it needs your reason. Nothing is sent or changed until you confirm.' : 'I drafted a reminder to ' + to.name + '. Read it and edit it if you need to. Nothing is sent until you confirm.', sources: [T(t), P(to)],
+      card: card };
   };
   /* hold or pay: changes pay, so the card needs a reason and shows before and after */
   function payCard(p, want) {
@@ -817,15 +843,21 @@
       text: 'This changes ' + poss(f) + ' pay, so it needs your decision and a reason. ' + poss(p.name) + ' November net pay is ' + inr(net) + '. Check what changes below before you confirm.',
       sources: [T(t), P(p), { label: 'November payslips', go: 'payroll/payslips' }],
       card: { type: 'action', pay: true, need: 'reason', task: t.id, option: o.id, title: hold ? 'Hold ' + poss(p.name) + ' November pay' : 'Pay ' + p.name + o.label.slice(3),
-        affects: 'Affects ' + p.name + ', ' + (p.position || p.role) + '. Finance sees the decision and your reason on run v' + D.run.version + '.',
+        affects: 'Affects ' + p.name + ', ' + (p.position || p.role) + '. Finance sees the decision and your reason on {run}.', /* {run}: the run version, filled in when the card is shown */
         before: now, after: hold ? '₹0 paid ' + payday + ', ' + inr(net) + ' held' : inr(net) + ' paid ' + payday,
-        consequence: o.effect || (f + ' is paid ' + inr(net) + ' on ' + payday + '. ' + (o.note || '')), reasonLabel: hold ? 'Reason for holding pay' : 'Reason for paying as usual',
+        consequence: (D.liftOf(t.id, o.id) ? D.liftOf(t.id, o.id).text + ' ' : '') + (o.effect || (f + ' is paid ' + inr(net) + ' on ' + payday + '. ' + (o.note || ''))), reasonLabel: hold ? 'Reason for holding pay' : 'Reason for paying as usual',
         reasonHint: 'Saved with the decision. Finance sees it. You can undo until the run is locked.', sources: [T(t)],
         confirm: hold ? 'Confirm hold of ' + poss(f) + ' pay' : 'Confirm ' + f + ' is paid', busy: 'Saving…', doneVerb: hold ? 'Held' : 'Decided',
         undoText: hold ? 'Undone. ' + poss(f) + ' pay is not held.' : 'Undone. ' + poss(f) + ' pay is blocked again.', toast: o.status + ': ' + t.title + '. Logged for Finance.' } };
   }
   R.hold = function (p) { return payCard(p, 'hold'); };
   R.pay = function (p) { return payCard(p, 'pay'); };
+  /* "don't hold X" when X is not held: say how X's pay stands, draft nothing */
+  R.nohold = function (p) {
+    var t = taskOf(p), d = t && D.decisionOf(t.id);
+    return { reading: 'Reading ' + poss(p.name) + ' November pay', tag: 'payroll', text: poss(p.name) + ' pay is not on hold, so there is nothing to change. November pay status: ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase() + (d ? ', decided by ' + d.by + ', ' + d.at : '') + '.',
+      sources: [P(p)].concat(t ? [T(t)] : []), follow: ['Show ' + poss(first(p)) + ' payslip'] };
+  };
   R.release = function () {
     var b = D.blockingTasks(), R0 = D.run, left = b.map(function (t) { return D.person[t.person].name + ': ' + t.title + ', due ' + t.due; });
     if (R0.stage === 'inputs') left.push('Lock run v' + R0.version + ' (you)');
@@ -874,11 +906,12 @@
   /* a person confirms a card: the same decision path as the task page; returns { error } or { prev } */
   C.commit = function (card, input) {
     input = input || {};
-    var r = D.decide(card.task, card.option, { note: String(input.reason || input.text || '').trim() });
-    if (!r.error) card.prev = r.prev;
+    var r = D.decide(card.task, card.option, { note: String((card.need === 'reason' ? input.reason : input.reason || input.text) || '').trim() }); /* a pay card keeps the typed reason, never the draft */
+    if (!r.error) { card.prev = r.prev; card.expected = r.decision; }
     return r;
   };
-  C.undo = function (card) { var r = D.undoDecision(card.task, card.prev || null); if (!r.error) card.prev = null; return r; };
+  /* undoes only the decision this card made: { error: 'changed' } if it has changed since, { error: 'locked' } while the run is locked */
+  C.undo = function (card) { var r = D.undoDecision(card.task, card.prev || null, card.expected || null); if (!r.error) { card.prev = null; card.expected = null; } return r; };
   /* the empty state: four prompts that all have scripted answers, about the place chat was opened from */
   C.starters = function (ctx) {
     var id = String(ctx || '').replace(/^(task|person)-/, ''), t = /^task-/.test(ctx || '') ? D.task[id] : null, p = t ? D.person[t.person] : /^person-/.test(ctx || '') ? D.person[id] : null;

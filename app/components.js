@@ -18,6 +18,23 @@
   var INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
   var inr = function (n) { return '₹' + INR.format(Math.round(n)); };
   var lakh = function (n) { return '₹' + (n / 1e5).toFixed(1) + ' L'; };
+  /* safeHref(url, { absolute }): the one rule for every link the library writes or accepts.
+     Allowed: http(s)://, mailto:, tel:, and (unless absolute) relative '#route', '/path', './x', '../x' and bare paths with no scheme.
+     Anything else (javascript:, data:, vbscript:, protocol-relative //host, backslash tricks) becomes '#'. */
+  function safeHref(v, o) {
+    v = String(v == null ? '' : v).trim();
+    var c = v.replace(/[\u0000-\u0020\u007f-\u009f\u200b-\u200f\u2028\u2029\ufeff]/g, '');
+    if (!c) return '#';
+    var m = /^([a-zA-Z][a-zA-Z0-9+.\-]*):/.exec(c);
+    if (m) {
+      var sc = m[1].toLowerCase();
+      if (sc === 'http' || sc === 'https') return /^https?:\/\/[^\/\\\s]/i.test(c) ? v : '#';
+      return (sc === 'mailto' || sc === 'tel') && c.length > sc.length + 1 ? v : '#';
+    }
+    if (o && o.absolute) return '#';
+    if (/^[\/\\]{2}/.test(c) || c.charAt(0) === '\\') return '#';
+    return v;
+  }
   var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
   /* ---------- toasts ---------- */
@@ -28,7 +45,16 @@
     var t = document.createElement('div'); t.className = 'n-toast';
     t.innerHTML = '<span>' + esc(msg) + '</span>' + (action ? '<button type="button">' + esc(action) + '</button>' : '');
     region.appendChild(t);
-    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () { t.remove(); if (typeof onAction === 'function') onAction(); else toast('Undone'); });
+    if (!region._back) { region._back = true; region.addEventListener('focusin', function (e) { if (e.relatedTarget && !region.contains(e.relatedTarget)) region._from = e.relatedTarget; }); }
+    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () {
+      var from = region._from; t.remove(); if (typeof onAction === 'function') onAction(); else toast('Undone');
+      /* the toast (and the focused button) is gone: put focus back where it was, else on the page heading, never <body> */
+      var a = document.activeElement;
+      if (!a || a === document.body || !a.isConnected) {
+        if (from && from.isConnected && from !== document.body && from.focus) from.focus();
+        else { var h = $('h1'); if (h) { if (!h.hasAttribute('tabindex')) h.tabIndex = -1; h.focus(); } }
+      }
+    });
     while (region.children.length > 3) region.removeChild(region.firstChild);
     setTimeout(function () { t.remove(); }, action ? 8000 : 4200);
   }
@@ -214,11 +240,15 @@
       el.classList.toggle('n-tabs--more-end', max > 1 && x < max - 1);
     };
     if (!el._cue) {
-      el._cue = true; el.addEventListener('scroll', set, { passive: true }); window.addEventListener('resize', set);
-      if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+      el._cue = true; el.addEventListener('scroll', set, { passive: true });
+      cues = cues.filter(function (c) { return c.el.isConnected || !c.seen; }); cues.forEach(function (c) { if (c.el.isConnected) c.seen = true; });
+      cues.push({ el: el, set: set, seen: el.isConnected });
+      if (!cueWired) { cueWired = true; window.addEventListener('resize', function () { cues = cues.filter(function (c) { if (c.el.isConnected) { c.seen = true; return true; } return !c.seen; }); cues.forEach(function (c) { if (c.el.isConnected) c.set(); }); }); }
+      if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (!el.isConnected) { ro.disconnect(); return; } set(); }); ro.observe(el); }
     }
     set();
   }
+  var cues = [], cueWired = false;
   function selectTab(tab) {
     var list = tab.closest('[role="tablist"]');
     $$('[role="tab"]', list).forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; var p = $('#' + t.getAttribute('aria-controls')); if (p) p.hidden = !on; });
@@ -422,7 +452,7 @@
       wireTip(plot, cfg);
     }
     if (toggle) toggle.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; showTable = b.getAttribute('data-v') === 'table'; $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); render(); });
-    if (window.ResizeObserver) { var last = 0; new ResizeObserver(function () { var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }).observe(plot); }
+    if (window.ResizeObserver) { var last = 0, ro = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot); }
     render();
   }
   function wireTip(plot, cfg) {
@@ -645,7 +675,7 @@
     });
   }
 
-  window.NayaUI = { init: init, tabsCue: tabsCue, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
+  window.NayaUI = { init: init, safeHref: safeHref, tabsCue: tabsCue, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
   window.NayaTable = NayaTable;
   window.NayaChart = { bar: bar, line: line, hbar: hbar, heat: heat };
   window.NayaCalendar = NayaCalendar;
@@ -674,6 +704,9 @@
   var icon = function (n, cls) { return '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#ni-' + n + '"/></svg>'; };
   var reduce = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
   var toast = function (m, a, f) { if (window.NayaUI && window.NayaUI.toast) window.NayaUI.toast(m, a, f); };
+  var safeUrl = function (v) { return window.NayaUI && window.NayaUI.safeHref ? window.NayaUI.safeHref(v) : '#'; };
+  /* one handler per event type per element: mounting a card on the same element again replaces the old handler */
+  function bind(el, type, fn) { var h = el._naH || (el._naH = {}); if (h[type]) el.removeEventListener(type, h[type]); h[type] = fn; el.addEventListener(type, fn); }
   var seq = 0;
   var uid = function (p) { seq += 1; return 'na-' + p + '-' + seq; };
   var first = function (n) { return String(n || '').split(' ')[0]; };
@@ -713,7 +746,7 @@
     if (typeof s === 'string') s = { label: s };
     if (s.state === 'denied') return '<span class="n-source n-source--denied">' + icon('lock', 'ic--sm') + '<span>' + esc(s.label) + '</span><span class="n-source__note">' + esc(s.note || 'You can\'t open this record') + '</span></span>';
     var stale = s.state === 'stale';
-    return '<a class="n-source' + (stale ? ' n-source--stale' : '') + '" href="' + esc(s.href || '#') + '">' + icon(stale ? 'alert' : 'file', 'ic--sm') + '<span>' + esc(s.label) + '</span>' + (stale ? '<span class="n-source__note">' + esc(s.note || 'Changed since Naya read it') + '</span>' : '') + '</a>';
+    return '<a class="n-source' + (stale ? ' n-source--stale' : '') + '" href="' + esc(safeUrl(s.href || '#')) + '">' + icon(stale ? 'alert' : 'file', 'ic--sm') + '<span>' + esc(s.label) + '</span>' + (stale ? '<span class="n-source__note">' + esc(s.note || 'Changed since Naya read it') + '</span>' : '') + '</a>';
   }
   function sources(arr, label) {
     if (!arr || !arr.length) return '';
@@ -740,7 +773,7 @@
   }
   function wireAnswer(el) {
     if (el._naWired) return; el._naWired = true;
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       if (ev.target.closest('[data-na="stop"]')) { if (el._na) el._na.stop(); return; }
       var a = ev.target.closest('[data-na-act]'); if (!a) return;
       var act = ((el._cfg || {}).actions || [])[+a.getAttribute('data-na-act')];
@@ -811,6 +844,7 @@
     c = c || {};
     var id = uid('act'), me = c.me || 'Aarav Rao', undoTimer = null;
     var st = { state: c.state || 'draft', prev: 'draft', text: c.draft == null ? null : String(c.draft), reason: '', attest: false, err: '', when: c.when || clock(), undo: true };
+    var dead = false; if (el._naStop) el._naStop(); el._naStop = function () { dead = true; clearTimeout(undoTimer); };
     var view = shell(el, 'n-action' + (c.pay ? ' n-action--pay' : ''), id);
     var gateOk = function () { return !c.pay || (c.need === 'attest' ? st.attest : st.reason.trim().length >= 3); };
     var doneText = function () { return (c.doneVerb || 'Sent') + ' by ' + first(me) + ', ' + st.when + ' · drafted by Naya'; };
@@ -850,12 +884,12 @@
     function render(focus) { el.classList.toggle('is-collapsed', st.state === 'dismissed'); paint(el, view, html(), focus); }
     function set(state, focus) { if (state !== 'dismissed') st.prev = state; st.state = state; render(focus); }
     function finish() {
-      st.when = clock(); st.undo = true; set('done', '[data-na-focus]'); say(el, doneText());
+      if (dead) return; st.when = clock(); st.undo = true; set('done', '[data-na-focus]'); say(el, doneText());
       clearTimeout(undoTimer);
       undoTimer = setTimeout(function () { if (st.state !== 'done') return; st.undo = false; render(); }, c.undoFor || 30000);
       if (typeof c.onDone === 'function') c.onDone({ text: st.text, reason: st.reason });
     }
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na');
       if (a === 'confirm') {
@@ -870,7 +904,7 @@
       else if (a === 'restore') { set(st.prev, '#' + id + '-t'); }
       else if (a === 'undo') { clearTimeout(undoTimer); set('draft', '#' + id + '-t'); say(el, c.undoText || 'Undone. Nothing was changed.'); if (typeof c.onUndo === 'function') c.onUndo(); }
     });
-    el.addEventListener('input', function (ev) {
+    bind(el, 'input', function (ev) {
       var a = ev.target.getAttribute('data-na');
       if (a === 'reason') st.reason = ev.target.value; else if (a === 'attest') st.attest = ev.target.checked; else return;
       var b = $('[data-na="confirm"]', view); if (b) { if (gateOk()) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true'); }
@@ -888,6 +922,7 @@
     var id = uid('apr'), undoTimer = null;
     var chain = (c.chain || []).map(function (p) { var q = {}; for (var k in p) q[k] = p[k]; return q; });
     var st = { state: c.state || 'you', compose: null, note: c.note || '', err: '', attest: false, comments: (c.comments || []).slice(), result: c.resultText || '', undo: false };
+    var dead = false; if (el._naStop) el._naStop(); el._naStop = function () { dead = true; clearTimeout(undoTimer); };
     var view = shell(el, 'n-approval', id);
     var mine = function () { return chain.filter(function (p) { return p.you; })[0]; };
     var waitingOn = function () { var p = chain.filter(function (x) { return x.status === 'current'; })[0]; return p ? p.name : 'the next approver'; };
@@ -931,13 +966,15 @@
     function render(focus) { paint(el, view, html(), focus); }
     function grab() { var ta = $('[data-na="note"]', view); if (ta) st.note = ta.value; }
     function undoable() { st.undo = true; clearTimeout(undoTimer); undoTimer = setTimeout(function () { st.undo = false; render(); }, c.undoFor || 30000); }
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na'), me = mine(), when = clock();
       if (a === 'approve') {
+        if (st.state !== 'you' || st.busy) return; /* a second click while the first is saving must not approve again */
         if (c.pay && !st.attest) { st.err = 'Tick the box to confirm you reviewed the run first.'; render('[data-na="attest"]'); return; }
-        t.setAttribute('aria-busy', 'true');
+        st.busy = true; t.setAttribute('aria-busy', 'true');
         setTimeout(function () {
+          if (dead) return; st.busy = false;
           if (me) { me.status = 'done'; me.when = when; }
           var nx = chain.filter(function (p) { return p.status === 'next'; })[0]; if (nx) nx.status = 'current';
           st.state = 'approved'; st.err = ''; st.result = 'Approved by you, ' + when + '. ' + (nx ? nx.name + ' approves next.' : 'All approvals are in.'); undoable();
@@ -962,7 +999,7 @@
         st.state = 'you'; st.attest = false; st.undo = false; render('#' + id + '-t'); say(el, 'Undone. The request is waiting on you again.');
       }
     });
-    el.addEventListener('input', function (ev) {
+    bind(el, 'input', function (ev) {
       if (ev.target.getAttribute('data-na') !== 'attest') return;
       st.attest = ev.target.checked; var b = $('[data-na="approve"]', view);
       if (b) { if (st.attest) { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); } else b.setAttribute('aria-disabled', 'true'); }
@@ -981,6 +1018,7 @@
     var steps = (c.steps || []).map(function (s) { return { label: s.label, note: s.note || '', status: s.status || 'todo', ms: s.ms || 1400, wait: s.wait, fail: s.fail, doneNote: s.doneNote }; });
     var handName = nameOf(c.handTo);
     var st = { state: c.state || 'running', result: c.when || '' };
+    if (el._naStop) el._naStop(); el._naStop = function () { clearTimeout(timer); st.state = 'cancelled'; };
     var view = shell(el, 'n-agentrun', id);
     var names = function (f) { return steps.filter(f).map(function (s) { return s.label; }); };
     function derive() {
@@ -1011,11 +1049,11 @@
       if (s === 'waiting') {
         var w = steps.filter(function (x) { return x.status === 'waiting'; })[0] || {}, wt = w.wait || {};
         h += '<div class="n-agent-sum n-agent-sum--warn"><p><b>Naya needs a decision.</b> ' + esc(wt.text || '') + '</p></div><div class="n-agent-acts">' +
-          (wt.href ? '<a class="n-btn n-btn--primary" href="' + esc(wt.href) + '" data-na="decide">' + esc(wt.label || 'Open the decision') + '</a>' : btn('primary', 'decide', esc(wt.label || 'Open the decision'))) + btn('ghost', 'cancel', 'Cancel job') + '</div>';
+          (wt.href ? '<a class="n-btn n-btn--primary" href="' + esc(safeUrl(wt.href)) + '" data-na="decide">' + esc(wt.label || 'Open the decision') + '</a>' : btn('primary', 'decide', esc(wt.label || 'Open the decision'))) + btn('ghost', 'cancel', 'Cancel job') + '</div>';
       }
       if (s === 'failed') h += summary() + (st.handed ? done(st.handed) : '<div class="n-agent-acts">' + btn('primary', 'retry', 'Retry ' + esc(lowerFirst(names(function (x) { return x.status === 'failed'; })[0] || 'the step'))) + (handName ? btn('secondary', 'hand', 'Hand to ' + esc(handName)) : '') + '</div>');
       if (s === 'cancelled') h += summary();
-      if (s === 'done') h += '<div class="n-agent-done">' + icon('check', 'ic--sm') + '<p tabindex="-1" data-na-focus>' + esc(c.doneText || 'Done. Nothing changes until a person approves it.') + '</p></div>' + (c.open ? '<div class="n-agent-acts"><a class="n-btn n-btn--primary" href="' + esc(c.open.href || '#') + '">' + esc(c.open.label) + '</a></div>' : '');
+      if (s === 'done') h += '<div class="n-agent-done">' + icon('check', 'ic--sm') + '<p tabindex="-1" data-na-focus>' + esc(c.doneText || 'Done. Nothing changes until a person approves it.') + '</p></div>' + (c.open ? '<div class="n-agent-acts"><a class="n-btn n-btn--primary" href="' + esc(safeUrl(c.open.href || '#')) + '">' + esc(c.open.label) + '</a></div>' : '');
       return h;
     }
     function render(focus) { paint(el, view, html(), focus); }
@@ -1038,7 +1076,7 @@
         step(i, 'done', x.doneNote || x.note); advance();
       }, x.ms);
     }
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na'), i = cur();
       if (a === 'start') { st.state = 'running'; render('#' + id + '-t'); advance(); if (typeof c.onStart === 'function') c.onStart(); }
@@ -1076,12 +1114,12 @@
       if (hand && c.context) h += '<div class="n-field"><p class="n-agent-label" id="' + id + '-cx">' + esc(hand.name) + ' will get</p><div class="n-agent-sum" aria-labelledby="' + id + '-cx" role="group">' + list(c.context) + '</div></div>';
       h += '<div class="n-agent-acts">';
       if (kind === 'retry') h += btn('primary', 'retry', esc(c.retryLabel || 'Retry'), st.state === 'busy' ? ' aria-busy="true" aria-disabled="true"' : '');
-      if (kind === 'scope' && c.open) h += '<a class="n-btn n-btn--primary" href="' + esc(c.open.href || '#') + '">' + esc(c.open.label) + '</a>';
+      if (kind === 'scope' && c.open) h += '<a class="n-btn n-btn--primary" href="' + esc(safeUrl(c.open.href || '#')) + '">' + esc(c.open.label) + '</a>';
       if (hand) h += btn(kind === 'permission' ? 'primary' : 'secondary', 'hand', 'Hand to ' + esc(hand.name), st.state === 'busy' ? ' disabled' : '');
       return h + '</div>';
     }
     function render(focus) { paint(el, view, html(), focus); }
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na');
       if (a === 'retry') {
@@ -1111,7 +1149,7 @@
         '<div class="n-agent-acts">' + btn('secondary', 'act', esc(c.action || 'Open')) + btn('ghost', 'later', 'Not now') + '</div></div>';
     }
     function render(focus) { el.classList.toggle('is-collapsed', st.state === 'later'); paint(el, view, html(), focus); }
-    el.addEventListener('click', function (ev) {
+    bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na');
       if (a === 'act') { if (typeof c.onAction === 'function') c.onAction(); else toast(c.actionToast || 'Draft ready. Review it before it goes.'); }
@@ -1194,6 +1232,13 @@
   var uid = 0;
   var nid = function (p) { uid += 1; return p + '-' + uid; };
   var PHONE = '(max-width:760px)';
+  /* registry: one shared document or window listener for many components; entries whose element left the page are dropped */
+  function registry() {
+    var list = [];
+    function prune() { list = list.filter(function (x) { if (x.el.isConnected) { x.seen = true; return true; } return !x.seen; }); }
+    return { add: function (el, fn) { prune(); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
+  }
+  var dockReg = registry();
 
   /* ---------- 1. multi-select people picker ----------
      Markup: .n-field.n-combo.n-combo--multi > label.n-label[for] + .n-combo__box > (ul.n-combo__chips + input[role=combobox])
@@ -1306,7 +1351,8 @@
       aside.setAttribute('data-collapsed', String(aside.getAttribute('data-collapsed') !== 'true')); setToggle(); tg.focus();
     });
     if (ob) ob.addEventListener('click', function () { if (phone) NayaUI.open(aside, ob); else { aside.setAttribute('data-collapsed', 'false'); setToggle(); var h = $('h2', aside); if (h) { h.tabIndex = -1; h.focus(); } } });
-    if (mq.addEventListener) mq.addEventListener('change', apply); else mq.addListener(apply);
+    dockReg.add(el, apply);
+    if (!dockReg.hooked) { dockReg.hooked = true; var gmq = window.matchMedia(PHONE), fire = function () { dockReg.each(); }; if (gmq.addEventListener) gmq.addEventListener('change', fire); else gmq.addListener(fire); }
     apply();
   }
 
@@ -1373,7 +1419,7 @@
       wireTip(plot, cfg.categories.length, o);
     }
     if (toggle) toggle.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; showTable = b.getAttribute('data-v') === 'table'; $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
-    if (window.ResizeObserver) { var last = 0; new ResizeObserver(function () { var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }).observe(plot); }
+    if (window.ResizeObserver) { var last = 0, ro = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot); }
     render();
   }
   function wireTip(plot, n, o) {
@@ -1510,8 +1556,9 @@
     }
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (String(list[i].id) === String(id)) return list[i]; var r = find(list[i].children || [], id); if (r) return r; } return null; }
     function draw(refocus) {
+      if (!cfg.goals || !cfg.goals.length) { el.innerHTML = '<div class="n-empty n-empty--plate"><p><b>No goals yet for this cycle.</b></p></div>'; return; }
       el.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + walk(cfg.goals, 1, null, false, []).map(row).join('') + '</ul>';
-      var f = focusId && $('[data-g="' + focusId + '"]:not([hidden])', el); f = f || $('[role="treeitem"]', el); f.tabIndex = 0;
+      var f = focusId && $('[data-g="' + focusId + '"]:not([hidden])', el); f = f || $('[role="treeitem"]', el); if (!f) return; f.tabIndex = 0;
       if (refocus) f.focus();
     }
     var visible = function () { return $$('[role="treeitem"]:not([hidden])', el); };
@@ -1588,6 +1635,9 @@
     });
     /* drag: only from the grip; keyboard and touch use the Move buttons */
     el.addEventListener('pointerdown', function (e) { var g = e.target.closest('.n-checklist__grip'); if (g) g.parentNode.draggable = true; });
+    var undrag = function () { $$('[data-id]', el).forEach(function (x) { x.draggable = false; }); };
+    el.addEventListener('pointerup', undrag);
+    el.addEventListener('pointercancel', function () { setTimeout(function () { if (!dragId) undrag(); }, 60); }); /* a started drag also cancels the pointer; dragend cleans up then */
     el.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-id]'); if (!li) return; dragId = li.getAttribute('data-id'); li.classList.add('is-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
     el.addEventListener('dragover', function (e) { if (!dragId) return; var li = e.target.closest('[data-id]'); if (!li) return; e.preventDefault(); $$('.is-over', el).forEach(function (x) { x.classList.remove('is-over'); }); li.classList.add('is-over'); });
     el.addEventListener('drop', function (e) {
@@ -1645,14 +1695,24 @@
 
   /* ---------- 8. record comments with @mentions ----------
      cfg: label, me, people [{ name, sub }], comments [{ id, author, time, text, mine, edited }], empty, placeholder */
+  /* pure: every @Name in text, one pass, longest name first, on word boundaries -> [{ name, at }] (at = index of the @).
+     "@Ravi Kumar" is one mention of "Ravi Kumar", never also of "Ravi". */
+  function mentionScan(text, names) {
+    var sorted = (names || []).filter(Boolean).slice().sort(function (a, b) { return b.length - a.length; }), out = [], m;
+    if (!sorted.length) return out;
+    var re = new RegExp('(^|[^A-Za-z0-9_@])@(' + sorted.map(function (n) { return String(n).replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }).join('|') + ')(?![A-Za-z0-9_])', 'g');
+    text = String(text == null ? '' : text);
+    while ((m = re.exec(text))) out.push({ name: m[2], at: m.index + m[1].length });
+    return out;
+  }
   function NayaComments(el, cfg) {
     var base = el.id || nid('cm'), list = cfg.comments, people = cfg.people || [], k = 0, act = -1, hits = [], lastHits = -1;
     list.forEach(function (c) { if (c.id == null) { k++; c.id = base + '-c' + k; } });
-    var names = people.map(function (p) { return p.name; }).sort(function (a, b) { return b.length - a.length; });
+    var names = people.map(function (p) { return p.name; });
     function rich(text) {
-      var out = esc(text);
-      names.forEach(function (nm) { out = out.split('@' + esc(nm)).join('<span class="n-mention">@' + esc(nm) + '</span>'); });
-      return out;
+      text = String(text == null ? '' : text); var out = '', last = 0;
+      mentionScan(text, names).forEach(function (m) { out += esc(text.slice(last, m.at)) + '<span class="n-mention">@' + esc(m.name) + '</span>'; last = m.at + 1 + m.name.length; });
+      return out + esc(text.slice(last));
     }
     function item(c) {
       return '<li data-c="' + esc(c.id) + '"><span class="n-avatar" ' + (c.mine ? '' : 'data-tint="1" ') + 'aria-hidden="true">' + esc(initials(c.author)) + '</span><div>' +
@@ -1712,7 +1772,7 @@
       ta.setAttribute('aria-describedby', base + '-hint');
       k++; var c = { id: base + '-c' + k + 'n', author: cfg.me, time: cfg.now || 'Just now', text: v, mine: true };
       list.push(c); ta.value = ''; draw(); ta.focus();
-      var who = names.filter(function (nm) { return v.indexOf('@' + nm) > -1; });
+      var who = []; mentionScan(v, names).forEach(function (m) { if (who.indexOf(m.name) < 0) who.push(m.name); });
       say('Comment posted.' + (who.length ? ' ' + who.join(' and ') + (who.length === 1 ? ' gets' : ' get') + ' a notification.' : ''));
     });
     wrap.addEventListener('click', function (e) {
@@ -1751,6 +1811,7 @@
   window.NayaGoals = NayaGoals;
   window.NayaChecklist = NayaChecklist;
   window.NayaViewer = NayaViewer;
+  NayaComments.mentions = mentionScan;
   window.NayaComments = NayaComments;
 })();
 
@@ -1776,6 +1837,13 @@
   var initials = function (name) { return String(name).split(' ').map(function (p) { return p.charAt(0); }).slice(0, 2).join(''); };
   var toast = function (m) { if (W.NayaUI && W.NayaUI.toast) W.NayaUI.toast(m); };
   var seq = 0;
+  /* registry: one shared document or window listener for many components; entries whose element left the page are dropped */
+  function registry() {
+    var list = [];
+    function prune() { list = list.filter(function (x) { if (x.el.isConnected) { x.seen = true; return true; } return !x.seen; }); }
+    return { add: function (el, fn) { prune(); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
+  }
+  var selReg = registry(), dragReg = registry(), phoneReg = registry();
   var phone = function () { return hasDoc && W.matchMedia && W.matchMedia('(max-width:760px)').matches; };
 
   /* ---------- dates and times (pure) ---------- */
@@ -1840,7 +1908,8 @@
   function safeHref(attrs) {
     var m = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs || ''); if (!m) return '';
     var v = decode(m[1] != null ? m[1] : m[2] != null ? m[2] : m[3]).replace(/[\u0000-\u0020\u007f-\u009f]/g, '');
-    return /^(https?:\/\/[^\/\s]|mailto:[^\s])/i.test(v) ? v : '';
+    var h = W.NayaUI && W.NayaUI.safeHref ? W.NayaUI.safeHref(v, { absolute: true }) : '#'; /* the one link rule lives in NayaUI.safeHref */
+    return h === '#' ? '' : h;
   }
   var textPart = function (s) { return s.replace(/&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   /* Keep only p, br, strong, em, ul, ol, li and a[href^=http(s)|mailto]. b/i/div become strong/em/p.
@@ -1953,7 +2022,8 @@
     area.addEventListener('input', changed);
     el.addEventListener('click', function (e) { if (e.target.closest('[data-retry]')) save(); });
     if (cfg.labelledby) { var lab = document.getElementById(cfg.labelledby); if (lab) lab.addEventListener('click', function () { area.focus(); }); }
-    document.addEventListener('selectionchange', sync);
+    selReg.add(el, sync);
+    if (!selReg.hooked) { selReg.hooked = true; document.addEventListener('selectionchange', function () { selReg.each(); }); }
 
     var api = {
       getHTML: function () { return sanitize(area.innerHTML); },
@@ -2006,16 +2076,25 @@
       s.it.classList.remove('is-placeholder'); o.show(null); suppress = true; setTimeout(function () { suppress = false; }, 0);
       if (commit && s.t) o.drop(s.it, s.t);
     }
-    W.addEventListener('pointermove', function (e) {
+    var onMove = function (e) {
       if (!st || e.pointerId !== st.id) return;
       if (!st.on) { if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) < 6) return; begin(e); }
       e.preventDefault();
       ghost.style.left = (e.clientX - st.ox) + 'px'; ghost.style.top = (e.clientY - st.oy) + 'px';
       st.t = o.over(e.clientX, e.clientY, st.it); o.show(st.t);
-    }, { passive: false });
-    W.addEventListener('pointerup', function (e) { if (st && e.pointerId === st.id) end(true); });
-    W.addEventListener('pointercancel', function (e) { if (st && e.pointerId === st.id) end(false); });
-    W.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st && st.on) { e.preventDefault(); end(false); } });
+    };
+    var onUp = function (e) { if (st && e.pointerId === st.id) end(true); };
+    var onCancel = function (e) { if (st && e.pointerId === st.id) end(false); };
+    var onKey = function (e) { if (e.key === 'Escape' && st && st.on) { e.preventDefault(); end(false); } };
+    var fns = { move: onMove, up: onUp, cancel: onCancel, key: onKey };
+    dragReg.add(root, function (type, e) { fns[type](e); });
+    if (!dragReg.hooked) {
+      dragReg.hooked = true; /* one window listener per event for every board and 9-box; removed roots drop out of the registry */
+      W.addEventListener('pointermove', function (e) { dragReg.each('move', e); }, { passive: false });
+      W.addEventListener('pointerup', function (e) { dragReg.each('up', e); });
+      W.addEventListener('pointercancel', function (e) { dragReg.each('cancel', e); });
+      W.addEventListener('keydown', function (e) { dragReg.each('key', e); });
+    }
     root.addEventListener('click', function (e) { if (suppress) { e.preventDefault(); e.stopPropagation(); } }, true);
     return { active: function () { return !!(st && st.on); } };
   }
@@ -2372,6 +2451,7 @@
     function render(refocus) {
       isPhone = phone();
       var ds = days(), step = (st.view === 'day' || isPhone) ? 1 : 7;
+      st.fd = Math.max(0, Math.min(st.fd, ds.length - 1)); st.fr = Math.max(0, Math.min(st.fr, ROWS - 1)); /* the roving stop must exist after Week to Day */
       var head = '<div class="n-timegrid__head"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-tg="prev" aria-label="Previous ' + (step === 1 ? 'day' : 'week') + '">' + icon('chev-l', 'ic--sm') + '</button>' +
         '<h3 id="' + uid + '-t">' + esc(title()) + '</h3><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-tg="next" aria-label="Next ' + (step === 1 ? 'day' : 'week') + '">' + icon('chev-r', 'ic--sm') + '</button>' +
         (today ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-tg="today">Today</button>' : '') +
@@ -2479,7 +2559,10 @@
       }
     });
     if (send) send.addEventListener('click', function () { if (cfg.onSend) cfg.onSend(chosen()); });
-    if (hasDoc && W.matchMedia) { var mq = W.matchMedia('(max-width:760px)'); var re = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', re); else if (mq.addListener) mq.addListener(re); }
+    if (hasDoc && W.matchMedia) {
+      phoneReg.add(el, function () { render(); });
+      if (!phoneReg.hooked) { phoneReg.hooked = true; var mq = W.matchMedia('(max-width:760px)'), fire = function () { phoneReg.each(); }; if (mq.addEventListener) mq.addEventListener('change', fire); else if (mq.addListener) mq.addListener(fire); }
+    }
     render();
     return { selected: chosen, setDate: function (d) { st.date = d; render(); }, setView: function (v) { st.view = v; render(); } };
   }

@@ -93,7 +93,52 @@ test('decisions on blocking tasks are frozen while the run is locked', () => {
   const D = load(); clearBlockers(D); D.lockRun({ at });
   assert.equal(D.decide('kavya', 'hold', { note: 'x' }).error, 'locked');
   assert.equal(D.undoDecision('kavya', null).error, 'locked');
-  assert.equal(D.decide('december', 'done').prev, null, 'simple tasks still close');
+  assert.equal(D.decide('december', 'done').error, 'locked', 'no decision changes while the run is locked');
+});
+
+test('finding 1: a pay decision on a task that does not block is frozen too, after lock and after sign-off', () => {
+  const D = load(); clearBlockers(D); D.lockRun({ at });
+  assert.equal(D.decide('form12bb', 'regime').error, 'locked');
+  D.signOff({ attest: [true, true], at });
+  assert.equal(D.decide('form12bb', 'regime').error, 'locked');
+  assert.equal(D.decide('tanvi-fnf', 'done').error, 'locked');
+  assert.equal(D.decisionOf('form12bb'), null);
+});
+
+test('finding 2: pay fields of a profile can’t change while the run is locked; other fields can', () => {
+  const D = load(), p = D.person.harsh;
+  assert.deepEqual(plain(D.payEditProblems(p, { start: '2026-12-01' })), {}, 'open run: no problem');
+  clearBlockers(D); D.lockRun({ at });
+  const e = D.payEditProblems(p, { start: '2026-12-01', position: 'Lead designer', regime: p.regime });
+  assert.deepEqual(Object.keys(e), ['start']);
+  assert.match(e.start, /^Run v1 is locked\. Unlock it on Payroll to change pay for November\.$/);
+});
+
+test('finding 3: leaving a hold is a pay change: it needs a reason and keeps the hold in the history', () => {
+  const D = load();
+  D.decide('kavya', 'hold', { at, note: 'fraud check' });
+  assert.match(D.liftOf('kavya', 'ask').text, /^This lifts the hold on Kavya’s pay\./);
+  assert.equal(D.decide('kavya', 'ask').error, 'reason');
+  assert.equal(D.decisionOf('kavya').choice, 'hold');
+  D.decide('kavya', 'pay', { at, note: 'Bank letter received' });
+  const d = D.decisionOf('kavya');
+  assert.equal(d.choice, 'pay'); assert.equal(d.earlier[0].choice, 'hold'); assert.equal(d.earlier[0].note, 'fraud check');
+  /* chat: a reminder on a held task is a pay card that needs a reason */
+  const E = load(); E.decide('kavya', 'hold', { at, note: 'fraud check' });
+  const a = E.chat.reply('Remind Kavya to fix her bank name');
+  assert.equal(a.card.pay, true); assert.equal(a.card.need, 'reason'); assert.match(a.card.consequence, /lifts the hold/);
+  assert.equal(E.chat.commit(a.card, { text: a.card.draft }).error, 'reason');
+  assert.equal(E.decisionOf('kavya').choice, 'hold');
+});
+
+test('finding 4: an undo only undoes the decision it was issued for', () => {
+  const D = load();
+  const r1 = D.decide('kavya', 'ask', { at });
+  const r2 = D.decide('kavya', 'pay', { at });
+  assert.equal(D.undoDecision('kavya', r1.prev, r1.decision).error, 'changed');
+  assert.equal(D.decisionOf('kavya').choice, 'pay');
+  assert.deepEqual(plain(D.undoDecision('kavya', r2.prev, r2.decision)), {});
+  assert.equal(D.decisionOf('kavya').choice, 'ask');
 });
 
 test('pay on hold comes off what goes to the bank, and undo puts it back', () => {

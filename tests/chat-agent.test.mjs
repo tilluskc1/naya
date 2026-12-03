@@ -28,6 +28,21 @@ test('intent matcher: loose keywords, not exact strings', () => {
   assert.equal(m('Remind Rohit about Pooja’s claim').person, 'pooja', 'the person the item is about');
 });
 
+test('finding 8: a reminder needs a reminding verb; negated holds never draft a hold', () => {
+  const D = load(), m = (q) => D.chat.match(q);
+  for (const q of ['Tell me about Harsh', 'message about Kavya', 'tell Kavya something']) assert.notEqual(m(q).intent, 'remind', q);
+  for (const q of ['nudge Harsh about Form 124', 'chase Kavya', 'ping Harsh', 'follow up with Kavya', 'ask Kavya for a bank letter']) assert.equal(m(q).intent, 'remind', q);
+  for (const q of ["Don't hold Kavya's pay", 'do not hold Kavya', 'Hold off on Kavya', 'never hold Kavya’s pay']) {
+    assert.equal(m(q).intent, 'nohold', q);
+    const a = D.chat.reply(q); assert.equal(a.card, undefined, q); assert.match(a.text, /not on hold/, q);
+  }
+  D.decide('kavya', 'hold', { at, note: 'fraud check' });
+  assert.equal(m("Don't hold Kavya's pay").intent, 'pay', 'held: the pay card, which needs a reason');
+  const p = D.chat.reply("Don't hold Kavya's pay");
+  assert.equal(p.card.option, 'pay'); assert.equal(p.card.need, 'reason'); assert.match(p.card.consequence, /^This lifts the hold on Kavya’s pay\./);
+  assert.match(p.card.affects, /\{run\}/, 'the run version is filled in when the card is shown');
+});
+
 test('answers carry figures read from NayaData at answer time, with sources', () => {
   const D = load();
   const nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10');
@@ -54,7 +69,7 @@ test('a decision made in chat changes the run counts, and undo reverses it', () 
   assert.equal(a.card.type, 'action'); assert.equal(a.card.pay, true); assert.equal(a.card.need, 'reason');
   assert.equal(D.chat.commit(a.card, { reason: ' ' }).error, 'reason', 'holding pay needs a reason');
   assert.equal(D.counts().blocking, 4);
-  assert.deepEqual(JSON.parse(JSON.stringify(D.chat.commit(a.card, { reason: 'Bank letter not received', at }))), { prev: null });
+  assert.equal(D.chat.commit(a.card, { reason: 'Bank letter not received', at }).prev, null);
   assert.deepEqual(JSON.parse(JSON.stringify(D.counts())), { people: 72, notReady: 3, ready: 69, todo: 6, blocking: 3 });
   assert.equal(D.payStatusOf(D.person.kavya, D.notReadyIds()), 'On hold');
   assert.equal(D.decisionOf('kavya').note, 'Bank letter not received');

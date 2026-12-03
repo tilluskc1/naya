@@ -23,7 +23,9 @@ test('half days count 0.5 on the first and last working day', () => {
   assert.equal(D.workingDays('2026-12-07', '2026-12-09', true, true), 2);
   assert.equal(D.workingDays('2026-12-04', '2026-12-07', true, true), 1);
   assert.equal(D.workingDays('2026-12-05', '2026-12-07', true, false), 1, 'a half day on a Saturday changes nothing');
-  assert.equal(D.workingDays('2026-12-07', '2026-12-07', false, true), 1, 'on a single day only the first-day half applies');
+  assert.equal(D.workingDays('2026-12-07', '2026-12-07', false, true), 0.5, 'finding 6: on a single day either switch is the one half day');
+  assert.equal(D.workingDays('2026-12-07', '2026-12-07', true, true), 0.5, 'and it counts once');
+  assert.equal(D.leaveCheck({ type: 'casual', start: '2026-12-07', end: '2026-12-07', halfEnd: true }).days, 0.5);
 });
 
 test('year end is counted across 31 Dec and 1 Jan', () => {
@@ -59,6 +61,17 @@ test('overlap with my own request, then cancel and undo', () => {
   undo();
   assert.equal(D.timeoff.requests.find((r) => r.id === 'TO-900').status, 'Pending');
   assert.equal(D.timeoff.mine.casual.pending, 2);
+});
+
+test('finding 10: undo of a cancel refuses when a newer request now clashes', () => {
+  const D = load();
+  D.addRequest({ id: 'TO-900', person: 'aarav', type: 'casual', start: '2026-12-14', end: '2026-12-14', days: 1, note: '', status: 'Pending' });
+  const undo = D.cancelRequest('TO-900');
+  D.addRequest({ id: 'TO-901', person: 'aarav', type: 'casual', start: '2026-12-14', end: '2026-12-14', days: 1, note: '', status: 'Pending' });
+  const r = undo();
+  assert.match(r.error, /^Can’t restore it\. You already have casual leave/);
+  assert.equal(D.timeoff.requests.find((x) => x.id === 'TO-900').status, 'Canceled');
+  assert.equal(D.timeoff.mine.casual.pending, 1);
 });
 
 test('seed data uses days, never hours, and real contact names', () => {
