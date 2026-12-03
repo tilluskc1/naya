@@ -1,0 +1,224 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+/* Performance (D.perf): the H2 2026 review cycle, goals, 1:1s and calibration. Loads in Node with only { window }. */
+const load = () => {
+  const window = {}, ctx = { window };
+  vm.runInNewContext(readFileSync(new URL('../app/data.js', import.meta.url), 'utf8'), ctx);
+  vm.runInNewContext(readFileSync(new URL('../app/modules/performance.data.js', import.meta.url), 'utf8'), ctx);
+  return window.NayaData;
+};
+/* objects come from another vm realm: compare plain copies */
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const same = (a, b, m) => assert.deepEqual(plain(a), plain(b), m);
+const full = (P) => ({
+  ratings: { delivery: 4, quality: 3, collab: 4, ownership: 3 }, na: { leading: true },
+  answers: { q1: '<p>Shipped the work.</p>', q2: '<p>Own the next thing.</p>', q3: '' }, overall: 3, summary: 'Solid half.'
+});
+
+test('cycle, counts and exclusions', () => {
+  const D = load(), P = D.perf, c = P.counts();
+  assert.equal(P.cycle.name, 'H2 2026 review');
+  assert.equal(P.cycle.stage(), 'manager');
+  assert.equal(c.people, 72);
+  assert.equal(c.inCycle, 68);
+  assert.equal(c.tooNew, 3);
+  assert.equal(c.managerOpen, 6);
+  assert.equal(c.managersOpen, 4);
+  assert.equal(c.overdue, 3);
+  assert.equal(c.dueLabel, 'Fri 27 Nov');
+  assert.equal(c.shareLabel, 'Tue 8 Dec');
+  assert.equal(c.selfDone + c.selfLate, c.inCycle);
+  assert.equal(c.managerDone + c.managerOpen, c.inCycle);
+  ['kavya', 'ishita', 'harsh'].forEach((id) => { const r = P.reviewOf(id); assert.equal(P.inCycle(r), false); assert.equal(r.reason, 'Too new to review'); });
+  assert.equal(P.list().length, 72);
+});
+
+test('data is the same on every load (no randomness)', () => {
+  const a = load().perf, b = load().perf;
+  same(a.counts(), b.counts());
+  same(a.distribution(null, 'manager'), b.distribution(null, 'manager'));
+  assert.equal(JSON.stringify(a.goalTree()), JSON.stringify(b.goalTree()));
+  assert.equal(JSON.stringify(a.reviewOf('pooja')), JSON.stringify(b.reviewOf('pooja')));
+});
+
+test('statuses are a word plus a tone', () => {
+  const P = load().perf;
+  const s = P.selfStatus(P.reviewOf('nikhil-qureshi')), m = P.mgrStatus(P.reviewOf('riya-bhat'));
+  assert.equal(s.word, 'Overdue'); assert.equal(s.tone, 'danger');
+  assert.ok(m.word && m.tone);
+  assert.equal(P.mgrStatus(P.reviewOf('pooja')).word, 'Submitted');
+});
+
+test('final rating stays hidden from the person until results are shared', () => {
+  const D = load(), P = D.perf;
+  assert.equal(P.ratingVisibleTo('pooja', 'pooja'), false);
+  assert.equal(P.ratingVisibleTo('pooja', 'aarav'), true);
+  assert.equal(P.ratingVisibleTo('aarav', 'aarav'), false);
+  D.today = '2026-12-08';
+  assert.equal(P.ratingVisibleTo('pooja', 'pooja'), true);
+});
+
+test('submit validates, locks, logs who submitted and can be undone', () => {
+  const D = load(), P = D.perf, id = 'riya-bhat';
+  const bad = P.submit(id, { ratings: {}, na: {}, answers: {}, overall: null }, 'Aarav Rao');
+  assert.ok(bad.errors.delivery && bad.errors.q1 && bad.errors.overall);
+  assert.equal(P.reviewOf(id).mgr.state === 'submitted', false);
+  const before = P.counts();
+  const res = P.submit(id, full(P), 'Aarav Rao');
+  assert.ok(res.ok);
+  const r = P.reviewOf(id);
+  assert.equal(r.mgr.state, 'submitted');
+  assert.equal(r.mgr.by, 'Aarav Rao for Rahul Iyer');
+  assert.equal(P.counts().managerDone, before.managerDone + 1);
+  assert.equal(P.ready(r), true);
+  assert.ok(P.submit(id, full(P)).error, 'second submit refused');
+  assert.ok(P.saveDraft(id, full(P)).error, 'draft refused once submitted');
+  assert.ok(res.undo().ok);
+  assert.notEqual(P.reviewOf(id).mgr.state, 'submitted');
+  same(P.counts(), before);
+});
+
+test('save draft keeps values and undo restores the previous draft', () => {
+  const P = load().perf, id = 'irfan-das';
+  assert.equal(P.reviewOf(id).mgr.state, 'notstarted');
+  const res = P.saveDraft(id, { ratings: { delivery: 2 }, na: {}, answers: { q1: 'x' }, overall: 2 });
+  assert.ok(res.ok);
+  assert.equal(P.reviewOf(id).mgr.state, 'draft');
+  assert.equal(P.reviewOf(id).mgr.ratings.delivery, 2);
+  res.undo();
+  assert.equal(P.reviewOf(id).mgr.state, 'notstarted');
+});
+
+test('reopen and send back need a reason and a submitted review', () => {
+  const P = load().perf;
+  assert.ok(P.reopen('riya-bhat', 'why').error, 'cannot reopen an open review');
+  assert.ok(P.reopen('pooja', '  ').errors.reason);
+  const r1 = P.reopen('pooja', 'Rating needs a second look', 'Aarav Rao');
+  assert.ok(r1.ok); assert.equal(P.reviewOf('pooja').mgr.state, 'draft');
+  assert.equal(P.ready(P.reviewOf('pooja')), false, 'leaves calibration');
+  assert.ok(r1.undo().ok); assert.equal(P.reviewOf('pooja').mgr.state, 'submitted');
+  assert.ok(P.sendBack('pooja', '').errors.note);
+  const r2 = P.sendBack('pooja', 'Add examples for collaboration', 'Aarav Rao');
+  assert.ok(r2.ok);
+  assert.equal(P.reviewOf('pooja').mgr.state, 'sentback');
+  assert.equal(P.reviewOf('pooja').mgr.backNote, 'Add examples for collaboration');
+  r2.undo(); assert.equal(P.reviewOf('pooja').mgr.state, 'submitted');
+});
+
+test('excluded people cannot be reviewed', () => {
+  const P = load().perf;
+  assert.ok(P.saveDraft('kavya', full(P)).error);
+  assert.ok(P.submit('kavya', full(P)).error);
+  assert.equal(P.draftSummary('kavya'), null);
+});
+
+test('Naya drafts a summary with sources; setting it is undoable and never touches the rating', () => {
+  const P = load().perf, id = 'riya-bhat', r = P.reviewOf(id), overall = r.mgr.overall, state = r.mgr.state;
+  const d = P.draftSummary(id);
+  assert.ok(d.text.length > 20);
+  assert.ok(d.sources.length >= 1);
+  const res = P.setSummary(id, d.text, 'Aarav Rao');
+  assert.ok(res.ok);
+  assert.equal(r.mgr.summary, d.text);
+  assert.equal(r.mgr.overall, overall);
+  assert.equal(r.mgr.state, state);
+  res.undo(); assert.notEqual(r.mgr.summary, d.text);
+});
+
+test('remind managers marks their open reviews and undo clears it', () => {
+  const P = load().perf, groups = P.toRemind();
+  assert.equal(groups.length, 4);
+  assert.equal(groups.reduce((a, g) => a + g.reviews.length, 0), 6);
+  const res = P.remind(groups.map((g) => g.manager.id), 'Aarav Rao');
+  assert.equal(res.managers, 4);
+  assert.ok(P.toRemind().every((g) => g.reminded));
+  assert.equal(P.log[0].who, 'Aarav Rao');
+  res.undo();
+  assert.ok(P.toRemind().every((g) => !g.reminded));
+});
+
+test('calibration: moves need a reason, are logged and undoable; close is blocked while reviews are missing', () => {
+  const D = load(), P = D.perf;
+  const r = P.reviewOf('pooja'), from = P.boxOf(r), to = { perf: from.perf === 3 ? 2 : 3, pot: from.pot };
+  assert.ok(P.move('pooja', to.perf, to.pot, '').errors.reason);
+  assert.ok(P.move('pooja', from.perf, from.pot, 'x').error, 'same box refused');
+  assert.ok(P.move('riya-bhat', 3, 3, 'x').error, 'not in calibration yet');
+  const m = P.move('pooja', to.perf, to.pot, 'Led the Pune fix end to end', 'Aarav Rao');
+  assert.ok(m.ok);
+  assert.equal(m.entry.by, 'Aarav Rao'); assert.equal(m.entry.at, 'Mon 23 Nov');
+  assert.equal(P.depts.Engineering.history[0], m.entry);
+  same(P.boxOf(r), to);
+  m.undo();
+  same(P.boxOf(r), from);
+  assert.equal(P.depts.Engineering.history.length, 0);
+
+  const eng = P.canClose('Engineering');
+  assert.equal(eng.ok, false); assert.match(eng.reason, /Riya Bhat/);
+  assert.ok(P.closeCal('Engineering').error);
+
+  const fin = P.canClose('Finance');
+  assert.equal(fin.ok, true);
+  const c = P.closeCal('Finance', 'Aarav Rao');
+  assert.ok(c.ok); assert.equal(P.depts.Finance.closed, true);
+  const fp = P.inDept('Finance')[0];
+  assert.ok(P.move(fp.person, 3, 3, 'x').error, 'frozen once closed');
+  assert.ok(P.reopen(fp.person, 'x').error, 'review locked once closed');
+  c.undo(); assert.equal(P.depts.Finance.closed, false);
+
+  P.closeCal('Finance', 'Aarav Rao');
+  assert.ok(P.reopenCal('Finance', '').errors.reason);
+  assert.ok(P.reopenCal('Finance', 'New evidence on one rating', 'Aarav Rao').ok);
+  assert.equal(P.depts.Finance.closed, false);
+  D.today = '2026-12-08'; P.closeCal('Finance');
+  assert.ok(P.reopenCal('Finance', 'late').error, 'no reopening after results are shared');
+});
+
+test('distribution and guideline add up', () => {
+  const P = load().perf, d = P.distribution(null, 'manager'), n = d.reduce((a, b) => a + b, 0);
+  assert.equal(n, P.counts().ready);
+  assert.equal(P.guide(n).reduce((a, b) => a + b, 0), n);
+  same(P.distribution('Engineering', 'final'), P.distribution('Engineering', 'manager'));
+});
+
+test('goals: check-ins roll up, need a note, and undo', () => {
+  const P = load().perf, g = P.goalsOf('pooja')[0], parent = P.goal(g.parent), roll0 = P.roll(parent.id);
+  assert.ok(P.checkIn(g.id, 60, '').errors.note);
+  assert.ok(P.checkIn(parent.id, 50, 'x').error, 'parent goals roll up');
+  const res = P.checkIn(g.id, 100, 'Sync fixed', 'Aarav Rao');
+  assert.ok(res.ok);
+  assert.equal(g.progress, 100); assert.equal(g.status, 'done');
+  assert.ok(P.roll(parent.id) > roll0);
+  res.undo();
+  assert.equal(P.roll(parent.id), roll0); assert.equal(g.status, 'risk');
+  const s = P.setGoalStatus(g.id, 'on');
+  assert.equal(g.status, 'on'); s.undo(); assert.equal(g.status, 'risk');
+});
+
+test('goals: add goal validates and can be undone', () => {
+  const P = load().perf, n = P.goals.length;
+  const bad = P.addGoal({ title: 'Do', owner: '', parent: 'pooja-x', due: '2026-01-01' });
+  assert.ok(bad.errors.title && bad.errors.owner && bad.errors.parent && bad.errors.due);
+  assert.ok(P.addGoal({ title: 'Close the Pune audit', owner: 'pooja', parent: 'd-engineering', due: '2027-06-01' }).errors.due);
+  const res = P.addGoal({ title: 'Close the Pune audit', owner: 'pooja', parent: 'd-engineering', due: '2026-12-31' }, 'Aarav Rao');
+  assert.ok(res.ok); assert.equal(P.goals.length, n + 1);
+  assert.ok(P.goalsOf('pooja').includes(res.goal));
+  res.undo(); assert.equal(P.goals.length, n);
+});
+
+test('1:1s: default pair exists, next date guards weekends and the past, notes undo', () => {
+  const P = load().perf, o = P.oneOnOne('rohit', 'aarav');
+  assert.ok(o && o.agenda.length && o.actions.length && o.notes.length);
+  assert.equal(P.oneOnOne('rohit', 'pooja'), null, 'not their report');
+  assert.ok(P.setNext('rohit', 'aarav', '2026-11-20').errors.date);
+  assert.ok(P.setNext('rohit', 'aarav', '2026-11-28').errors.date, 'Saturday');
+  const was = o.next, res = P.setNext('rohit', 'aarav', '2026-12-02');
+  assert.ok(res.ok); assert.equal(o.next, '2026-12-02'); res.undo(); assert.equal(o.next, was);
+  assert.ok(P.addNote('rohit', 'aarav', ' ').errors.text);
+  const nres = P.addNote('rohit', 'aarav', 'Agreed the Q1 goals', 'Aarav Rao');
+  assert.equal(o.notes[0].text, 'Agreed the Q1 goals'); nres.undo(); assert.notEqual(o.notes[0].text, 'Agreed the Q1 goals');
+  assert.ok(P.managers().some((m) => m.id === 'rohit'));
+  assert.ok(P.reportsOf('rohit').some((p) => p.id === 'aarav'));
+});
