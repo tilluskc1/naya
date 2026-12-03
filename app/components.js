@@ -2093,7 +2093,7 @@
       '<textarea class="n-textarea" id="' + tid + '" aria-describedby="' + base + '-hint" aria-controls="' + lid + '" placeholder="' + esc(cfg.placeholder || 'Write a comment. Type @ to mention someone.') + '"></textarea>' +
       '<ul class="n-listbox" role="listbox" id="' + lid + '" aria-label="People you can mention" hidden></ul>' +
       '<span class="n-error" id="' + base + '-e" hidden>' + icon('alert', 'ic--sm') + 'Write a comment first.</span>' +
-      '<div class="n-form-foot"><span class="n-hint" id="' + base + '-hint">Type @ and a name to mention someone. They get a notification.</span><button type="submit" class="n-btn n-btn--primary">Post comment</button></div>' +
+      '<div class="n-form-foot"><span class="n-hint" id="' + base + '-hint">Type @ and a name to mention someone. They get a notification.</span><button type="submit" class="n-btn n-btn--secondary">Post comment</button></div>' +
       '<p class="sr" aria-live="polite" data-cm-live></p></form>';
     var ta = $('#' + tid), lb = $('#' + lid), live = $('[data-cm-live]', el), wrap = $('[data-cm-list]', el);
     var say = function (m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); };

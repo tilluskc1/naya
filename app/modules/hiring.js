@@ -526,7 +526,7 @@
       var c = H.cand[r.id], j = H.jobOf(c), team = [j.managerId, j.recruiterId, 'aarav', 'rohit'].concat(H.panelOf(c.id)).filter(function (id, i, a) { return P(id) && a.indexOf(id) === i; });
       var logged = function (what) { c.activity.unshift({ at: H.stamp(), who: D.me.name, what: what, naya: false }); };
       var unlog = function (what) { var i = -1; c.activity.some(function (a, k) { if (a.who === D.me.name && a.what === what) { i = k; return true; } return false; }); if (i > -1) c.activity.splice(i, 1); };
-      NayaComments(cm, { label: 'Comments', me: D.me.name, now: 'Mon 23 Nov, 9:00 am', comments: c.comments, people: team.map(function (id) { return { name: nm(id), sub: P(id).position }; }), empty: 'Ask a question or leave a note for the hiring team. Only people on this job see comments.',
+      NayaComments(cm, { label: 'Comments', me: D.me.name, now: H.stamp ? H.stamp() : D.clock(), comments: c.comments, people: team.map(function (id) { return { name: nm(id), sub: P(id).position }; }), empty: 'Ask a question or leave a note for the hiring team. Only people on this job see comments.',
         draft: (ms.cmDraft || {})[c.id] || '', onDraft: function (t) { (ms.cmDraft = ms.cmDraft || {})[c.id] = t; },
         onAdd: function () { logged('Added a comment'); }, onEdit: function () { logged('Edited a comment'); },
         onDelete: function () { logged('Deleted a comment'); }, onRestore: function () { unlog('Deleted a comment'); } });
