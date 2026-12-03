@@ -45,6 +45,8 @@
       ptab: 'job', repTab: 'overview', report: null, edit: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
+    if (opts.persona && opts.persona !== D.persona) D.setPersona(opts.persona); /* or window.NAYA_PERSONA before the scripts load (me.data.js) */
+    if (D.persona !== 'hr') { st.threads = [{ id: 'tself', title: 'New chat', when: 'Now', tag: 'people', ctx: 'me', msgs: [] }]; st.chatId = 'tself'; }
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
     st.mod = st.mod || {}; MODS.forEach(function (m) { var init = st.mod[m.id], ms = st.mod[m.id] = m.state ? m.state(D) : {}; if (init) Object.keys(init).forEach(function (k) { ms[k] = init[k]; }); });
@@ -80,13 +82,33 @@
       }
       return '<ol class="strip" aria-label="This week">' + html + '</ol>';
     }
+    /* "View as" (demo personas, D.persona): HR keeps the shell above; a manager or an employee gets their own Home (module me) */
+    function isHR() { return D.persona === 'hr'; }
+    function selfNav() {
+      return [['me', 'Home', 'home'], ['me-timeoff', 'Time off', 'leave'], ['me-pay', 'Pay', 'pay'], ['me-attendance', 'Attendance', 'clock', 1], ['me-growth', 'Growth', 'target', 1], ['me-documents', 'Documents', 'file', 1], ['me-profile', 'Profile', 'user', 1]]
+        .concat(D.can('me.team') ? [['me-team', 'Team', 'people']] : [], [['chat', 'Chat', 'chat']]);
+    }
+    function selfTab() { var p = st.route.split('-'); return p[0] !== 'me' ? p[0] : !p[1] || p[1] === 'home' ? 'me' : 'me-' + p[1]; }
+    function personaPick(cls, key) {
+      var id = 'pv-' + key + '-' + uid;
+      return '<div class="persona ' + cls + '"><label class="n-label" for="' + id + '">View as (demo)</label><span class="n-select"><select class="n-input" id="' + id + '" data-act="persona" aria-describedby="' + id + '-h">' + D.personas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === D.persona ? ' selected' : '') + '>' + esc(D.personaLabel(x.id)) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span><small id="' + id + '-h">Demo switch, not a sign-in.</small></div>';
+    }
+    function allowed(name) { return isHR() || D.can(name === 'task' ? 'tasks' : name); }
+    function noAccess(name) {
+      return '<section class="screen" aria-label="No access">' + head(pageName(name, '')) + '<div class="noaccess" role="status"><h2>You do not have access to this area</h2><p>' + esc(pageName(name, '')) + ' is for HR. You are viewing Naya as ' + esc(D.personaLabel()) + '.</p>' +
+        '<button type="button" class="n-btn n-btn--primary" data-go="me">' + icon('home', 'ic--sm') + 'Go to Home</button></div></section>';
+    }
     function dock() {
-      var rn = st.route.split('-')[0], tab = TAB_OF[rn] || (modOf(rn) && modShown(modOf(rn)) ? rn : 'today');
-      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="n-mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
-        (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') + DOCK.slice(0, -1).concat(modNav(), DOCK.slice(-1), MORE.map(function (d, i) { return d.concat(1, !i); })).map(function (d) {
+      var rn = st.route.split('-')[0], tab = !isHR() ? selfTab() : TAB_OF[rn] || (modOf(rn) && modShown(modOf(rn)) ? rn : 'today');
+      /* web sidebar: brand and search stay at the top, Reports, Settings and "View as" at the bottom; only the list of areas scrolls */
+      var items = isHR() ? DOCK.slice(0, -1).concat(modNav(), DOCK.slice(-1)) : selfNav(), foot = isHR() ? MORE.map(function (d) { return d.concat(1); }) : [['settings', 'Settings', 'settings', 1]];
+      var item = function (d) {
         var on = d[0] === tab;
-        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + (d[4] ? ' dock__item--more' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
-      }).join('') + '</nav>';
+        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
+      };
+      return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="n-mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
+        (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') +
+        '<div class="dock__list">' + items.map(item).join('') + '</div><div class="dock__foot">' + foot.map(item).join('') + personaPick('dock__persona', 'dock') + '</div></nav>';
     }
     function cta(label, go, extra) { return '<button type="button" class="n-btn n-btn--primary n-btn--lg"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
 
@@ -703,7 +725,27 @@
           '<button type="button" class="linkbtn" data-act="orgof">Open org chart</button></section>' +
         '<section class="n-plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more in the org chart</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
     }
+    /* outside HR the profile is read only: an employee sees directory facts about others; the person themselves and their
+       manager also see job and time off. Pay, bank, documents and history stay with HR (D.can('profile.<tab>', id)). */
+    function limitedProfile(p, asPage, view) {
+      var LT = [['about', 'About'], ['job', 'Job'], ['timeoff', 'Time off']].filter(function (t) { return D.can('profile.' + t[0], p.id); }), tab = LT.some(function (t) { return t[0] === st.ptab; }) ? st.ptab : 'about';
+      var mg = p.managerId ? person(p.managerId) : null, kv = function (l, v) { return '<div><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>'; };
+      var mgBtn = mg ? '<button type="button" class="linkbtn" data-go="person-' + mg.id + '">' + esc(mg.name) + '</button>' : 'No manager';
+      var body = tab === 'timeoff' ? personTimeoff(p) : tab === 'job' ? psec('ljob', 'Job', '<dl class="n-dl n-dl--grid">' + kv('Position', esc(p.position)) + kv('Department', esc(p.department)) + kv('Division', esc(p.division || '—')) + kv('Location', esc(p.location)) + kv('Manager', mgBtn) + kv('Employment type', esc(p.empType)) + kv('Status', esc(p.empStatus)) + kv('Start date', esc(fmtD(p.start))) + kv('Employee number', esc(p.empNo)) + '</dl>' +
+          '<p class="psec__p muted">' + (view === 'self' ? 'Read only. Ask HR to change your job details.' : 'Read only. Pay, bank and documents stay with HR.') + '</p>')
+        : psec('labt', 'About', '<dl class="n-dl n-dl--grid">' + kv('Position', esc(p.position)) + kv('Department', esc(p.department)) + kv('Location', esc(p.location)) + kv('Manager', mgBtn) + kv('Work email', esc(p.email)) + kv('Started on', esc(fmtD(p.start))) + '</dl>') +
+          (p.bio && (p.bio.skills.length || p.bio.about) ? psec('lbio', 'Bio', (p.bio.skills.length ? '<ul class="chips">' + p.bio.skills.map(function (s) { return '<li class="chip">' + esc(s) + '</li>'; }).join('') + '</ul>' : '') + (p.bio.about ? '<p class="psec__p">' + esc(p.bio.about) + '</p>' : '')) : '');
+      var reports = D.people.filter(function (x) { return x.managerId === p.id; });
+      var side = '<div class="prail"><section class="n-plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (mg ? '<button type="button" class="org__p" data-go="person-' + mg.id + '">' + avatar(mg, 'n-avatar--sm') + '<span><b>' + esc(mg.name) + '</b><small>' + esc(mg.position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') + '</section>' +
+        '<section class="n-plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
+      var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus, p.empStatus === 'Active' ? 'success' : 'plain') +
+        '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">' + esc(view === 'self' ? 'This is you' : view === 'report' ? 'Reports to you' : p.department) + '</p></div>' +
+        '<div class="phead__act">' + (view !== 'self' ? '<button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' : '<button type="button" class="n-btn n-btn--secondary" data-go="me-profile" data-close>Edit my details</button>') + '</div>' +
+        (asPage ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--soft phead__close" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</header>';
+      return hd + tabs('ptab', LT, tab, 'Profile sections', 'ptabs') + '<div class="pbody" ' + panelAttrs('ptab', tab) + '><div class="pmain n-plate">' + body + '</div>' + side + '</div>';
+    }
     function profile(p, asPage) {
+      var view = D.profileView(p.id); if (view !== 'full') return limitedProfile(p, asPage, view);
       var tab = st.ptab, s = payStatus(p);
       var body = tab === 'bio' ? bio(p) : tab === 'emergency' ? emergency(p) : tab === 'timeline' ? timeline(p) + notes(p) : tab === 'comp' ? comp(p) : tab === 'timeoff' ? personTimeoff(p) : tab === 'documents' ? documents(p) : section(p, tab, { job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[tab]);
       if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="n-dl n-dl--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>' + payslips(p);
@@ -1004,9 +1046,11 @@
         setSec('ids', 'Registrations', kvs(c.ids.map(function (x) { return [x[0], '<span class="mono">' + esc(x[1]) + '</span>']; })) + '<p class="psec__p">Invented and masked. Changes need a verified document.</p>') + '</div>';
     }
     S.settings = function () {
-      var tab = st.setTab || 'company';
-      return '<section class="screen" aria-label="Settings">' + head('Settings', D.company.name) +
-        tabs('settab', [['company', 'Company'], ['payroll', 'Payroll'], ['leave', 'Leave and holidays'], ['roles', 'Roles'], ['appearance', 'Appearance'], ['notifications', 'Notifications']], tab, 'Settings section') + tabpanel('settab', tab, settingsTab(tab)) + '</section>';
+      var all = [['company', 'Company'], ['payroll', 'Payroll'], ['leave', 'Leave and holidays'], ['roles', 'Roles'], ['appearance', 'Appearance'], ['notifications', 'Notifications']];
+      var list = all.filter(function (t) { return D.can('settings.' + t[0]); }), tab = st.setTab || list[0][0]; if (!D.can('settings.' + tab)) tab = 'appearance';
+      var who = setSec('va', 'View as', personaPick('set-persona', 'set') + '<p class="psec__p">Demo only: switch between HR admin, manager and employee to see what each one sees. Everything stays in this browser tab.</p>');
+      return '<section class="screen" aria-label="Settings">' + head('Settings', isHR() ? D.company.name : D.me.name) +
+        tabs('settab', list, tab, 'Settings section') + tabpanel('settab', tab, (tab === 'appearance' ? '<div class="setgrid">' + settingsTab(tab) + who + '</div>' : settingsTab(tab))) + '</section>';
     };
     function appearance() { return st.ap ? '<div class="pop pop--ap" role="dialog" aria-labelledby="ap-' + uid + '"><h2 id="ap-' + uid + '">Preferences</h2><p class="pop__who">' + esc(D.me.name) + ' · ' + esc(D.me.role) + '</p><div data-ap-panel></div><button type="button" class="n-btn n-btn--secondary pop__all" data-go="settings" data-close>' + icon('settings', 'ic--sm') + 'All settings</button></div>' : ''; }
 
@@ -1014,7 +1058,7 @@
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
       if (/^(decide-|lock$|unlock$|withdraw$|sendback$)/.test(d)) return runDialog(d, e);
-      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.slice(0, 2).concat(modNav(), MORE).map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
+      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body">' + personaPick('areas-persona', 'areas') + '<ul class="areas">' + (isHR() ? AREAS.slice(0, 2).concat(modNav(), MORE) : selfNav().concat([['settings', 'Settings', 'settings']])).map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === (isHR() ? TAB_OF[st.route.split('-')[0]] : selfTab()) ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
         return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
           co.map(function (o) { return field(o.key, o.city + ' office address', 'text', st.dlgVals ? cv[o.key] : o.address, { required: true, error: e[o.key] }); }).join('') + '</div></div>' + formFoot() + '</form>'); }
@@ -1075,11 +1119,14 @@
     }
     function render() {
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
-      if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = 'people'; arg = ''; }
-      var M = modOf(name), mapi = M && modApi(M);
-      var body = M ? '<div class="mod mod--' + M.id + '" data-mod="' + M.id + '">' + M.render(mapi, arg) + '</div>' : name === 'task' ? S.task(arg) : (S[name] || S.today)();
+      if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = isHR() ? 'people' : 'me'; arg = ''; }
+      if (name === 'today' && !isHR()) { st.route = name = 'me'; arg = ''; } /* a manager's or an employee's Today is their Home */
+      var denied = !allowed(name), M = denied ? null : modOf(name), mapi = M && modApi(M);
+      var body = denied ? noAccess(name) : M ?'<div class="mod mod--' + M.id + '" data-mod="' + M.id + '">' + M.render(mapi, arg) + '</div>' : name === 'task' ? S.task(arg) : (S[name] || S.today)();
       var nav = dock();
+      var dl = root.querySelector('.dock__list'), dlTop = dl ? dl.scrollTop : -1; /* the sidebar list keeps its scroll position across renders */
       root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
+      dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; } }
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       if (name === 'chat') mountChat();
       if (M && M.after && !opts.inert) M.after(mapi, arg);
@@ -1110,7 +1157,7 @@
        Its state is ms (st.mod[id]); ms.dialog and ms.drawer are reserved for its open dialog and drawer: the shell closes them
        on Esc, on the scrim and on a route change, and keeps Tab inside. render(api, arg) returns the page, overlay(api, arg) the
        open dialog or drawer, after(api, arg) mounts library widgets once the HTML is in the page. */
-    function modShown(m) { return !m.shown || m.shown(D, st); }
+    function modShown(m) { return D.can(m.id) && (!m.shown || m.shown(D, st)); } /* other builders' modules are gated here, by persona */
     function modNav() { return MODS.filter(modShown).filter(function (m) { return m.nav !== false; }).map(function (m) { return [m.id, m.label, m.icon || 'grid', 1]; }); }
     var m2 = function (html) { return html.replace(/ data-act="/g, ' data-mact="'); };
     var MAPI = null;
@@ -1172,6 +1219,7 @@
       if (tableEvent(e)) return;
       var a = t.closest('[data-act]'); if (!a) return;
       var act = a.getAttribute('data-act'), v = a.getAttribute('data-v');
+      if (!isHR() && (/^(edit|paction|pmenu|rmcontact|addskill|toreq|tocancel)$/.test(act) || (act === 'dialog' && /^(addemp|company|event|contact)$/.test(v)))) { toast('Only HR can change this. You are viewing as ' + D.personaLabel() + '.'); return; }
       if (act === 'skip') { var h1 = root.querySelector('.title'); if (h1) h1.focus(); }
       else if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
       else if (act === 'tasktab') { st.taskTab = v; render(); root.querySelector('[data-v="' + v + '"]').focus(); }
@@ -1226,6 +1274,7 @@
       e.preventDefault(); if (e.target.hasAttribute('data-mform')) { modEvent('submit', e.target, e); return; }
       var f = e.target, kind = f.getAttribute('data-form'), val = function (n) { var el = f.elements[n]; return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
       if (!kind) { var q = val('q'); if (q) answer(q); return; }
+      if (!isHR() && kind !== 'request') { toast('Only HR can change this.'); return; }
       var p = curPerson(), err = {};
       var need = function (names) { names.forEach(function (n) { if (!val(n)) err[n] = 'Enter ' + (f.querySelector('label[for="f-' + n + '-' + uid + '"]') || { textContent: n }).textContent.replace(' *', '').toLowerCase() + '.'; }); return Object.keys(err).length === 0; };
       var bad = function () { st.dlgErr = err; render(); refocus('[aria-invalid="true"]'); };
@@ -1276,13 +1325,14 @@
         var rv = reqVals(f), chk = D.leaveCheck(rv);
         if (Object.keys(chk.errors).length) { err = chk.errors; st.dlgVals = rv; return bad(); }
         var rid = 'TO-' + (400 + D.timeoff.requests.length);
-        D.addRequest({ id: rid, person: 'aarav', type: rv.type, start: rv.start, end: rv.end || rv.start, days: chk.days, halfStart: rv.halfStart, halfEnd: rv.halfEnd, note: rv.note, status: 'Pending' });
-        st.toTab = 'requests'; st.newReq = rid; delete st.tb.requests; st.dialog = null; if (st.route !== 'timeoff') go('timeoff'); else render();
+        D.addRequest({ id: rid, person: D.viewer().id, type: rv.type, start: rv.start, end: rv.end || rv.start, days: chk.days, halfStart: rv.halfStart, halfEnd: rv.halfEnd, note: rv.note, status: 'Pending' });
+        st.toTab = 'requests'; st.newReq = rid; delete st.tb.requests; st.dialog = null; if (!isHR()) { go('me-timeoff'); toast('Request sent to ' + chk.approver + '. It is pending until they decide.'); return; } if (st.route !== 'timeoff') go('timeoff'); else render();
         toast('Request sent to ' + chk.approver + '. It is pending until they decide.'); refocus('[data-act="tocancel"][data-v="' + rid + '"]');
       }
     });
     root.addEventListener('change', function (e) {
       var t = e.target, k;
+      if (t.getAttribute('data-act') === 'persona') { switchPersona(t.value, t.closest('.persona').className.split(' ')[1]); return; }
       if (t.closest('[data-mchange]')) { modEvent('change', t.closest('[data-mchange]'), e); return; }
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
@@ -1357,7 +1407,16 @@
       window.NayaUI.init(host);
       var pal = document.getElementById('n-palette');
       var dlgOpen = function (v) { st.dlgFrom = v; st.dialog = v; st.dialogT = null; st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); };
-      var items = [
+      if (pal._setItems) pal._setItems(palItems());
+      pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); if (ev.detail.act) dlgOpen(ev.detail.act); else go(ev.detail.go); });
+    }
+    function setPal() { var pal = typeof document !== 'undefined' && document.getElementById && document.getElementById('n-palette'); if (pal && pal._setItems) pal._setItems(palItems()); }
+    /* the palette lists what the persona may open: HR gets every page; a manager or an employee their Home tabs, Chat and the directory */
+    function palItems() {
+      if (!isHR()) return [{ label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', go: 'me-timeoff' }, { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat hr', go: 'chat' }]
+        .concat(selfNav().concat([['settings', 'Settings', 'settings']]).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: 'my ' + d[1], go: d[0] }; }))
+        .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position].join(' '), go: 'person-' + p.id }; }));
+      return [
         { label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', act: 'request' },
         { label: 'Add employee', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'new hire joiner person people create', act: 'addemp' },
         { label: 'Open the November run', kind: 'Action', icon: 'pay', group: 'Actions', keywords: 'payroll pay approve salary', go: 'payroll' },
@@ -1367,8 +1426,24 @@
         .concat(MODS.reduce(function (a, m) { return m.palette && modShown(m) ? a.concat(m.palette(modApi(m)) || []) : a; }, []))
         .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: t.records ? 'task-' + t.id : 'tasks' }; })) /* tasks without records have no detail page */
         .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position, p.empNo].join(' '), go: 'person-' + p.id }; }));
-      if (pal._setItems) pal._setItems(items);
-      pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); if (ev.detail.act) dlgOpen(ev.detail.act); else go(ev.detail.go); });
+    }
+    function switchPersona(id, from) {
+      if (id === D.persona || !D.personas.some(function (x) { return x.id === id; })) return;
+      st.threadsBy = st.threadsBy || {}; st.threadsBy[D.persona] = { threads: st.threads, chatId: st.chatId }; /* each persona keeps its own chats */
+      chatStop(); D.setPersona(id);
+      var saved = st.threadsBy[id];
+      if (saved) { st.threads = saved.threads; st.chatId = saved.chatId; }
+      else if (id === 'hr') { st.threads = JSON.parse(JSON.stringify(D.chat.threads)); st.chatId = 't1'; }
+      else { chatSeq += 1; st.threads = [{ id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'people', ctx: 'me', msgs: [] }]; st.chatId = st.threads[0].id; }
+      st.chat = (thread() || st.threads[0]).msgs; st.chatDraft = '';
+      st.drawer = null; st.dialog = null; st.pmenu = false; st.ap = false; st.back = []; st.ptab = 'job'; leaveEdit();
+      MODS.forEach(function (m) { st.mod[m.id] = m.state ? m.state(D) : {}; });
+      var stay = from === 'set-persona';
+      st.route = stay ? 'settings' : id === 'hr' ? 'today' : 'me'; if (stay && id !== 'hr') st.setTab = 'appearance';
+      if (opts.hash) { try { history.replaceState(null, '', '#' + st.route); } catch (e) { /* hash optional */ } }
+      setPal(); render(); window.scrollTo(0, 0);
+      var back = root.querySelector('.persona.' + (from || 'dock__persona') + ' select'); if (!back || !back.offsetParent) back = root.querySelector('.title'); if (back) back.focus();
+      toast('Viewing as ' + D.personaLabel() + '. Demo only.');
     }
     render();
     return { go: go, state: st };

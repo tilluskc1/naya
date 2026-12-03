@@ -1,1 +1,38 @@
-/* Naya module layout: me. Role tokens only; components come from app/components.css. */
+/* Naya module layout: me (My space / Home). Role tokens only; components come from app/components.css.
+   Also styles the shell's "View as" persona control (sidebar, All areas sheet, Settings), which belongs to this feature. */
+.mod--me{display:contents} /* the shell wraps a module page in .mod; the .screen inside must be the grid item */
+.mod--me .me-stack{display:flex;flex-direction:column;gap:var(--s-4);min-width:0}
+.mod--me .cols{gap:var(--s-4)}
+.mod--me .me-plate .n-kpis{margin-bottom:var(--s-3)}
+.mod--me .me-dec .n-entry__t{white-space:normal}
+.mod--me .me-big{margin:0;font:var(--fw-semibold) var(--fs-lg)/var(--lh-h3) var(--font-display);color:var(--text-strong)}
+.mod--me .me-actions{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-3)}
+.mod--me .me-end{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--s-2)}
+.mod--me .me-dec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-3);align-items:start}
+.mod--me .me-dec .me-end{grid-column:2;justify-content:flex-start}
+.mod--me .me-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-3);align-items:center}
+.mod--me .me-slipwrap{padding:0;background:none;box-shadow:none}
+.mod--me .me-slip__who{text-align:right}
+.mod--me .me-slip__who b{color:var(--text-strong)}
+.mod--me .me-sign + .me-sign{margin-top:var(--s-4)}
+.mod--me .reqsum{grid-column:1 / -1}
+.mod--me [data-me-halfend][hidden]{display:none}
+@media (min-width:1024px){
+  .mod--me .me-dec{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .mod--me .me-dec .me-end{grid-column:auto;justify-content:flex-end}
+}
+
+/* "View as" (demo personas): a select in the web sidebar, the phone's All areas sheet and Settings */
+.persona{display:flex;flex-direction:column;gap:var(--s-1);margin:0}
+.persona .n-label{font-size:var(--fs-xs);color:var(--text-muted)}
+.persona small{font-size:var(--fs-xs);color:var(--text-muted)}
+.dock__persona{display:none}
+@media (min-width:1024px){
+  .dock__persona{display:flex;padding:var(--s-2) var(--s-1) 0}
+  .dock__persona .n-input{font-size:var(--fs-sm);padding-left:var(--s-3)}
+  .dock__persona small{display:none} /* the label says demo; the hint shows in the All areas sheet and Settings */
+}
+.areas-persona{padding:0 0 var(--s-4);margin-bottom:var(--s-2);border-bottom:1px solid var(--line)}
+.noaccess{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-3);max-width:36rem;padding:var(--s-6);border-radius:var(--r-2xl);background:var(--surface);box-shadow:var(--e-1)}
+.noaccess h2{margin:0;font:var(--fw-semibold) var(--fs-h2)/var(--lh-h2) var(--font-display);color:var(--text-strong)}
+.noaccess p{margin:0;color:var(--text)}

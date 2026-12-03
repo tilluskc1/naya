@@ -186,19 +186,23 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 /* a module's page (app/modules/<id>.js) sits in the layout exactly like a built-in screen */
 .mod{display:contents}
 .dock__brand,.dock__search{display:none}
+.dock__list,.dock__foot{display:contents}
 .dock__item:not([aria-current="page"]) .dock__lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- web: 1024px and wider. Sidebar replaces the dock; pages use the width ---------- */
 @media (min-width:1024px){
   .app{max-width:80rem;display:grid;grid-template-columns:15rem minmax(0,1fr);column-gap:var(--s-8);align-items:start;padding:var(--s-6) var(--s-8) var(--s-8)}
   .screen{grid-column:2;grid-row:1}
-  .dock{position:fixed;top:var(--s-6);left:max(var(--s-8),calc((100vw - 96rem) / 2 + var(--s-8)));width:15rem;max-height:calc(100dvh - var(--s-12));overflow-y:auto;scrollbar-width:none;bottom:auto;margin:0;flex-direction:column;align-items:stretch;gap:var(--s-1);padding:var(--s-3);border-radius:var(--r-2xl)}
+  .dock{position:fixed;top:var(--s-6);left:max(var(--s-8),calc((100vw - 96rem) / 2 + var(--s-8)));width:15rem;max-height:calc(100dvh - var(--s-12));overflow:hidden;bottom:auto;margin:0;flex-direction:column;align-items:stretch;gap:var(--s-1);padding:var(--s-3);border-radius:var(--r-2xl)}
   .dock__brand{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-2) var(--s-4);font:var(--fw-bold) var(--fs-h3)/1.2 var(--font-display);color:var(--text-strong)}
   .dock__search{display:flex;align-items:center;gap:var(--s-2);height:2.75rem;margin:0 0 var(--s-2);padding:0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--field-bg);color:var(--text-muted);font-size:var(--fs-sm)}
   .dock__search:hover{color:var(--text-strong)}
   .dock__search .n-kbd{margin-left:auto;font-size:var(--fs-2xs)}
   .dock__brand small{display:block;font:var(--fw-regular) var(--fs-2xs) var(--font);color:var(--text)}
-  .dock__item{justify-content:flex-start;padding:0 var(--s-3);height:2.75rem}
+  .dock>*{flex-shrink:0}
+  .dock__list{display:flex;flex-direction:column;gap:var(--s-1);flex:1 1 auto;min-height:5.75rem;margin:0 calc(var(--s-2) * -1);padding:0 var(--s-2);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  .dock__foot{display:flex;flex-direction:column;gap:var(--s-1);padding-top:var(--s-3)}
+  .dock__item{flex-shrink:0;justify-content:flex-start;padding:0 var(--s-3);height:2.75rem}
   .dock__item:not([aria-current="page"]) .dock__lab{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .dock__item[aria-current="page"]{padding:0 var(--s-3)}
   .title{font-size:var(--fs-hero)}
@@ -436,7 +440,7 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 .pbal{background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s-3)}
 .pmain .n-empty{padding:var(--s-6) var(--s-4)}
 /* navigation: web-only group after Chat (spacing, no border); phone All areas sheet */
-@media (min-width:1024px){.dock__item--more{margin-top:var(--s-4)}.areas-open{display:none}}
+@media (min-width:1024px){.areas-open{display:none}}
 .n-dialog.areas-sheet{top:auto;bottom:0;left:0;right:0;width:auto;max-width:none;transform:none;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:n-up var(--dur-slow) var(--ease)}
 .areas{display:flex;flex-direction:column;gap:var(--s-1)}
 .areas__go{display:flex;align-items:center;gap:var(--s-3);width:100%;min-height:3rem;padding:0 var(--s-3);border:0;border-radius:var(--r-lg);background:var(--surface-2);color:var(--text-strong);font-size:var(--fs-md);font-weight:var(--fw-semibold);text-align:left}

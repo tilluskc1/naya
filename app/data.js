@@ -542,25 +542,29 @@
     if (halfEnd && D.isWorkday(end)) n -= 0.5;
     return n;
   };
-  D.myBalance = function (type) { /* what Aarav can still ask for: accrued - used - approved for later - pending */
+  /* the signed-in person (follows the "View as" persona; Aarav by default) */
+  var viewerId = function () { var v = D.viewer && D.viewer(); return v ? v.id : 'aarav'; };
+  D.myBalance = function (type, pid) { /* what the signed-in person (or pid) can still ask for: accrued - used - approved for later - pending */
+    pid = pid || viewerId();
+    if (pid !== 'aarav') { var q = D.person[pid], b = q && D.balancesOf(q)[type]; return b ? b.available : 0; }
     var m = D.timeoff.mine[type]; if (!m) return 0; return Math.max(0, m.accrued - m.used - m.future - m.pending);
   };
-  D.teamOff = function (start, end) { /* colleagues under the same manager who are away on any of these dates */
-    var me = D.person.aarav; if (!me || !start) return [];
+  D.teamOff = function (start, end, pid) { /* colleagues under the same manager who are away on any of these dates */
+    var me = D.person[pid || viewerId()]; if (!me || !start) return [];
     return D.timeoff.requests.filter(function (r) { var q = D.person[r.person]; return q && q.id !== me.id && q.managerId === me.managerId && (r.status === 'Approved' || r.status === 'Pending') && r.start <= (end || start) && r.end >= start; });
   };
   /* everything the Request dialog needs; errors are keyed by field name */
   D.leaveCheck = function (o) {
-    var out = { days: 0, available: 0, after: 0, capped: o.type !== 'lop', errors: {}, approver: D.person.aarav ? D.person.aarav.manager : '' };
+    var who = o.person || viewerId(), out = { days: 0, available: 0, after: 0, capped: o.type !== 'lop', errors: {}, approver: D.person[who] ? D.person[who].manager : '' };
     var typ = D.timeoff.types.filter(function (t) { return t.id === o.type; })[0], tn = typ ? typ.name : o.type, end = o.end || o.start;
-    out.available = D.myBalance(o.type);
+    out.available = D.myBalance(o.type, who);
     if (!o.start) { out.errors.start = 'Choose a start date.'; return out; }
     if (end < o.start) { out.errors.end = 'The end must be on or after the start.'; return out; }
     if (o.start < D.today) out.errors.start = 'Start can’t be in the past. Today is ' + D.fmtDate(D.today) + '.';
     out.days = D.workingDays(o.start, end, o.halfStart, o.halfEnd);
     out.after = out.available - out.days;
     if (!out.days && !out.errors.start) out.errors.end = 'These dates have no working days. Weekends and holidays are not counted.';
-    var clash = D.timeoff.requests.filter(function (r) { return r.person === 'aarav' && (r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= o.start; })[0];
+    var clash = D.timeoff.requests.filter(function (r) { return r.person === who && (r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= o.start; })[0];
     if (clash && !out.errors.start) out.errors.start = 'You already have ' + (D.timeoff.types.filter(function (t) { return t.id === clash.type; })[0] || {}).name.toLowerCase() + ' from ' + D.fmtDate(clash.start) + (clash.end > clash.start ? ' to ' + D.fmtDate(clash.end) : '') + ' (' + clash.status.toLowerCase() + ').';
     if (out.capped && out.days > out.available) out.errors.type = tn + ' has ' + out.available + (out.available === 1 ? ' day' : ' days') + ' available. You asked for ' + out.days + (out.days === 1 ? ' day' : ' days') + '.';
     return out;
@@ -581,7 +585,7 @@
     D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === r.person && ev.date === r.start); });
     return function () { /* puts it back only if it still fits: no clash with a newer request, enough balance; returns { error } or {} */
       if (r.status !== 'Canceled') return { error: 'This request has changed since. Nothing undone.' };
-      var chk = D.leaveCheck({ type: r.type, start: r.start, end: r.end, halfStart: r.halfStart, halfEnd: r.halfEnd }), k = Object.keys(chk.errors)[0];
+      var chk = D.leaveCheck({ person: r.person, type: r.type, start: r.start, end: r.end, halfStart: r.halfStart, halfEnd: r.halfEnd }), k = Object.keys(chk.errors)[0];
       if (k) return { error: 'Can’t restore it. ' + chk.errors[k] };
       r.status = 'Pending'; if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); return {}; };
   };
@@ -935,4 +939,150 @@
     { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', id: 'seed-oct', q: 'What changes from October?', intent: 'changes', reading: 'Reading October and November payroll', text: oct.text, sources: [{ label: 'Payroll runs, October and November', go: 'payroll/runs' }, { label: 'Salary register', go: 'reports/salary' }], follow: [], card: null, state: 'done' }] },
     { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', id: 'seed-docs', q: 'Which new joiners still owe documents?', intent: 'docs', reading: 'Reading onboarding checklists', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', sources: [{ label: 'Collect Form 124 from Harsh', go: 'task-form12bb' }, { label: 'Harsh’s profile', go: 'person-harsh' }], follow: [], card: null, state: 'done' }] }
   ];
+})();
+
+/* ---------- "View as": personas for the demo (added 3 Dec 2026) ----------
+   D.persona is 'hr' (Aarav Rao, the default: everything as before), 'manager' (Rahul Iyer) or 'employee' (Pooja Nair).
+   D.me is the signed-in person and follows the persona, so every action is logged under who took it. History seeded at load
+   was written while the persona was HR, and setPersona builds the lazy stores (documents) as HR before it switches.
+   D.can(area[, personId]) is the one access check: the shell hides and guards areas with it, the profile gates its tabs,
+   and Naya refuses to answer about other people's pay or records outside the HR persona. */
+(function () {
+  var D = window.NayaData, C = D.chat;
+  var LIST = [{ id: 'hr', person: 'aarav', label: 'HR admin' }, { id: 'manager', person: 'rahul', label: 'Manager' }, { id: 'employee', person: 'pooja', label: 'Employee' }];
+  var BY = {}; LIST.forEach(function (x) { BY[x.id] = x; });
+  var HR_ROLE = D.me.role;
+  D.personas = LIST;
+  D.persona = 'hr';
+  D.me.id = 'aarav';
+  D.viewer = function () { return D.person[BY[D.persona].person]; };
+  D.personaLabel = function (id) { var x = BY[id || D.persona], p = x && D.person[x.person]; return p ? p.name + ' · ' + x.label : ''; };
+  D.setPersona = function (id) {
+    if (!BY[id]) return { error: 'unknown' };
+    if (D.docs && D.docs.all && D.persona === 'hr') D.docs.all(); /* the documents store is built on first use: build it as HR */
+    D.persona = id;
+    var v = D.viewer();
+    D.me.id = v.id; D.me.name = v.name; D.me.initials = v.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2); D.me.role = id === 'hr' ? HR_ROLE : v.position;
+    return { ok: true, persona: id, viewer: v };
+  };
+  /* what manager and employee may open; every other area (admin areas and areas added later) is HR only */
+  var OPEN = { manager: { me: 1, chat: 1, person: 1, settings: 1, 'me.team': 1 }, employee: { me: 1, chat: 1, person: 1, settings: 1 } };
+  var PTABS = { self: ['about', 'job', 'timeoff'], report: ['about', 'job', 'timeoff'], directory: ['about'] };
+  /* how the signed-in person sees someone's profile: full (HR), self, report (a manager and a direct report) or directory */
+  D.profileView = function (pid) {
+    var v = D.viewer(), p = D.person[pid];
+    if (D.persona === 'hr') return 'full';
+    if (p && p.id === v.id) return 'self';
+    if (p && D.persona === 'manager' && p.managerId === v.id) return 'report';
+    return 'directory';
+  };
+  D.can = function (area, pid) {
+    area = String(area || '');
+    if (area === 'me.team') return D.persona === 'manager';
+    if (area.indexOf('settings.') === 0) return D.persona === 'hr' || area === 'settings.appearance';
+    if (area.indexOf('profile.') === 0) { var view = D.profileView(pid); return view === 'full' || PTABS[view].indexOf(area.slice(8)) > -1; }
+    if (D.persona === 'hr') return true;
+    return !!OPEN[D.persona][area];
+  };
+  D.reportsOf = function (pid) { return D.people.filter(function (p) { return p.managerId === (pid || D.viewer().id); }); };
+
+  /* payroll actions belong to HR (and Finance): outside the HR persona they refuse, whatever calls them */
+  ['decide', 'undoDecision', 'lockRun', 'unlockRun', 'signOff', 'withdrawApproval', 'sendBack'].forEach(function (k) {
+    var f = D[k]; D[k] = function () { if (D.persona !== 'hr') return { error: 'access' }; return f.apply(this, arguments); };
+  });
+  var canApprove = D.canApproveAs; D.canApproveAs = function (role) { return D.persona === 'hr' && canApprove(role); };
+
+  /* ---------- Naya outside the HR persona: only the person's own records, never anyone else's pay or records ---------- */
+  var reply = C.reply, starters = C.starters;
+  var inr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(n)); };
+  var MO = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], M3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var day = function (k) { var x = String(k).split('-').map(Number), d = new Date(x[0], x[1] - 1, x[2]); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + M3[d.getMonth()]; };
+  var span = function (a, b) { return !b || b === a ? day(a) : day(a) + ' to ' + day(b); };
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
+  var first = function (p) { return p.first || p.name.split(' ')[0]; };
+  var HR = function () { return D.person.aarav; };
+  var MINE = ['Show my payslip', 'What is my leave balance?', 'Who in my team is off this week?', 'Something is wrong with my pay'];
+  /* the latest payslip a person can see: November only once the run's payslips are published */
+  D.lastPayslipMonth = function () { return D.run.stage === 'published' ? '2026-11' : '2026-10'; };
+  function teamOf(v) { return D.persona === 'manager' ? D.reportsOf(v.id) : D.people.filter(function (p) { return p.managerId && p.managerId === v.managerId && p.id !== v.id; }); }
+  var A = {};
+  A.mypay = function (v) {
+    var ym = D.lastPayslipMonth(), s = D.payOf(v, ym), mon = MO[+ym.slice(5) - 1];
+    var text = s ? 'Your ' + mon + ' payslip: net pay ' + inr(s.net) + ', from gross ' + inr(s.gross) + ' less ' + inr(s.ded) + ' in deductions (' + s.lines.map(function (l) { return l.c + ' ' + inr(l.amt); }).join(', ') + ').' : 'There is no payslip for you yet.';
+    if (ym !== '2026-11') text += '\n\nYour November payslip arrives Thu 26 Nov, once payroll is published. Pay goes out ' + D.run.paydayLabel + '.';
+    return { reading: 'Reading your payslips', tag: 'payroll', text: text, sources: [{ label: 'My payslips', go: 'me-pay' }], follow: ['What is my leave balance?', 'Something is wrong with my pay'] };
+  };
+  A.askhr = function (v, q) {
+    var hr = HR();
+    return { reading: 'Reading your payslips', tag: 'payroll', text: 'I can’t change pay or say why a figure is wrong. ' + hr.name + ' in HR can check it with you. Hand this over and ' + first(hr) + ' gets your question and this chat.', sources: [{ label: 'My payslips', go: 'me-pay' }],
+      card: { type: 'fail', kind: 'scope', badge: ['info', 'For HR'], title: 'Hand this to ' + hr.name + ' (HR)', what: first(hr) + ' checks payslips and pay records. Naya doesn’t change pay.', handTo: hr.name + ' (HR)',
+        context: ['Your question: “' + q + '”', 'Asked by ' + v.name + ', ' + v.position + ', ' + D.clock(), 'Your latest payslip: ' + MO[+D.lastPayslipMonth().slice(5) - 1] + ' 2026', 'A link to this chat'] } };
+  };
+  A.mybalance = function (v, p) {
+    var who = p || v, self = who.id === v.id, b = D.balancesOf(who), keys = ['casual', 'sick', 'earned', 'compoff'];
+    var names = { casual: 'casual leave', sick: 'sick leave', earned: 'earned leave', compoff: 'comp-off' };
+    var parts = keys.map(function (k) { return plural(b[k].available, 'day') + ' of ' + names[k]; });
+    var pend = keys.reduce(function (n, k) { return n + b[k].pending; }, 0);
+    var reqs = D.timeoff.requests.filter(function (r) { return r.person === who.id && (r.status === 'Approved' || r.status === 'Pending') && r.end >= D.today; });
+    return { reading: 'Reading ' + (self ? 'your' : first(who) + '’s') + ' leave balances and requests', tag: 'people',
+      text: (self ? 'You can take ' : first(who) + ' can take ') + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + '.' + (pend ? ' ' + plural(pend, 'day is', 'days are') + ' waiting for approval.' : '') +
+        (reqs.length ? '\n\nBooked: ' + reqs.map(function (r) { return span(r.start, r.end) + ', ' + r.status.toLowerCase(); }).join('; ') + '.' : '\n\n' + (self ? 'You have' : first(who) + ' has') + ' no time off booked from today.'),
+      sources: self ? [{ label: 'My time off', go: 'me-timeoff' }] : [{ label: first(who) + '’s profile', go: 'person-' + who.id }], follow: self ? ['Who in my team is off this week?', 'Show my payslip'] : ['Who in my team is off this week?'] };
+  };
+  A.teamleave = function (v) {
+    var team = teamOf(v), ids = team.map(function (p) { return p.id; }), a = D.today, z = '2026-11-29';
+    var rs = D.timeoff.requests.filter(function (r) { return ids.indexOf(r.person) > -1 && (r.status === 'Approved' || r.status === 'Pending') && r.start <= z && r.end >= a; });
+    var hol = D.holidays.filter(function (h) { return h.date >= a && h.date <= z; });
+    var who = D.persona === 'manager' ? 'your team' : 'your team (people who report to ' + (v.manager || 'your manager') + ')';
+    return { reading: 'Reading time off for ' + plural(team.length, 'person', 'people') + ' in your team', tag: 'people',
+      text: (rs.length ? plural(rs.length, 'person', 'people') + ' in ' + who + (rs.length === 1 ? ' is' : ' are') + ' off this week (' + span(a, z) + '): ' + rs.map(function (r) { return D.person[r.person].name + ', ' + span(r.start, r.end) + (r.status === 'Pending' ? ' (pending)' : ''); }).join('; ') + '.' : 'Nobody in ' + who + ' is off this week (' + span(a, z) + ').') +
+        (hol.length ? '\n\n' + hol.map(function (h) { return day(h.date) + ' is ' + h.title + ' (' + h.note.toLowerCase() + ').'; }).join(' ') : ''),
+      sources: [{ label: 'Team calendar', go: D.persona === 'manager' ? 'me-team' : 'me-timeoff' }], follow: ['What is my leave balance?'] };
+  };
+  A.denied = function (v, p) {
+    var hr = HR(), them = p ? first(p) : 'other people';
+    return { reading: p ? 'Checking what you can see about ' + p.name : 'Checking what you can see', tag: 'people',
+      text: 'I can’t show ' + (p ? p.name + '’s' : 'anyone else’s') + ' pay or records. Pay, bank details, documents and notes are visible only to ' + (p ? first(p) + ', ' : 'the person, ') + 'HR and Finance. If you need something about ' + them + ', ask ' + hr.name + ' in HR.' + (p ? ' You can still open ' + first(p) + '’s profile for directory details.' : ''),
+      sources: p ? [{ label: first(p) + '’s profile', go: 'person-' + p.id }] : [], follow: MINE.slice(0, 2),
+      card: { type: 'fail', kind: 'permission', title: 'Naya can’t show this to you', what: 'You are signed in as ' + v.name + ' (' + BY[D.persona].label.toLowerCase() + '). Other people’s pay and records stay with HR.', handTo: hr.name + ' (HR)',
+        context: ['Your question, asked by ' + v.name, 'Naya did not read ' + (p ? first(p) + '’s' : 'anyone’s') + ' pay or records'] } };
+  };
+  A.adminonly = function () {
+    var hr = HR();
+    return { reading: 'Checking what you can see', tag: 'payroll', text: 'That is payroll admin information, so I can’t show it here. ' + hr.name + ' in HR runs payroll. For your own pay, ask about your payslip.', sources: [], follow: MINE.slice(0, 2) };
+  };
+  var HR_ONLY = { blockers: 1, changes: 1, approvals: 1, release: 1, draft: 1, export: 1 };
+  var WRONG = /\b(wrong|incorrect|mistake|error|missing|short|dispute|query)\b/;
+  var PAYW = /\b(pay|paid|payslip|salary|deduct\w*|tds|pf|net|gross|ctc|earn\w*)\b/;
+  C.reply = function (q) {
+    if (D.persona === 'hr') return reply(q);
+    var v = D.viewer(), s = String(q || '').toLowerCase().replace(/’/g, '\''), m = C.match(q), p = m.person ? D.person[m.person] : null, a = null, intent = m.intent;
+    var selfRef = /\b(my|mine|me|i|i'm|im)\b/.test(s);
+    if (p && p.id === v.id) { p = null; selfRef = true; }
+    if (p) { /* about someone else: a manager may read a direct report's leave, nothing else */
+      if ((intent === 'balance' || intent === 'leave') && D.profileView(p.id) === 'report') { a = A.mybalance(v, p); intent = 'balance'; }
+      else { a = A.denied(v, p); intent = 'denied'; }
+    } else if (intent === 'leave' && selfRef && /\b(balance|left|remaining|how many)\b/.test(s)) { a = A.mybalance(v); intent = 'balance'; }
+    else if (intent === 'leave') { a = A.teamleave(v); intent = 'teamleave'; }
+    else if (selfRef || PAYW.test(s)) {
+      var mm = C.match(q + ' ' + v.name).intent;
+      if (WRONG.test(s) && PAYW.test(s)) { a = A.askhr(v, q); intent = 'askhr'; }
+      else if (mm === 'balance') { a = A.mybalance(v); intent = 'balance'; }
+      else if (HR_ONLY[mm] || mm === 'hold' || mm === 'remind') { a = A.adminonly(); intent = 'adminonly'; }
+      else if (mm === 'payslip' || mm === 'why' || mm === 'pay' || mm === 'nohold' || PAYW.test(s)) { a = A.mypay(v); intent = 'mypay'; }
+    } else if (HR_ONLY[intent]) { a = A.adminonly(); intent = 'adminonly'; }
+    if (!a) { /* unknown: no guessing; hand it to HR, and offer the person's own questions */
+      a = reply(q); a.follow = MINE.slice(0, 3);
+      a.text = 'I don’t have records for that, so I won’t guess. I can answer about your own pay, time off and team. For anything else, hand it to HR.';
+      if (a.card) { a.card.title = 'Hand this to ' + HR().name + ' (HR)'; a.card.what = first(HR()) + ' can answer questions that Naya has no records for. ' + first(HR()) + ' gets your question and this chat.'; a.card.handTo = HR().name + ' (HR)'; }
+      return a;
+    }
+    a.intent = intent; a.person = p ? p.id : v.id; a.q = q; a.sources = a.sources || []; a.follow = a.follow || [];
+    return a;
+  };
+  C.starters = function (ctx) {
+    if (D.persona === 'hr') return starters(ctx);
+    return { title: 'Ask about your pay, time off and work', sub: 'Naya reads your own records. It can’t show anyone else’s pay or records.', prompts: MINE };
+  };
 })();
