@@ -168,7 +168,7 @@
     p.addr1 = (12 + n) + ', ' + ['MG Road', 'Indiranagar 100 Ft Road', 'Koramangala 5th Block', 'Baner Road', 'FC Road'][n % 5];
     p.addr2 = n % 3 ? 'Flat ' + (100 + n) : '';
     p.city = p.office; p.state = c.state; p.pin = c.pin + pad(n % 100, 2); p.country = 'India';
-    p.emergency = p.id === 'kavya' ? [{ name: 'Ravi Menon', relation: 'Father', phone: '+91 90000 77812' }] : n % 3 === 0 ? [{ name: 'Family contact', relation: 'Spouse', phone: '+91 90000 ' + pad(20000 + n, 5) }] : [];
+    p.emergency = p.id === 'kavya' ? [{ name: 'Ravi Menon', relation: 'Father', phone: '+91 90000 77812' }] : n % 3 === 0 ? [{ name: ['Anil', 'Sunita', 'Vikram', 'Kavita', 'Mahesh', 'Rekha', 'Suresh', 'Anjali'][n % 8] + ' ' + p.last, relation: 'Spouse', phone: '+91 90000 ' + pad(20000 + n, 5) }] : [];
     p.bio = { skills: p.id === 'kavya' ? ['Customer support', 'Kannada', 'Zendesk'] : [p.department, 'Teamwork'], about: p.id === 'kavya' ? 'Joined Meridian in November after three years in fintech support.' : '', duties: p.id === 'kavya' ? 'Answers payroll and benefits tickets for Bengaluru customers.' : '', links: p.id === 'kavya' ? [{ label: 'LinkedIn', url: 'https://www.linkedin.com/' }] : [] };
     p.counts = { smartflows: p.tags.indexOf('new') > -1 ? 2 : p.tags.indexOf('leaving') > -1 ? 1 : 0, notes: 0, documents: 0, forms: p.tags.indexOf('new') > -1 ? 4 : 1, reviews: n % 3 };
     p.notes = p.id === 'kavya' ? [{ date: '2026-11-18', who: 'Aarav Rao', text: 'Bank proof reads K MENON. Asked Kavya for a bank letter with her full name.' }]
@@ -196,6 +196,8 @@
       { id: 'TO-325', person: 'meera-ghosh', type: 'earned', start: '2026-11-24', end: '2026-11-27', days: 4, note: 'Travel', status: 'Approved' },
       { id: 'TO-327', person: 'tanvi', type: 'casual', start: '2026-11-26', end: '2026-11-26', days: 1, note: 'Handover prep', status: 'Pending' },
       { id: 'TO-329', person: 'harsh', type: 'casual', start: '2026-12-04', end: '2026-12-04', days: 1, note: '', status: 'Pending' },
+      { id: 'TO-331', person: 'siddharth-banerjee', type: 'casual', start: '2026-12-07', end: '2026-12-08', days: 2, note: 'Family visit', status: 'Approved' },
+      { id: 'TO-333', person: 'priya-patil', type: 'earned', start: '2026-12-10', end: '2026-12-11', days: 2, note: '', status: 'Pending' },
       { id: 'TO-301', person: 'dev-kumar', type: 'compoff', start: '2026-11-06', end: '2026-11-06', days: 1, note: 'Worked Sat 31 Oct', status: 'Canceled' },
       { id: 'TO-305', person: 'rohan-chopra', type: 'earned', start: '2026-11-23', end: '2026-11-25', days: 3, note: 'Overlaps payroll week', status: 'Denied' }
     ],
@@ -221,7 +223,7 @@
     });
   });
   D.tasks.forEach(function (t) { if (t.dueISO) D.events.push({ type: 'task', date: t.dueISO.slice(0, 10), title: t.title, note: 'Due ' + t.due, go: 'task-' + t.id, task: t.id }); });
-  D.timeoff.requests.forEach(function (r) { if (r.status === 'Approved' || r.status === 'Pending') D.events.push({ type: 'timeoff', date: r.start, end: r.end, title: D.person[r.person].name, note: 'Time off, ' + (r.days * 8) + ' hrs' + (r.status === 'Pending' ? ' · pending' : ''), person: r.person }); });
+  D.timeoff.requests.forEach(function (r) { if (r.status === 'Approved' || r.status === 'Pending') D.events.push({ type: 'timeoff', date: r.start, end: r.end, title: D.person[r.person].name, note: 'Time off, ' + r.days + (r.days === 1 ? ' day' : ' days') + (r.status === 'Pending' ? ' · pending' : ''), person: r.person }); });
   Object.keys(D.agenda).forEach(function (k) { D.agenda[k].forEach(function (a) { if (/Payroll|Payslips|Approve/.test(a.title)) D.events.push({ type: 'payroll', date: k, title: a.title, note: a.time, go: a.go }); }); });
 
   /* ---------- tasks: HRIS columns ---------- */
@@ -377,6 +379,85 @@
       out[t] = b;
     });
     return out;
+  };
+
+  /* ---------- forms: working days, leave rules, phone and job checks (pure, so tests can run them) ---------- */
+  var MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var dd = function (k) { var x = String(k).split('-').map(Number); return new Date(x[0], x[1] - 1, x[2]); };
+  var di = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); };
+  D.fmtDate = function (k) { if (!k) return ''; var d = dd(String(k).slice(0, 10)); return d.getDate() + ' ' + MONS[d.getMonth()] + ' ' + d.getFullYear(); };
+  /* a working day is Monday to Friday and not a public holiday; optional holidays stay working days */
+  D.isWorkday = function (k) {
+    var w = dd(k).getDay(); if (w === 0 || w === 6) return false;
+    return !D.holidays.some(function (h) { return h.date === k && !/^Optional/.test(h.note || ''); });
+  };
+  /* days between start and end (inclusive); a half day on the first or last working day counts 0.5 */
+  D.workingDays = function (start, end, halfStart, halfEnd) {
+    if (!start || !end || end < start) return 0;
+    var n = 0, d = dd(start), last = dd(end);
+    for (; d <= last; d.setDate(d.getDate() + 1)) if (D.isWorkday(di(d))) n++;
+    if (halfStart && D.isWorkday(start)) n -= 0.5;
+    if (halfEnd && end !== start && D.isWorkday(end)) n -= 0.5;
+    return n;
+  };
+  D.myBalance = function (type) { /* what Aarav can still ask for: accrued - used - approved for later - pending */
+    var m = D.timeoff.mine[type]; if (!m) return 0; return Math.max(0, m.accrued - m.used - m.future - m.pending);
+  };
+  D.teamOff = function (start, end) { /* colleagues under the same manager who are away on any of these dates */
+    var me = D.person.aarav; if (!me || !start) return [];
+    return D.timeoff.requests.filter(function (r) { var q = D.person[r.person]; return q && q.id !== me.id && q.managerId === me.managerId && (r.status === 'Approved' || r.status === 'Pending') && r.start <= (end || start) && r.end >= start; });
+  };
+  /* everything the Request dialog needs; errors are keyed by field name */
+  D.leaveCheck = function (o) {
+    var out = { days: 0, available: 0, after: 0, capped: o.type !== 'lop', errors: {}, approver: D.person.aarav ? D.person.aarav.manager : '' };
+    var typ = D.timeoff.types.filter(function (t) { return t.id === o.type; })[0], tn = typ ? typ.name : o.type, end = o.end || o.start;
+    out.available = D.myBalance(o.type);
+    if (!o.start) { out.errors.start = 'Choose a start date.'; return out; }
+    if (end < o.start) { out.errors.end = 'The end must be on or after the start.'; return out; }
+    if (o.start < D.today) out.errors.start = 'Start can’t be in the past. Today is ' + D.fmtDate(D.today) + '.';
+    out.days = D.workingDays(o.start, end, o.halfStart, o.halfEnd);
+    out.after = out.available - out.days;
+    if (!out.days && !out.errors.start) out.errors.end = 'These dates have no working days. Weekends and holidays are not counted.';
+    var clash = D.timeoff.requests.filter(function (r) { return r.person === 'aarav' && (r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= o.start; })[0];
+    if (clash && !out.errors.start) out.errors.start = 'You already have ' + (D.timeoff.types.filter(function (t) { return t.id === clash.type; })[0] || {}).name.toLowerCase() + ' from ' + D.fmtDate(clash.start) + (clash.end > clash.start ? ' to ' + D.fmtDate(clash.end) : '') + ' (' + clash.status.toLowerCase() + ').';
+    if (out.capped && out.days > out.available) out.errors.type = tn + ' has ' + out.available + (out.available === 1 ? ' day' : ' days') + ' available. You asked for ' + out.days + (out.days === 1 ? ' day' : ' days') + '.';
+    return out;
+  };
+  D.phoneProblem = function (s) { /* '' when fine: Indian mobile with or without +91, or international with 8 to 15 digits */
+    var c = String(s || '').trim().replace(/[\s().-]/g, '');
+    if (!c) return 'Enter a phone number.';
+    if (/^(\+91|91|0)?[6-9]\d{9}$/.test(c)) return '';
+    if (/^\+[1-9]\d{7,14}$/.test(c) && !/^\+91/.test(c)) return '';
+    return 'Enter an Indian mobile number such as +91 98765 43210, or an international number that starts with + and has 8 to 15 digits.';
+  };
+  D.requestEvent = function (r) { return { type: 'timeoff', date: r.start, end: r.end > r.start ? r.end : undefined, title: D.person[r.person].name, note: 'Time off, ' + r.days + (r.days === 1 ? ' day' : ' days') + (r.status === 'Pending' ? ' · pending' : ''), person: r.person }; };
+  D.addRequest = function (r) { D.timeoff.requests.push(r); if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); return r; };
+  /* cancel one of my own pending requests; returns a function that puts it back */
+  D.cancelRequest = function (id) {
+    var r = D.timeoff.requests.filter(function (x) { return x.id === id; })[0]; if (!r) return function () {};
+    D.setRequestStatus(id, 'Canceled');
+    D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === r.person && ev.date === r.start); });
+    return function () { r.status = 'Pending'; if (r.person === 'aarav' && D.timeoff.mine[r.type]) D.timeoff.mine[r.type].pending += r.days; D.events.push(D.requestEvent(r)); };
+  };
+  D.jobLabels = { start: 'Start date', position: 'Position', department: 'Department', location: 'Location', empType: 'Employment type', empStatus: 'Employment status', managerId: 'Manager', division: 'Division' };
+  D.jobProblems = function (v) {
+    var e = {}, need = { start: 'start date', position: 'position', department: 'department', location: 'location', empType: 'employment type', empStatus: 'employment status' };
+    Object.keys(need).forEach(function (k) { if (!String(v[k] == null ? '' : v[k]).trim()) e[k] = 'Enter ' + need[k] + '.'; });
+    if (v.start && !/^\d{4}-\d{2}-\d{2}$/.test(v.start)) e.start = 'Enter a valid start date.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.effective || '')) e.effective = 'Enter the date the change takes effect.';
+    return e;
+  };
+  /* Apply a job form. Today or earlier: changes the record now. Later: kept as a scheduled change and the shown values stay. Every change goes to the history log. */
+  D.applyJob = function (p, v, who) {
+    var shown = function (k, x) { return k === 'managerId' ? (x ? D.person[x].name : 'No manager') : k === 'start' ? D.fmtDate(x) : (x || '—'); };
+    var changes = [];
+    Object.keys(D.jobLabels).forEach(function (k) { if (v[k] != null && String(v[k]) !== String(p[k] == null ? '' : p[k])) changes.push({ k: k, field: D.jobLabels[k], from: shown(k, p[k]), to: shown(k, v[k]), value: v[k] }); });
+    var later = v.effective > D.today;
+    if (!changes.length) return { changes: changes, later: later };
+    if (later) { (p.scheduled = p.scheduled || []).push({ date: v.effective, changes: changes }); }
+    else changes.forEach(function (c) { p[c.k] = c.value; });
+    changes.forEach(function (c) { p.history.unshift({ date: D.today, who: who, what: (later ? 'Scheduled for ' + D.fmtDate(v.effective) + ' · ' : '') + c.field + ': ' + c.from + ' → ' + c.to }); });
+    return { changes: changes, later: later };
   };
 
   /* Derive every pay figure from the people list. Call again after any change to people, start dates or salary. */
