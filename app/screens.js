@@ -198,8 +198,9 @@
         if (!gr.length) return '';
         return '<section class="group" aria-label="' + g[1] + '"><h2 class="group__h">' + g[1] + '</h2><ul class="n-entries">' + gr.map(function (t) {
           var state = st.resolved[t.id] ? 'done' : t.state, sr = D.taskStatus(t).word + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ', blocks the run' : '');
-          var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="n-entry__t">' + esc(t.title) + '</span><span class="n-entry__d">' + (D.isLate(t) ? badge('Overdue', 'danger') : esc(t.due)) + '</span><span class="sr">, ' + (D.isLate(t) ? 'was due ' + esc(t.due) : sr) + '</span>';
-          return '<li>' + (t.records || t.go ? '<button type="button" class="n-entry" data-go="' + goOf(t) + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
+          /* two lines on a phone: the whole title, then when it is due (and its state outside To do); Overdue is a badge */
+          var late = D.isLate(t), inner = '<span class="n-entry__t">' + esc(t.title) + '<small class="n-entry__s">' + (late ? 'Was due ' : '') + esc(t.due) + (state !== 'todo' || /blocks/.test(sr) ? ' · ' + esc(sr) : '') + '</small></span>' + (late ? badge('Overdue', 'danger') : '');
+          return '<li>' + (t.records || t.go ? '<button type="button" class="n-entry n-entry--2" data-go="' + goOf(t) + '">' + inner + '</button>' : '<div class="n-entry n-entry--static n-entry--2">' + inner + '</div>') + '</li>';
         }).join('') + '</ul></section>';
       }).join('');
       var others = D.openWork().length - counts.todo, tsub = counts.todo + ' for you' + (others ? ', ' + others + ' with others' : '') + ', ' + blk.length + (blk.length === 1 ? ' blocks' : ' block') + ' the run';
