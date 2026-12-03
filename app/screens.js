@@ -265,15 +265,16 @@
     }
     function field(name, label, type, value, extra) {
       extra = extra || {};
-      var fid = 'f-' + name + '-' + uid, req = extra.required ? ' required aria-required="true"' : '', err = extra.error ? ' aria-invalid="true" aria-describedby="' + fid + '-e"' : '';
+      var fid = 'f-' + name + '-' + uid, req = extra.required ? ' required aria-required="true"' : '', hint = extra.readonly || extra.hint, err = extra.error ? ' aria-invalid="true" aria-describedby="' + fid + '-e' + (hint ? ' ' + fid + '-h' : '') + '"' : '';
       var input;
-      if (type === 'select') input = '<span class="n-select"><select class="n-input" id="' + fid + '" name="' + name + '"' + req + '>' + extra.options.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>';
+      if (type === 'select') input = '<span class="n-select"><select class="n-input" id="' + fid + '" name="' + name + '"' + req + err + '>' + extra.options.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>';
       else if (type === 'textarea') input = '<textarea class="n-input n-textarea" id="' + fid + '" name="' + name + '" rows="3">' + esc(value) + '</textarea>';
       else if (type === 'switch') input = '<span class="n-switch n-switch--lg"><input type="checkbox" role="switch" id="' + fid + '" name="' + name + '"' + (value ? ' checked' : '') + '></span>';
-      else input = '<input class="n-input" id="' + fid + '" name="' + name + '" type="' + (type || 'text') + '" value="' + esc(value) + '"' + req + err + (extra.readonly ? ' readonly aria-describedby="' + fid + '-h"' : '') + '>';
+      else input = '<input class="n-input" id="' + fid + '" name="' + name + '" type="' + (type || 'text') + '" value="' + esc(value) + '"' + req + err + (extra.readonly ? ' readonly' : '') + (hint && !extra.error ? ' aria-describedby="' + fid + '-h"' : '') + (extra.attrs || '') + '>';
       return '<div class="n-field' + (type === 'switch' ? ' n-field--row' : '') + '"><label class="n-label" for="' + fid + '">' + esc(label) + (extra.required ? ' <span aria-hidden="true">*</span>' : '') + '</label>' + input +
-        (extra.readonly ? '<p class="n-hint" id="' + fid + '-h">' + esc(extra.readonly) + '</p>' : '') + (extra.error ? '<p class="n-error" id="' + fid + '-e">' + esc(extra.error) + '</p>' : '') + '</div>';
+        (hint ? '<p class="n-hint" id="' + fid + '-h">' + esc(hint) + '</p>' : '') + (extra.error ? '<p class="n-error" id="' + fid + '-e">' + esc(extra.error) + '</p>' : '') + '</div>';
     }
+    function statField(label, value, hint) { var hid = 'sf-' + label.replace(/\W/g, '') + '-' + uid; return '<div class="n-field"><span class="n-label">' + esc(label) + '</span><p class="n-static" aria-describedby="' + hid + '">' + esc(value) + '</p><p class="n-hint" id="' + hid + '">' + esc(hint) + '</p></div>'; }
     function formFoot(saveLabel) { return '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-act="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">' + (saveLabel || 'Save') + '</button></div>'; }
 
     /* ---------- People: list, directory, org chart ---------- */
@@ -343,7 +344,7 @@
       personal: [['first', 'First name'], ['middle', 'Middle name'], ['last', 'Last name'], ['nickname', 'Nickname'], ['email', 'Account email', 'email'], ['phone', 'Phone', 'tel'], ['gender', 'Gender', 'select', ['Female', 'Male', 'Non-binary', 'Prefer not to say']], ['dob', 'Date of birth', 'date'], ['education', 'Education level', 'select', ['Class 12', 'Diploma', 'Bachelor’s degree', 'Master’s degree', 'Doctorate']], ['addr1', 'Address 1'], ['addr2', 'Address 2'], ['city', 'City'], ['state', 'State'], ['pin', 'PIN code'], ['country', 'Country'], ['aadhaar', 'Aadhaar', 'masked'], ['maritalStatus', 'Marital status', 'select', ['Single', 'Married', 'Prefer not to say']], ['bloodGroup', 'Blood group', 'select', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not known']]],
       account: [['email', 'Account email', 'email'], ['secRole', 'Security role', 'select', ['Employee', 'Manager', 'HR User']], ['empStatus', 'Account status', 'select', ['Active', 'On notice', 'Inactive']]]
     };
-    var INLINE = { start: 1, position: 1, empStatus: 1 };
+    var INLINE = {};
     var PTABS = [['bio', 'Bio'], ['job', 'Job'], ['payroll', 'Payroll'], ['comp', 'Compensation'], ['timeoff', 'Time off'], ['documents', 'Documents'], ['personal', 'Personal'], ['timeline', 'Timeline'], ['account', 'Account'], ['emergency', 'Emergency']];
     function shown(p, k, type) {
       var v = p[k]; if (type === 'date' || k === 'probationEnd') return fmtD(v); if (k === 'managerId') return v ? person(v).name : 'No manager'; return v || '—';
@@ -351,18 +352,20 @@
     function opts4(o) { return o === 'MGR' ? [['', 'No manager']].concat(D.people.filter(function (x) { return x.secRole === 'Manager'; }).map(function (x) { return [x.id, x.name]; })) : o; }
     function section(p, key, title) {
       var defs = SECTIONS[key];
-      if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="n-form-grid">' +
-        defs.map(function (d) { return d[2] === 'masked' ? field(d[0], d[1], 'text', p[d[0]], { readonly: 'Masked. Changes need a verified document.' }) : d[2] === 'derived' ? field(d[0], d[1], 'text', shown(p, d[0], d[2]), { readonly: 'Worked out from salary, department, office or start date.' }) : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], p[d[0]], { options: opts4(d[3]), required: d[0] === 'first' || d[0] === 'last' || d[0] === 'email' }); }).join('') +
+      var ev = st.editErr && st.editErr._k === key ? st.editVals : null, er = ev ? st.editErr : {}, JREQ = { start: 1, position: 1, department: 1, location: 1, empType: 1, empStatus: 1 };
+      if (st.edit === key) return '<form class="psec" data-form="section" data-k="' + key + '" novalidate aria-label="Edit ' + esc(title) + '"><h2 class="psec__h">Edit ' + esc(title.toLowerCase()) + '</h2><div class="n-form-grid">' +
+        defs.map(function (d) { return d[2] === 'masked' ? statField(d[1], p[d[0]], 'Masked. Changes need a verified document.') : d[2] === 'derived' ? statField(d[1], shown(p, d[0], d[2]), 'Worked out from salary, department, office or start date.') : key === 'job' && d[0] === 'empNo' ? statField(d[1], p.empNo, 'Set when the person is added. It can’t be changed.') : field(d[0], d[1], d[2] === 'select' ? 'select' : d[2], ev && ev[d[0]] != null ? ev[d[0]] : p[d[0]], { options: opts4(d[3]), required: key === 'job' ? !!JREQ[d[0]] : d[0] === 'first' || d[0] === 'last' || d[0] === 'email', error: er[d[0]] }); }).join('') +
+        (key === 'job' ? field('effective', 'Effective from', 'date', ev ? ev.effective : D.today, { required: true, error: er.effective, hint: 'Today or earlier changes the profile now. A later date is kept as a scheduled change and the profile keeps today’s values until then.' }) : '') +
         '</div><div class="n-form-foot"><button type="button" class="n-btn n-btn--secondary" data-act="editcancel">Cancel</button><button type="submit" class="n-btn n-btn--primary">Save</button></div></form>';
-      return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="edit" data-v="' + key + '" aria-label="Edit ' + esc(title.toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button></div><dl class="n-dl n-dl--grid">' +
+      return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-act="edit" data-v="' + key + '">' + icon('edit', 'ic--sm') + 'Edit<span class="sr"> ' + esc(title.toLowerCase()) + '</span></button></div><dl class="n-dl n-dl--grid">' +
         defs.map(function (d) {
           var k = d[0];
           if (key === 'job' && st.inline === k) return '<div class="n-dl__inline"><dt><label for="in-' + k + '-' + uid + '">' + esc(d[1]) + '</label></dt><dd><form data-form="inline" data-k="' + k + '" class="inline">' +
             (d[2] === 'select' ? '<span class="n-select"><select class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '">' + opts4(d[3]).map(function (o) { return '<option' + (o === p[k] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>' : '<input class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '" type="' + (d[2] || 'text') + '" value="' + esc(p[k]) + '">') +
             '<button type="submit" class="n-btn n-btn--primary">Save</button><button type="button" class="n-btn n-btn--secondary" data-act="inlinecancel">Cancel</button></form></dd></div>';
           var val = k === 'managerId' && p[k] ? '<button type="button" class="linkbtn" data-go="person-' + p[k] + '">' + esc(person(p[k]).name) + '</button>' : esc(shown(p, k, d[2]));
-          return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + (key === 'job' && INLINE[k] ? '<button type="button" class="n-btn n-btn--icon n-btn--soft" data-act="inline" data-v="' + k + '" aria-label="Edit ' + esc(d[1].toLowerCase()) + '">' + icon('edit', 'ic--sm') + '</button>' : '') + '</dd></div>';
-        }).join('') + '</dl></section>';
+          return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + '</dd></div>';
+        }).join('') + '</dl>' + (key === 'job' && p.scheduled ? p.scheduled.map(function (sc) { return '<p class="psec__p">Takes effect on ' + esc(fmtD(sc.date)) + ': ' + sc.changes.map(function (c) { return esc(c.field) + ' becomes ' + esc(c.to); }).join(', ') + '.</p>'; }).join('') : '') + '</section>';
     }
     function bio(p) {
       var b = p.bio;
@@ -432,7 +435,7 @@
       var soon = function (what) { return 'data-act="soon" data-v="' + what + '"'; };
       return '<div class="prail"><ul class="n-plate rail__list">' +
         item('Tasks', late.length + ' overdue · ' + tasks.length + ' total', 'data-go="tasks"') +
-        item('Recurring SmartFlows', p.counts.smartflows, soon('SmartFlows')) + item('Notes', D.notesOf(p).length, 'data-act="ptab" data-v="timeline"') + item('Documents', D.documentsOf(p).length, 'data-act="ptab" data-v="documents"') + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
+        item('Recurring tasks', p.counts.smartflows, soon('SmartFlows')) + item('Notes', D.notesOf(p).length, 'data-act="ptab" data-v="timeline"') + item('Documents', D.documentsOf(p).length, 'data-act="ptab" data-v="documents"') + item('Forms', p.counts.forms, soon('Forms')) + item('Reviews', p.counts.reviews, soon('Reviews')) +
         item('History log', p.history.length + (p.history.length === 1 ? ' change' : ' changes'), 'data-act="ptab" data-v="timeline"') + '</ul>' +
         '<section class="n-plate rail__box" aria-labelledby="mg-' + uid + '"><h2 class="psec__h" id="mg-' + uid + '">Manager</h2>' + (p.managerId ? '<button type="button" class="org__p" data-go="person-' + p.managerId + '">' + avatar(person(p.managerId), 'n-avatar--sm') + '<span><b>' + esc(person(p.managerId).name) + '</b><small>' + esc(person(p.managerId).position) + '</small></span></button>' : '<p class="psec__p muted">Reports to the board</p>') +
           '<button type="button" class="linkbtn" data-act="orgof">Open org chart</button></section>' +
@@ -527,10 +530,11 @@
     function statusTone(s) { return { Approved: 'success', Pending: 'warning', Denied: 'danger', Canceled: '' }[s]; }
     function requestsTable(key) {
       var rows = D.timeoff.requests.filter(function (r) { return key !== 'absence' || r.status === 'Approved' || r.status === 'Pending'; });
+      if (key === 'requests' && st.newReq) rows = rows.filter(function (r) { return r.id === st.newReq; }).concat(rows.filter(function (r) { return r.id !== st.newReq; })); /* a request just sent shows first */
       return table(key, {
-        label: key === 'absence' ? 'Who is away' : 'Time off requests', rowHeader: true, sort: 'start', size: 50, rows: rows,
+        label: key === 'absence' ? 'Who is away' : 'Time off requests', rowHeader: true, sort: key === 'requests' && st.newReq ? null : 'start', size: 50, rows: rows,
         cols: [
-          { k: 'name', label: 'Full name', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return '<button type="button" class="n-tb__person" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span>' + esc(person(r.person).name) + '</span></button>'; } },
+          { k: 'name', label: 'Full name', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return '<button type="button" class="n-tb__person" data-go="person-' + r.person + '">' + avatar(person(r.person), 'n-avatar--sm') + '<span>' + esc(person(r.person).name) + '</span></button>' + (r.id === st.newReq ? ' <span class="n-badge n-badge--info">Just sent</span>' : ''); } },
           { k: 'emp', label: 'Employee number', get: function (r) { return person(r.person).empNo; } },
           { k: 'type', label: 'Time off name', filter: true, get: function (r) { return typeName(r.type); } },
           { k: 'start', label: 'Start', fmt: function (r) { return esc(fmtD(r.start)); } },
@@ -538,7 +542,7 @@
           { k: 'days', label: 'Duration', num: true, fmt: function (r) { return r.days + (r.days === 1 ? ' day' : ' days'); } },
           { k: 'note', label: 'Description', hidden: key === 'absence' },
           { k: 'status', label: 'Approval status', filter: true, fmt: function (r) { return badge(r.status, statusTone(r.status)); } },
-          { k: 'act', label: 'Actions', nosort: true, sr: true, hidden: key === 'absence', fmt: function (r) { return r.status === 'Pending' ? '<span class="n-tb__acts">' + btn('Approve', 'data-act="toreq" data-v="' + r.id + '" data-s="Approved"', 'sm') + btn('Deny', 'data-act="toreq" data-v="' + r.id + '" data-s="Denied"', 'sm') + '</span>' : ''; } }
+          { k: 'act', label: 'Actions', nosort: true, sr: true, hidden: key === 'absence', fmt: function (r) { return r.status === 'Pending' && r.person === 'aarav' ? btn('Cancel request', 'data-act="tocancel" data-v="' + r.id + '"', 'sm') : r.status === 'Pending' ? '<span class="n-tb__acts">' + btn('Approve', 'data-act="toreq" data-v="' + r.id + '" data-s="Approved"', 'sm') + btn('Deny', 'data-act="toreq" data-v="' + r.id + '" data-s="Denied"', 'sm') + '</span>' : ''; } }
         ]
       });
     }
@@ -781,16 +785,42 @@
       if (d === 'addemp') return dialog('Add employee', '<form data-form="addemp" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('first', 'First name', 'text', '', { required: true, error: e.first }) + field('last', 'Last name', 'text', '', { required: true, error: e.last }) +
         field('position', 'Position title', 'text', '', { required: true, error: e.position }) + field('department', 'Department', 'select', 'Engineering', { options: DEPTS }) + field('location', 'Location', 'select', 'Bengaluru', { options: ['Bengaluru', 'Pune'] }) +
         field('start', 'Start date', 'date', '2026-12-01') + field('empType', 'Employment type', 'select', 'Full-Time', { options: ['Full-Time', 'Contract', 'Intern'] }) + field('managerId', 'Manager', 'select', '', { options: opts4('MGR') }) + '</div></div>' + formFoot('Add employee') + '</form>');
-      if (d === 'request') return dialog('Request time off', '<form data-form="request" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('type', 'Time off type', 'select', st.dialogT || 'casual', { options: D.timeoff.types.filter(function (t) { return t.unit === 'Days'; }).map(function (t) { return [t.id, t.name]; }) }) +
-        field('start', 'Start', 'date', '2026-12-07', { error: e.start }) + field('end', 'End', 'date', '2026-12-07') + field('note', 'Description', 'textarea', '') + '</div></div>' + formFoot('Send request') + '</form>');
-      if (d === 'contact') return dialog('Add emergency contact', '<form data-form="contact" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('name', 'Full name', 'text', '', { required: true, error: e.name }) +
-        field('relation', 'Relationship', 'select', 'Spouse', { options: ['Spouse', 'Parent', 'Sibling', 'Friend', 'Other'] }) + field('phone', 'Phone', 'tel', '', { required: true, error: e.phone }) + '</div></div>' + formFoot('Add contact') + '</form>');
+      if (d === 'request') { var rv = st.dlgVals || { type: st.dialogT || 'casual', start: '2026-12-07', end: '2026-12-07', halfStart: false, halfEnd: false, note: '' };
+        return dialog('Request time off', '<form data-form="request" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('type', 'Time off type', 'select', rv.type, { options: D.timeoff.types.filter(function (t) { return t.unit === 'Days'; }).map(function (t) { return [t.id, t.name]; }), error: e.type }) +
+          field('start', 'Start', 'date', rv.start, { required: true, error: e.start }) + field('end', 'End', 'date', rv.end, { required: true, error: e.end }) + field('halfStart', 'First day is a half day', 'switch', rv.halfStart) + field('halfEnd', 'Last day is a half day', 'switch', rv.halfEnd) +
+          '<div class="reqsum" data-reqsum role="status" aria-live="polite">' + reqSummary(rv) + '</div>' + field('note', 'Description', 'textarea', rv.note) + '</div></div>' + formFoot('Send request') + '</form>'); }
+      if (d === 'contact') { var cv2 = st.dlgVals || { name: '', relation: 'Spouse', phone: '' };
+        return dialog('Add emergency contact', '<form data-form="contact" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('name', 'Full name', 'text', cv2.name, { required: true, error: e.name, attrs: ' autocomplete="name"' }) +
+          field('relation', 'Relationship', 'select', cv2.relation, { options: ['Spouse', 'Parent', 'Sibling', 'Friend', 'Other'] }) + field('phone', 'Phone', 'tel', cv2.phone, { required: true, error: e.phone, hint: 'Example: +91 98765 43210. International numbers start with + and have 8 to 15 digits.', attrs: ' autocomplete="tel" inputmode="tel"' }) + '</div></div>' + formFoot('Add contact') + '</form>'); }
       return '';
     }
     function syncPerson(p) { p.name = p.first + ' ' + p.last; p.role = p.position; p.office = p.location; p.manager = p.managerId ? person(p.managerId).name : ''; D.recompute();
       st.threads.forEach(function (t) { if (t.id === 't2') t.msgs[1].text = D.chat.answers['What changes from October?'].text; }); }
     function refocus(sel) { var el = root.querySelector(sel); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'checkbox' && el.tagName === 'INPUT' && el.type !== 'date' && el.type !== 'datetime-local') { try { var n = el.value.length; el.setSelectionRange(n, n); } catch (x) { /* some inputs */ } } } }
     function rerender(sel) { render(); if (sel) refocus(sel); }
+    /* ---------- unsaved changes, leaving edit mode, closing the profile ---------- */
+    function editForm() { return root.querySelector('.pmain form[data-form]'); }
+    function formDirty(f) { return Array.prototype.some.call(f.elements, function (el) { if (!el.name || el.readOnly) return false; if (el.tagName === 'SELECT') return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; }); if (el.type === 'checkbox') return el.checked !== el.defaultChecked; return el.value !== el.defaultValue; }); }
+    function leaveEdit() { st.edit = null; st.inline = null; st.addSkill = false; st.editErr = st.editVals = null; }
+    function askDiscard(then) {
+      st.dscThen = then; st.dscPrev = document.activeElement;
+      root.insertAdjacentHTML('beforeend', '<div class="n-scrim" data-dsc="keep"></div><section class="n-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dsc-h-' + uid + '" aria-describedby="dsc-p-' + uid + '" data-discard><div class="n-dialog__head"><h2 id="dsc-h-' + uid + '" tabindex="-1">Discard changes?</h2></div><div class="n-dialog__body"><p id="dsc-p-' + uid + '">You have changes that are not saved. If you discard them, the profile keeps what was saved before.</p></div>' +
+        '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-dsc="go">Discard changes</button><button type="button" class="n-btn n-btn--primary" data-dsc="keep">Keep editing</button></div></section>');
+      root.querySelector('[data-discard] [data-dsc="keep"]').focus();
+    }
+    function dropDiscard() { Array.prototype.forEach.call(root.querySelectorAll('[data-discard], .n-scrim[data-dsc]'), function (x) { x.remove(); }); }
+    function guard(then) { var f = editForm(); if (f && (formDirty(f) || st.editErr)) askDiscard(then); else then(); }
+    function closeDrawer() {
+      var sel = st.drawerOpener; st.drawer = null; leaveEdit(); render();
+      var b = (sel && root.querySelector(sel)) || root.querySelector('.title, h1'); if (b) { if (!/^(BUTTON|A)$/.test(b.tagName)) b.setAttribute('tabindex', '-1'); b.focus(); }
+    }
+    function reqVals(f) { return { type: f.elements.type.value, start: f.elements.start.value, end: f.elements.end.value, halfStart: f.elements.halfStart.checked, halfEnd: f.elements.halfEnd.checked, note: f.elements.note.value.trim() }; }
+    function reqSummary(rv) {
+      var c = D.leaveCheck(rv), n = function (x) { return x + (x === 1 ? ' day' : ' days'); }, end = rv.end || rv.start, errs = Object.keys(c.errors).map(function (k) { return '<p class="n-error">' + esc(c.errors[k]) + '</p>'; }).join('');
+      var team = D.teamOff(rv.start, end), row = function (a, b) { return '<div><dt>' + a + '</dt><dd>' + b + '</dd></div>'; };
+      return '<dl class="reqsum__kv">' + row('Balance now', c.capped ? n(c.available) : 'No limit') + row('Days requested', n(c.days)) + row('Balance after', !c.capped ? 'No limit' : c.after < 0 ? 'Short by ' + n(-c.after) : n(c.after)) + row('Approver', esc(c.approver)) + '</dl>' + errs +
+        '<p class="reqsum__t">' + (team.length ? 'Also off in your team: ' + team.map(function (r) { return esc(person(r.person).name) + ' (' + esc(fmtD(r.start)) + (r.end > r.start ? ' to ' + esc(fmtD(r.end)) : '') + ', ' + r.status.toLowerCase() + ')'; }).join(', ') + '.' : 'No one else in your team is off on these dates.') + '</p>';
+    }
 
     /* ---------- render + navigation ---------- */
     var uid = Math.random().toString(36).slice(2, 7), focusNext = false, lastFocus = null;
@@ -808,6 +838,7 @@
       root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
+      if (window.NayaUI && NayaUI.tabsCue) root.querySelectorAll('.ptabs').forEach(function (el) { NayaUI.tabsCue(el); });
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
       if (opts.hash) document.title = 'Naya · ' + pageName(name, arg);
@@ -847,7 +878,7 @@
       else if (act === 'calview') { st.calView = v; rerender('[data-act="calview"][data-v="' + v + '"]'); }
       else if (act === 'filter') { st.filter = v; render(); root.querySelector('[data-act="filter"][data-v="' + v + '"]').focus(); }
       else if (act === 'person') { lastFocus = v; st.drawer = v; focusNext = true; render(); }
-      else if (act === 'close') { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); }
+      else if (act === 'close') { guard(closeDrawer); }
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
       else if (act === 'resolve') { var id = a.getAttribute('data-id'), tk = D.task[id]; st.resolved[id] = true; render(); toast(a.hasAttribute('data-alt') ? tk.alt + ': logged for Finance.' : tk.cta + ': done. Logged for Finance.'); refocus('.title'); }
       else if (act === 'approve') { toast('Run approved. Rohit Sen can approve next.'); }
@@ -860,14 +891,18 @@
       else if (act === 'peopleview') { st.peopleView = v; rerender('[data-act="peopleview"][data-v="' + v + '"]'); }
       else if (act === 'dirlayout') { st.dirLayout = v; rerender('[data-act="dirlayout"][data-v="' + v + '"]'); }
       else if (act === 'dirmore') { st.dirMore = true; rerender('.cards li:nth-child(25) button'); }
-      else if (act === 'ptab') { st.ptab = v; st.edit = null; st.inline = null; rerender('[data-act="ptab"][data-v="' + v + '"]'); }
-      else if (act === 'edit') { st.edit = v; st.inline = null; rerender('form[data-form] .n-input'); }
-      else if (act === 'editcancel') { var ek = st.edit; st.edit = null; rerender('[data-act="edit"][data-v="' + ek + '"]'); }
+      else if (act === 'ptab') { guard(function () { st.ptab = v; leaveEdit(); rerender('[data-act="ptab"][data-v="' + v + '"]'); }); }
+      else if (act === 'edit') { st.edit = v; st.inline = null; st.editErr = st.editVals = null; rerender('form[data-form] .n-input'); }
+      else if (act === 'editcancel') { var ek = st.edit; guard(function () { leaveEdit(); rerender('[data-act="edit"][data-v="' + ek + '"]'); }); }
       else if (act === 'inline') { st.inline = v; rerender('form[data-form="inline"] .n-input'); }
       else if (act === 'inlinecancel') { var ik = st.inline; st.inline = null; rerender('[data-act="inline"][data-v="' + ik + '"]'); }
       else if (act === 'addskill') { st.addSkill = true; rerender('form[data-form="skill"] input'); }
       else if (act === 'skillcancel') { st.addSkill = false; rerender('[data-act="addskill"]'); }
-      else if (act === 'rmcontact') { var cp = curPerson(); var gone = cp.emergency.splice(+v, 1)[0]; render(); toast('Removed ' + gone.name + '.'); refocus('[data-act="dialog"][data-v="contact"]'); }
+      else if (act === 'rmcontact') {
+        var cp = curPerson(), ri = +v, gone = cp.emergency.splice(ri, 1)[0]; render();
+        refocus(cp.emergency.length ? '[data-act="rmcontact"][data-v="' + Math.min(ri, cp.emergency.length - 1) + '"]' : '[data-act="dialog"][data-v="contact"]');
+        NayaUI.toast('Removed ' + gone.name + '.', 'Undo', function () { cp.emergency.splice(ri, 0, gone); render(); refocus('[data-act="rmcontact"][data-v="' + ri + '"]'); toast('Restored ' + gone.name + '.'); });
+      }
       else if (act === 'pmenu') { st.pmenu = !st.pmenu; rerender(st.pmenu ? '.n-tb__menu button' : '[data-act="pmenu"]'); }
       else if (act === 'paction') { st.pmenu = false; if (v === 'Edit profile') { st.ptab = 'personal'; st.edit = 'personal'; rerender('form[data-form] .n-input'); } else if (v === 'Change manager') { st.ptab = 'job'; st.edit = 'job'; rerender('select[name="managerId"]'); } else { rerender('[data-act="pmenu"]'); toast(v + ' isn’t built in this prototype.'); } }
       else if (act === 'orgof') { st.peopleView = 'org'; go('people'); }
@@ -876,7 +911,11 @@
       else if (act === 'calfilters') { st.calFilters = !st.calFilters; rerender('[data-act="calfilters"]'); }
       else if (act === 'calnav') { var cd = toD(st.calSel), n = +v; if (!n) cd = toD(D.today); else if (st.calView === 'day') cd.setDate(cd.getDate() + n); else if (st.calView === 'week') cd.setDate(cd.getDate() + 7 * n); else cd = new Date(cd.getFullYear(), cd.getMonth() + n, 1); st.calSel = iso(cd); rerender('[data-act="calnav"][data-v="' + v + '"]'); }
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
-      else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
+      else if (act === 'tocancel') {
+        var crq = D.timeoff.requests.filter(function (x) { return x.id === v; })[0], undo = D.cancelRequest(v); if (st.newReq === v) st.newReq = null; render(); refocus('[data-act="totab"][data-v="requests"]');
+        NayaUI.toast('Canceled your ' + typeName(crq.type).toLowerCase() + ' request for ' + crq.days + (crq.days === 1 ? ' day.' : ' days.'), 'Undo', function () { undo(); render(); refocus('[data-act="tocancel"][data-v="' + v + '"]'); toast('Your request is pending again.'); });
+      }
+      else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days + (rq.days === 1 ? ' day' : ' days'); }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
       else if (act === 'repexport') { repExport(); }
       else if (act === 'reptab') { st.repTab = v; st.report = null; rerender('[data-act="reptab"][data-v="' + v + '"]'); }
       else if (act === 'report') { var was = st.report; st.report = v || null; st.repTab = 'all'; rerender(v ? '.rep-back' : '[data-act="report"][data-v="' + was + '"]'); }
@@ -894,11 +933,18 @@
       var p = curPerson(), err = {};
       var need = function (names) { names.forEach(function (n) { if (!val(n)) err[n] = 'Enter ' + (f.querySelector('label[for="f-' + n + '-' + uid + '"]') || { textContent: n }).textContent.replace(' *', '').toLowerCase() + '.'; }); return Object.keys(err).length === 0; };
       var bad = function () { st.dlgErr = err; render(); refocus('[aria-invalid="true"]'); };
-      if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; } SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && d[2] !== 'derived' && f.elements[d[0]]) p[d[0]] = val(d[0]); }); syncPerson(p); st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
+      if (kind === 'section' && f.getAttribute('data-k') === 'job') {
+        var jv = { effective: val('effective') }; SECTIONS.job.forEach(function (d) { if (d[2] !== 'derived' && d[0] !== 'empNo' && f.elements[d[0]]) jv[d[0]] = val(d[0]); });
+        err = D.jobProblems(jv);
+        if (Object.keys(err).length) { err._k = 'job'; st.editErr = err; st.editVals = jv; render(); refocus('[aria-invalid="true"]'); toast('Fix the highlighted fields.'); return; }
+        var res = D.applyJob(p, jv, D.me.name); if (!res.later) syncPerson(p); leaveEdit(); render();
+        toast(!res.changes.length ? 'No changes to save.' : res.later ? 'Job changes scheduled for ' + fmtD(jv.effective) + '. The profile keeps today’s values until then.' : 'Job details saved. ' + res.changes.length + (res.changes.length === 1 ? ' change' : ' changes') + ' added to the history log.'); refocus('[data-act="edit"][data-v="job"]');
+      }
+      else if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; } SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && d[2] !== 'derived' && f.elements[d[0]]) p[d[0]] = val(d[0]); }); syncPerson(p); st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
       else if (kind === 'inline') { var ik = f.getAttribute('data-k'); p[ik] = val(ik); syncPerson(p); st.inline = null; render(); toast('Saved.'); refocus('[data-act="inline"][data-v="' + ik + '"]'); }
       else if (kind === 'bio') { p.bio.about = val('about'); p.bio.duties = val('duties'); p.bio.links = val('link') ? [{ label: val('link').replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: val('link') }] : []; st.edit = null; render(); toast('Bio saved.'); refocus('[data-act="edit"][data-v="bio"]'); }
       else if (kind === 'skill') { if (val('skill')) p.bio.skills.push(val('skill')); st.addSkill = false; render(); refocus('[data-act="addskill"]'); }
-      else if (kind === 'contact') { if (!need(['name', 'phone'])) return bad(); p.emergency.push({ name: val('name'), relation: val('relation'), phone: val('phone') }); st.dialog = null; render(); toast('Contact added.'); refocus('[data-act="dialog"][data-v="contact"]'); }
+      else if (kind === 'contact') { need(['name', 'phone']); if (!err.phone) { var pp = D.phoneProblem(val('phone')); if (pp) err.phone = pp; } if (Object.keys(err).length) { st.dlgVals = { name: val('name'), relation: val('relation'), phone: val('phone') }; return bad(); } p.emergency.push({ name: val('name'), relation: val('relation'), phone: val('phone') }); st.dialog = null; render(); toast('Contact added.'); refocus('[data-act="dialog"][data-v="contact"]'); }
       else if (kind === 'event') { if (!need(['title'])) return bad(); var sd = val('starts').slice(0, 10) || st.calSel, ed = val('ends').slice(0, 10); D.events.push({ type: 'event', date: sd, end: ed > sd ? ed : undefined, title: val('title'), note: (val('allday') ? 'All day' : val('starts').slice(11) + ' IST') + (val('location') ? ' · ' + val('location') : '') }); st.calSel = sd; st.dialog = null; render(); toast('Event added to ' + dayLabel(sd) + '.'); refocus('[data-act="dialog"][data-v="event"]'); }
       else if (kind === 'addemp') {
         if (!need(['first', 'last', 'position'])) return bad();
@@ -921,16 +967,17 @@
         st.setErr = st.setVals = null; render(); toast('Pay schedule saved. It applies from December.'); refocus('form[data-form="paysettings"] [type="submit"]');
       }
       else if (kind === 'request') {
-        if (val('end') && val('end') < val('start')) { err.start = 'The start must be on or before the end.'; return bad(); }
-        var s0 = val('start'), e0 = val('end') || s0, days = Math.round((toD(e0) - toD(s0)) / 864e5) + 1, rid = 'TO-' + (400 + D.timeoff.requests.length);
-        D.timeoff.requests.push({ id: rid, person: 'aarav', type: val('type'), start: s0, end: e0, days: days, note: val('note'), status: 'Pending' });
-        if (D.timeoff.mine[val('type')]) D.timeoff.mine[val('type')].pending += days;
-        D.events.push({ type: 'timeoff', date: s0, end: e0 > s0 ? e0 : undefined, title: D.me.name, note: 'Time off, ' + days * 8 + ' hrs · pending', person: 'aarav' });
-        st.dialog = null; render(); toast('Request sent to ' + person('aarav').manager + '.'); refocus('[data-act="dialog"][data-v="request"]');
+        var rv = reqVals(f), chk = D.leaveCheck(rv);
+        if (Object.keys(chk.errors).length) { err = chk.errors; st.dlgVals = rv; return bad(); }
+        var rid = 'TO-' + (400 + D.timeoff.requests.length);
+        D.addRequest({ id: rid, person: 'aarav', type: rv.type, start: rv.start, end: rv.end || rv.start, days: chk.days, halfStart: rv.halfStart, halfEnd: rv.halfEnd, note: rv.note, status: 'Pending' });
+        st.toTab = 'requests'; st.newReq = rid; delete st.tb.requests; st.dialog = null; if (st.route !== 'timeoff') go('timeoff'); else render();
+        toast('Request sent to ' + chk.approver + '. It is pending until they decide.'); refocus('[data-act="tocancel"][data-v="' + rid + '"]');
       }
     });
     root.addEventListener('change', function (e) {
       var t = e.target, k;
+      if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
       if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
@@ -938,8 +985,10 @@
       else if (t.getAttribute('data-act') === 'repmonth') { st.repMonth = t.value; rerender('[data-act="repmonth"]'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
+    function reqLive(f) { var box = f.querySelector('[data-reqsum]'); if (box) box.innerHTML = reqSummary(reqVals(f)); }
     root.addEventListener('input', function (e) {
       var t = e.target, k;
+      if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
       if (t.hasAttribute('data-calq')) { st.calQ = t.value; rerender('[data-calq]'); return; }
@@ -951,7 +1000,18 @@
       var i = f.indexOf(document.activeElement); if (!f.length) return;
       if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
     }
+    root.addEventListener('click', function (e) {
+      var o = e.target.closest('[data-act="person"], [data-go^="person-"]'); if (!st.drawer) st.drawerOpener = o ? (o.hasAttribute('data-act') ? '[data-act="person"][data-v="' + o.getAttribute('data-v') + '"]' : '[data-go="' + o.getAttribute('data-go') + '"]') : null;
+      var d = e.target.closest('[data-dsc]'); if (!d) return;
+      var go2 = d.getAttribute('data-dsc') === 'go', then = st.dscThen, prev = st.dscPrev; dropDiscard(); st.dscThen = null;
+      if (go2 && then) then(); else if (prev && root.contains(prev)) prev.focus(); else { var fi = root.querySelector('.pmain form .n-input'); if (fi) fi.focus(); }
+    }, true);
     root.addEventListener('keydown', function (e) {
+      if (root.querySelector('[data-discard]')) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); var kb = root.querySelector('[data-discard] [data-dsc="keep"]'); kb.click(); return; }
+        if (e.key === 'Tab') { trap(e, Array.prototype.slice.call(root.querySelectorAll('[data-discard] button'))); return; }
+        return;
+      }
       var tb = e.target.closest && e.target.closest('[role="tab"][data-act]');
       if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) { /* tabs: arrows move and select, like the library's n-tabs */
         var all = Array.prototype.slice.call(tb.parentNode.querySelectorAll('[role="tab"]')), i = all.indexOf(tb);
@@ -961,7 +1021,8 @@
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; rerender('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
-      if (e.key === 'Escape') { if (st.drawer) { st.drawer = null; render(); var b = root.querySelector('[data-act="person"][data-v="' + lastFocus + '"], [data-go="person-' + lastFocus + '"]'); if (b) b.focus(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
+      if (e.key === 'Escape' && (st.edit || st.inline || st.addSkill)) { e.preventDefault(); var ek2 = st.edit; guard(function () { leaveEdit(); rerender(ek2 ? '[data-act="edit"][data-v="' + ek2 + '"]' : '.phead__n'); }); return; }
+      if (e.key === 'Escape') { if (st.drawer) { closeDrawer(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.n-drawer button, .n-drawer a, .n-drawer input, .n-drawer select, .n-drawer textarea')); trap(e, f); }
     });
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }

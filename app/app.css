@@ -352,6 +352,13 @@ a.linkbtn{display:inline-flex;align-items:center}
 .tocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:var(--s-4)}
 .tocards > .tocard{padding:var(--s-5)}
 .tocard{display:flex;flex-direction:column;gap:var(--s-2)}
+.psec .n-dl--grid > div{padding-top:0;padding-bottom:0}
+.n-static{display:flex;align-items:center;min-height:2.75rem;color:var(--text-strong);font-size:var(--fs-sm)}
+.reqsum{grid-column:1/-1;display:grid;gap:var(--s-2);padding:var(--s-4);border-radius:var(--r-md);background:var(--note-bg);font-size:var(--fs-sm)}
+.reqsum__kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:var(--s-3)}
+.reqsum__kv dt{color:var(--text)}
+.reqsum__kv dd{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.reqsum__t{color:var(--text)}
 .tocard__t{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong)}
 .tocard__n{font:var(--fw-semibold) 1.75rem/1.1 var(--font-display);color:var(--text-strong)}
 .tocard__n small{font:var(--fw-regular) var(--fs-xs) var(--font);color:var(--text)}
