@@ -1,1 +1,61 @@
-/* Naya module layout: hiring. Role tokens only; components come from app/components.css. */
+/* Naya module: Hiring. Layout only: library components keep their own look. Role tokens only. */
+
+/* the shell wraps a module page in .mod; let the page's .screen be the grid item of the web layout */
+.mod--hiring{display:contents}
+
+/* plates hold a heading row and their content */
+.hire .psec{gap:var(--s-4)}
+.hire .psec__top{flex-wrap:wrap}
+.hire .psec__h:focus{outline:none}
+.hire-paysw{margin-left:auto}
+
+/* action rows: buttons and status words that wrap on phones */
+.hire-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.n-entry .hire-acts{justify-content:flex-end}
+/* keep a button's hidden label inside the button, so it cannot widen the page from inside a scrolling table */
+.hire .n-btn:has(.sr){position:relative}
+
+/* candidate summary under the header */
+.hire-sum{display:flex;flex-direction:column;gap:var(--s-3)}
+.hire-sum__top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3)}
+.hire-sum__next{color:var(--text-strong)}
+.hire-sum__next b{margin-right:var(--s-1)}
+
+/* job page */
+.hire-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3)}
+.hire-boardwrap{display:flex;flex-direction:column;gap:var(--s-4);min-width:0}
+.hire-rules{display:flex;gap:var(--s-2);align-items:flex-start;font-size:var(--fs-sm);color:var(--text)}
+.hire-rules .ic{flex:none;margin-top:var(--s-1)}
+
+/* scorecards */
+.hire-avg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(16rem,100%),1fr));gap:var(--s-4)}
+.hire-scs{display:flex;flex-direction:column}
+.hire-scs > li + li{border-top:1px solid var(--line)}
+.hire-sc{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-3) 0}
+.hire-sc__top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-3)}
+.hire-sc__top b{color:var(--text-strong)}
+.hire-comp{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);font-size:var(--fs-sm);color:var(--text)}
+.hire-comp b{color:var(--text-strong)}
+.hire-sc__note{font-size:var(--fs-sm);color:var(--text)}
+.hire-scoreform{display:flex;flex-direction:column;gap:var(--s-5)}
+.n-dialog.hire-dlg--wide{width:min(44rem,calc(100vw - var(--s-8)))}
+
+/* dialogs: radio lists */
+.hire-radios{display:flex;flex-direction:column;gap:var(--s-1);border:0;margin:0;padding:0;min-width:0}
+.hire-radios legend{margin-bottom:var(--s-2)}
+.n-dialog .n-dialog__body > form,.n-dialog form .n-dialog__body{display:flex;flex-direction:column;gap:var(--s-4)}
+
+/* offer letter */
+.hire-letter__to{text-align:right}
+.hire-demo{display:flex;flex-direction:column;gap:var(--s-3)}
+.hire-demo p{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);font-size:var(--fs-sm)}
+
+/* scheduling */
+.hire-free{font-size:var(--fs-sm);color:var(--text)}
+.hire-free b{color:var(--text-strong)}
+
+@media (max-width:639px){
+  .hire-letter__to{text-align:left}
+  .n-entry .hire-acts{justify-content:flex-start}
+  .hire .n-entry--2:has(.hire-acts){grid-template-columns:minmax(0,1fr)}
+}
