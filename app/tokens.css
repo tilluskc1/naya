@@ -1,8 +1,11 @@
 /* =====================================================================
-   NAYA DESIGN FOUNDATIONS · v2.0 · LOCKED 30 Nov 2026
+   NAYA DESIGN FOUNDATIONS · v2.1 · LOCKED 3 Dec 2026
    Checked: 2 looks x 2 modes x 4 themes x (1440, 390) + reduced transparency, axe + pixel contrast clean.
    Do not add, rename or change tokens without the owner's approval.
    Amended 1 Dec 2026 (owner approved, design audit): Glass Light canvas is light; --fs-micro 9px -> 11px.
+   v2.1, 3 Dec 2026: added layer, drag and drop, now-line and 9-box roles (--z-*, --dnd-*, --now-line, --nbox-*);
+   removed 12 unused tokens (--rail-*, --content-max, --c-dusty, --canvas-ink-low, --field-edge).
+   The lock is enforced by tests/tokens.test.mjs against tests/tokens.lock.json.
    Built from the owner's Glass mockup of Today. Four axes, set on <html>:
      data-look         glass (default) | flat
      data-mode         light | dark            (System is resolved in appearance.js)
@@ -23,7 +26,6 @@
   --c-50:#eef0f8;--c-100:#e4e7f3;--c-200:#d4d9ef;--c-300:#a9b8ff;--c-400:#8f9fdb;--c-500:#5a72c4;
   --c-600:#3b55d9;--c-700:#2a3f8d;--c-800:#1a2a63;--c-900:#0a1540;--c-950:#040816;
   --c-mark:#3346b8;                       /* Naya's own mark (N avatar) */
-  --c-dusty:linear-gradient(180deg,#3b6787 0,#5f80a6 12.5rem,#8f9dc9 26rem,#c7cde2 38rem,#eceef3 100%);
 
   /* status (UI) */
   --success-700:#1f6b3a;--success-100:#e3f3e8;--success-500:#2f9157;
@@ -87,25 +89,20 @@
   /* glass material */
   --blur:blur(28px) saturate(150%);
 
-  /* layout */
-  --rail-w:4.25rem;--content-max:100rem;
 }
 
 /* ---------- themes: redefine the hue ramp only ---------- */
 [data-theme="steel"]{
   --c-50:#f1f5f8;--c-100:#e5ecf2;--c-200:#ccd8e4;--c-300:#a9c3db;--c-400:#8ea6c2;--c-500:#5f80a6;
   --c-600:#3d6181;--c-700:#2f5a78;--c-800:#1b3a52;--c-900:#0e2433;--c-950:#06121c;--c-mark:#33546f;
-  --c-dusty:linear-gradient(180deg,#2f5a78 0,#4f7699 12.5rem,#8ea6c2 26rem,#ccd8e4 38rem,#eef3f7 100%);
 }
 [data-theme="green"]{
   --c-50:#f0f7f3;--c-100:#e3f1e9;--c-200:#c9e6d6;--c-300:#9dd5ba;--c-400:#79bf9d;--c-500:#4e9c78;
   --c-600:#24704f;--c-700:#1d5c43;--c-800:#143f30;--c-900:#0b2a20;--c-950:#041510;--c-mark:#1d5c43;
-  --c-dusty:linear-gradient(180deg,#1d5c43 0,#3f8466 12.5rem,#79bf9d 26rem,#c9e6d6 38rem,#eef6f1 100%);
 }
 [data-theme="graphite"]{
   --c-50:#f4f4f6;--c-100:#eaebee;--c-200:#d7d9de;--c-300:#c3c5cc;--c-400:#9a9da8;--c-500:#6f7380;
   --c-600:#4a4e5a;--c-700:#3a3d47;--c-800:#26282f;--c-900:#17181d;--c-950:#0b0c0f;--c-mark:#3a3d47;
-  --c-dusty:linear-gradient(180deg,#3a3d47 0,#5a5e6b 12.5rem,#9a9da8 26rem,#d7d9de 38rem,#f1f1f3 100%);
 }
 
 /* ---------- Layer 2: semantic roles ----------
@@ -116,10 +113,7 @@
   --canvas:var(--n-50);
   --canvas-ink:var(--n-950);--canvas-ink-soft:var(--n-600);--canvas-accent:var(--c-600);
   --ring-ok:var(--c-600);--ring-left:#c2620a;
-  /* navigation rail and header chips */
-  --rail-bg:var(--n-0);--rail-edge:var(--n-200);--rail-ink:var(--n-600);--rail-ink-active:var(--n-950);--rail-active:var(--n-100);
-  --rail-mark-bg:var(--n-950);--rail-mark-ink:#ffffff;
-  --canvas-ink-low:var(--n-600);           /* ink on the lower part of the canvas (phone trust line) */
+  /* header chips */
   --chip-bg:var(--n-0);--chip-ink:var(--n-800);--chip-edge:var(--n-200);
   /* solid plates: tables, drawers, menus, inputs, payslips, charts. Solid in every look. */
   --surface:var(--n-0);--surface-2:var(--n-50);--surface-3:var(--n-100);
@@ -132,7 +126,7 @@
   --feature-bg:var(--c-600);--feature-edge:transparent;--feature-ink:#ffffff;--feature-ink-soft:rgba(255,255,255,.84);
   --feature-pill-bg:#ffffff;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.6);--feature-accent:#e3e8ff;
   /* fields inside cards, the Ask bar, note boxes */
-  --field-bg:var(--n-50);--field-edge:var(--n-200);
+  --field-bg:var(--n-50);
   --ask-bg:var(--n-0);--ask-edge:var(--n-200);
   --note-bg:var(--c-50);
   /* text */
@@ -170,15 +164,13 @@
   --canvas:var(--n-950);
   --canvas-ink:#eef1f8;--canvas-ink-soft:#a9b0c8;--canvas-accent:var(--c-300);
   --ring-ok:var(--c-300);--ring-left:var(--signal);
-  --rail-bg:#10131f;--rail-edge:rgba(255,255,255,.06);--rail-ink:#a9b0c8;--rail-ink-active:#ffffff;--rail-active:rgba(255,255,255,.08);
-  --rail-mark-bg:#eef1f8;--rail-mark-ink:var(--n-950);--canvas-ink-low:#a9b0c8;
   --chip-bg:var(--n-900);--chip-ink:#eef1f8;--chip-edge:rgba(255,255,255,.10);
   --surface:var(--n-900);--surface-2:#1d2236;--surface-3:#12162a;
   --container-bg:#12162a;--container-edge:rgba(255,255,255,.06);--container-ink:#eef1f8;--container-ink-soft:#a9b0c8;
   --frost-bg:#1d2236;--frost-edge:rgba(255,255,255,.08);
   --frost-strong-bg:var(--n-900);
   --feature-bg:var(--c-800);--feature-ink:#eef1f8;--feature-ink-soft:#c4cae0;--feature-pill-bg:#eef1f8;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.4);--feature-accent:var(--c-300);
-  --field-bg:#12162a;--field-edge:rgba(255,255,255,.10);
+  --field-bg:#12162a;
   --ask-bg:#1d2236;--ask-edge:rgba(255,255,255,.10);
   --note-bg:#1a2140;
   --text-strong:#eef1f8;--text:#d3d8e6;--text-muted:#a9b0c8;--text-faint:#8b93ad;
@@ -209,15 +201,13 @@
   --canvas:linear-gradient(180deg,var(--c-200) 0,var(--c-100) 22rem,var(--c-50) 44rem,var(--n-50) 100%);
   --canvas-ink:var(--n-950);--canvas-ink-soft:var(--n-600);--canvas-accent:var(--c-600);
   --ring-ok:var(--c-600);--ring-left:#c2620a;
-  --rail-bg:rgba(255,255,255,.55);--rail-edge:rgba(255,255,255,.7);--rail-ink:var(--n-700);--rail-ink-active:var(--n-950);--rail-active:#ffffff;
-  --rail-mark-bg:var(--n-950);--rail-mark-ink:#ffffff;--canvas-ink-low:var(--n-600);
   --chip-bg:rgba(255,255,255,.72);--chip-ink:var(--n-800);--chip-edge:rgba(11,14,26,.10);
   --container-bg:rgba(255,255,255,.42);--container-edge:rgba(255,255,255,.7);--container-ink:var(--n-950);--container-ink-soft:var(--n-600);
   --frost-bg:rgba(255,255,255,.62);--frost-edge:rgba(255,255,255,.75);--frost-sheen:inset 0 1px 0 rgba(255,255,255,.9);
   --frost-strong-bg:rgba(255,255,255,.78);
   --feature-bg:color-mix(in srgb,var(--c-600) 92%,transparent);--feature-edge:rgba(255,255,255,.22);--feature-ink:#ffffff;--feature-ink-soft:rgba(255,255,255,.86);
   --feature-pill-bg:#ffffff;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.55);--feature-accent:var(--c-200);
-  --field-bg:rgba(255,255,255,.7);--field-edge:rgba(255,255,255,.8);
+  --field-bg:rgba(255,255,255,.7);
   --ask-bg:rgba(255,255,255,.94);--ask-edge:rgba(11,14,26,.08);
   --note-bg:rgba(226,231,250,.92);
   --panel-blur:var(--blur);--panel-shadow:inset 0 1px 0 rgba(255,255,255,.6),var(--e-2);--card-shadow:var(--e-2);
@@ -234,7 +224,6 @@
   --canvas:linear-gradient(180deg,var(--c-950) 0,var(--c-900) 22rem,var(--c-800) 100%);
   --canvas-ink:#eef1f8;--canvas-ink-soft:#b4bad0;
   --ring-ok:#eef1f8;
-  --rail-bg:rgba(255,255,255,.03);--rail-ink:#b4bad0;--canvas-ink-low:#b4bad0;
   --chip-bg:rgba(255,255,255,.06);--chip-ink:#eef1f8;--chip-edge:rgba(255,255,255,.12);
   --surface:#141a30;--surface-2:#1a2140;--surface-3:#10152a;
   --input-disabled:#10152a;--row-hover:#1a2140;--row-selected:#1d2756;
@@ -243,7 +232,7 @@
   --frost-strong-bg:color-mix(in srgb,var(--c-900) 80%,transparent);
   --feature-bg:color-mix(in srgb,var(--c-500) 26%,transparent);--feature-edge:rgba(255,255,255,.12);--feature-ink:#ffffff;--feature-ink-soft:#c4cae0;
   --feature-ring:rgba(255,255,255,.45);--feature-accent:var(--c-300);
-  --field-bg:rgba(255,255,255,.06);--field-edge:rgba(255,255,255,.12);
+  --field-bg:rgba(255,255,255,.06);
   --ask-bg:color-mix(in srgb,var(--c-900) 88%,transparent);--ask-edge:rgba(255,255,255,.12);
   --note-bg:rgba(255,255,255,.06);
   --panel-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.35);--card-shadow:0 10px 30px rgba(0,0,0,.3);
