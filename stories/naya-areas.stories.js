@@ -1,5 +1,5 @@
 /* Pages / Naya Areas: the HR areas built as modules in app/modules (performance, hiring, onboarding,
-   documents, attendance, my space). Every tab and detail page is a route, so each story is just a start route.
+   documents, attendance, my space, chat). Every tab and detail page is a route, so each story is just a start route.
    Each story is live: tap through to the next screen. The component catalog is app/library.html. */
 export default { title: 'Pages/Naya Areas' };
 
@@ -55,3 +55,8 @@ export const ManagerHome = { name: 'View as manager, home', render: screen('me',
 export const ManagerTeam = { name: 'View as manager, team', render: screen('me-team', { persona: 'manager' }) };
 export const ManagerReview = { name: 'View as manager, writes a review', render: screen('me-review-riya-bhat', { persona: 'manager' }) };
 export const EmployeeLetter = { name: 'View as employee, reads a letter to sign', render: screen('me-documents-doc-d30', { persona: 'employee' }) };
+
+export const Chat = { name: 'Chat, conversations', render: screen('chat') };
+export const ChatGroup = { name: 'Chat, a group', render: screen('chat-c3') };
+export const ChatDirect = { name: 'Chat, message a person', render: screen('chat-with-neha') };
+export const ChatNew = { name: 'Chat, new message', render: screen('chat', { state: { mod: { chat: { dialog: 'new' } } } }) };

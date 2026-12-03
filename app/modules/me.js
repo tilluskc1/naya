@@ -337,7 +337,7 @@
       if (rid && window.NayaPerfReview && P.canOpen(rid).ok && NayaPerfReview.act(api, name, v, el, rid)) return;
       if (name === 'tab') { ms.tab = v; api.route('me-' + v); api.focusNext(); api.rerender('[data-mact="tab"][role="tab"][data-v="' + v + '"]'); return; }
       if (name === 'slip') { ms.slip = v; api.rerender('[data-mact="slip"][data-v="' + v + '"]'); return; }
-      if (name === 'askhr') { api.st.chatDraft = v; api.go('chat'); var i = api.root.querySelector('.n-composer input'); if (i) { i.value = v; i.focus(); } return; }
+      if (name === 'askhr') { api.ask(v); return; }
       if (name === 'clock') {
         var r = v === 'in' ? A.clockIn(me.id) : A.clockOut(me.id);
         if (r.error) { api.toast(why(r)); return; }

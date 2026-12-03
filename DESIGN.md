@@ -153,9 +153,9 @@ Where things live:
 
 | Layer | File | Status |
 |---|---|---|
-| Tokens (primitives + semantic roles) | `app/tokens.css` | v2.1, locked 3 Dec 2026, 265 tokens; changes need the owner's approval. The lock is enforced: `tests/tokens.test.mjs` compares against `tests/tokens.lock.json`. v2.1 added layer roles `--z-*`, drag and drop `--dnd-*`, `--now-line` and 9-box tints `--nbox-*`, and removed 12 unused tokens |
+| Tokens (primitives + semantic roles) | `app/tokens.css` | v2.2, locked 3 Dec 2026, 265 tokens; changes need the owner's approval. The lock is enforced: `tests/tokens.test.mjs` compares against `tests/tokens.lock.json`. v2.1 added layer roles `--z-*`, drag and drop `--dnd-*`, `--now-line` and 9-box tints `--nbox-*`, and removed 12 unused tokens |
 | Reset, icons, focus | `app/base.css`, `app/icons.js` | shared |
-| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.6, locked 3 Dec 2026; the lock is enforced: `tests/components.test.mjs` compares both files against `tests/components.lock.json` (`npm run components:lock` after the owner approves a change); catalog in `app/library.html` |
+| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.7, locked 3 Dec 2026; the lock is enforced: `tests/components.test.mjs` compares both files against `tests/components.lock.json` (`npm run components:lock` after the owner approves a change); catalog in `app/library.html` |
 | Screens | `app/screens.js`, `app/app.css` | consume the library; role tokens only |
 | HR areas (modules) | `app/modules/<id>.js`, `<id>.data.js`, `<id>.css` | Performance, Hiring, Onboarding, Documents, Attendance, My space. Registered with `NayaApp.register`; consume the library; their CSS is layout only |
 | Living token reference | `app/foundations.html` | |
@@ -166,6 +166,7 @@ Four appearance axes on `<html>`: `data-look` glass (default) | flat, `data-mode
 
 - Components use semantic role tokens only (`--surface`, `--text`, `--action`, `--accent`, `--success-ink` ...). No hex outside `tokens.css`. Primitives (`--n-*`, `--c-*`, `--cat-*`) are never used by components.
 - Themes swap the hue ramp (`--c-*`) only. Dark mode swaps surfaces and text, keeps accents.
+- A theme must be visible in both looks (v2.2). Flat takes its canvas, container, feature accent and dark surfaces from the ramp, and marks the current nav item and the selected tab with `--accent`; Glass shows the theme in its canvas and frost. Glass Dark surfaces are still fixed navy.
 - Glass Light is light: a pale tint of the theme at the top fading to neutral (changed 1 Dec 2026; before that the top of the page was night navy, which made Light mode dark and hid primary buttons).
 - One coloured spotlight per screen: the `--feature-*` card (the week strip on Today). Everything else is neutral.
 - Status is a word plus a colour, never colour alone: `n-badge--success|warning|danger|info|plain`.
@@ -182,7 +183,8 @@ Four appearance axes on `<html>`: `data-look` glass (default) | flat, `data-mode
 ## Layout
 
 - Phone (below 1024px): one column, max 440px, bottom dock with 5 items (Today, Tasks, Calendar, People, Chat). More areas sit in the All areas sheet.
-- Web (1024px and up): fixed sidebar (15rem) aligned to the top of the page header, with brand, Search (Ctrl/Cmd+K) and every area; content is fluid to 96rem.
+- Web (1024px and up): fixed sidebar (15rem) aligned to the top of the page header, with brand, Search (Ctrl/Cmd+K), Ask Naya (Ctrl/Cmd+J) and every area; content is fluid to 96rem.
+- Two-column page bodies (`.cols`) start at 1200px, never at 1024px: between the two a side column squeezes text to one word a line. Rows that hold a title and actions wrap (`n-entry--2`, checklist rows) instead of shrinking the title. Check 1168px as well as 1440 and 390: it is the width of an embedded preview.
 - Grid standard (one everywhere, never restyled per screen): tables have a 44px header, 60px rows (48px compact), 12px side padding, 14px text, 96px minimum columns. Tile grids (stats, time-off cards, report KPIs, directory cards) use a 16px gap and 20px tile padding. Panel grids use a 16 to 24px gap.
 - Page anatomy: title and one line of context, then section tabs if the page has sections, then the tab panel.
 
@@ -224,7 +226,8 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Approval chains, history, notes | `n-timeline` (`is-current`, `is-done`) | |
 | Records that disagree (bank vs PAN) | `n-compare` with `<mark>` on the differing letters | |
 | The one blocking item | `n-evidence` | one per page |
-| Chat | `n-thread`, `n-msg--me`, `n-msg--naya`, `n-bubble`, `n-mark`, `n-composer` | |
+| Ask Naya (side panel) | `n-thread`, `n-msg--me`, `n-msg--naya`, `n-bubble`, `n-mark`, `n-composer` | Naya answers only in its panel |
+| People chat | `n-convs`, `n-conv`, `n-unread`, `n-msg--me`, `n-msg--them`, `n-msg__by`, `n-msg__at`, `n-daysep`, `n-composer` | People talking to people; Naya never posts here |
 | An answer Naya writes | `n-answer` via `NayaAgent.stream` | says what it is reading, streams, Stop and Esc, sources underneath; no sources shows "No records found for this" |
 | A record Naya read | `n-source` (`--stale`, `--denied`) | goes to the record |
 | A change Naya proposes | `n-action`; `n-action--pay` for anything that moves or holds pay | before and after, sources, Confirm that names the action, Edit, Dismiss, Undo; the pay variant needs a typed reason or a ticked check and never focuses Confirm; `restoreTo` + `onRestore`, `n-action-change` |
@@ -259,6 +262,11 @@ View as (3 Dec 2026): the demo has three personas, HR admin, manager and employe
 Demo state (3 Dec 2026): the demo keeps a person's changes in this browser only, saved as one key, `naya:demo-state` (`D.persist` in `data.js`). Settings → Company → Demo data says this and offers "Reset demo data", which opens an `n-dialog` saying what is lost before it clears the key and reloads. Appearance settings are separate and stay. A screen never saves on its own: `render()` schedules the save. A new data module adds one line at its end, `if (D.persist) D.persist.register('hiring');`, or passes `{ get, set }` when its state lives in a closure.
 
 Callbacks and saved state (3 Dec 2026): every part reports changes through `cfg.onX` and a bubbling `n-*` event, takes its state back through cfg, and replaces its handlers when mounted again on the same element. Modules keep that state in their module state and pass it back in `after()`; no MutationObservers, cloned nodes or hand-built copies of library markup. The library's "Callbacks and saved state" section shows each option with a live event log. Screen-reader-only text (`.sr`) is pinned to the left edge of its positioned container, so it never widens a scroll area.
+
+Chat and Naya are two things (3 Dec 2026, v1.7, owner: "Chat is people chat; Naya is a separate agent in a side panel"):
+- Chat (`#chat`, `app/modules/chat.js`, data `D.talk`) is people talking to people: direct messages and groups. A list of conversations and the open one, each on a solid plate; on phones the open conversation takes the whole screen and the dock steps aside. Only the people in a conversation can read it, HR included; search and the palette reach your own conversations only. The nav item carries the unread count.
+- Naya is the assistant and lives in a side panel on every page: the sidebar's Ask Naya button, Ctrl/Cmd+J, the N button in the phone header, or the palette. From 1440px it docks beside the page (the page narrows to the width it has at 1024px, nothing is covered); from 1024 to 1439px it floats over the right edge, because a docked panel would leave the page under 690px; on phones it is a full-height sheet. It keeps its thread while you move between pages, offers questions for the page you are on, and has its own history and New chat. Esc closes it. Naya never posts in a people chat, and a people chat never shows Naya's cards.
+- A message a person sends is never rewritten or answered by the product. Refusals (empty, over 2,000 characters, not a member) show next to the composer.
 
 Work list, toasts and overlays (3 Dec 2026, v1.6):
 - One list of work. Tasks shows payroll tasks plus what each area says needs someone, with a Source column; Today and the phone To do list count only the signed-in person's share. Overdue is a danger badge (word + colour); every due date reads "Tue 24 Nov, 6 pm"; a date outside the current year shows the year.

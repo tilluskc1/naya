@@ -41,7 +41,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
 
 <div class="lib-band">
   <header class="lib-hero">
-    <h1>Component library<span>Naya v1.6 · locked 3 Dec 2026</span></h1>
+    <h1>Component library<span>Naya v1.7 · locked 3 Dec 2026</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
     <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perfrec">Reviews and hiring</a><a href="#perf">Review and hiring variants</a><a href="#hooks">Callbacks and saved state</a></nav>
   </header>
@@ -337,6 +337,21 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
           <p class="n-msg n-msg--me">Why is Pooja's pay lower this month?</p>
           <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><p>Pooja's net pay is ₹4,210 lower because her travel reimbursement of ₹4,210 is still waiting for Rohit's approval. Her salary hasn't changed.</p><div class="n-sources"><a class="n-source" href="#surfaces">Reimbursement EXP-221</a><a class="n-source" href="#surfaces">October payslip</a></div><div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-toast="Reminder drafted for Rohit Sen">Remind Rohit</button><button type="button" class="n-btn n-btn--ghost n-btn--sm">Show the calculation</button></div></div></div>
         </div>
+      </div>
+      <div class="demo"><h3>People chat</h3>
+        <p class="n-muted">People talking to people. Your own message is <code>n-msg--me</code>, a colleague’s is <code>n-msg--them</code> with photo, name and time. Naya never answers here; it has its own side panel.</p>
+        <ul class="n-convs" aria-label="Conversations">
+          <li><button type="button" class="n-conv" aria-current="true"><span class="n-avatar n-avatar--lg" aria-hidden="true">RS</span><span class="n-conv__t">Rohit Sen<span class="n-conv__s">Send me the variance summary once you lock.</span></span><span class="n-conv__m"><span>9:05 am</span></span></button></li>
+          <li><button type="button" class="n-conv is-unread"><span class="n-avatar n-avatar--lg" aria-hidden="true">KM</span><span class="n-conv__t">Kavya Menon<span class="n-conv__s">Will I still be paid on the 25th?</span></span><span class="n-conv__m"><span>8:48 am</span><span class="n-unread">1<span class="sr"> unread</span></span></span></button></li>
+          <li><button type="button" class="n-conv"><span class="n-avatar n-avatar--lg" data-tint="2" aria-hidden="true"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-people"/></svg></span><span class="n-conv__t">November payroll<span class="n-conv__s">Rohit: Bank file cut-off is Wednesday 10 am.</span></span><span class="n-conv__m"><span>Fri 20 Nov</span></span></button></li>
+        </ul>
+        <ol class="n-thread" aria-label="Messages with Rohit Sen" style="margin-top:var(--s-4)">
+          <li class="n-daysep">Fri 20 Nov</li>
+          <li class="n-msg n-msg--them"><span class="n-avatar" aria-hidden="true">RS</span><p class="n-msg__by"><b>Rohit Sen</b><span>4:10 pm</span></p><p class="n-bubble">Aarav, are we on track to lock November by Tuesday?</p></li>
+          <li style="align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:2px"><p class="n-msg n-msg--me">Yes. Four people still need a decision.</p><span class="n-msg__at">4:14 pm · Seen</span></li>
+          <li class="n-daysep n-daysep--new">New</li>
+          <li class="n-msg n-msg--them"><span class="n-avatar" aria-hidden="true">RS</span><p class="n-msg__by"><b>Rohit Sen</b><span>9:05 am</span></p><p class="n-bubble">Send me the variance summary once you lock.</p></li>
+        </ol>
       </div>
       <div class="demo"><h3>Form: setup by questions</h3>
         <form class="n-question" onsubmit="event.preventDefault()">

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 /* Persistence (D.persist in app/data.js): change, save, load into a fresh context with the same store, and the read functions,
    counts and object identities come back the same. The data files run in a vm with only { window }; the store is injected. */
-const FILES = ['app/data.js', 'app/modules/performance.data.js', 'app/modules/hiring.data.js', 'app/modules/onboarding.data.js', 'app/modules/documents.data.js', 'app/modules/attendance.data.js', 'app/modules/me.data.js'];
+const FILES = ['app/data.js', 'app/modules/performance.data.js', 'app/modules/hiring.data.js', 'app/modules/onboarding.data.js', 'app/modules/documents.data.js', 'app/modules/attendance.data.js', 'app/modules/me.data.js', 'app/modules/chat.data.js'];
 const SRC = Object.fromEntries(FILES.map(f => [f, readFileSync(new URL('../' + f, import.meta.url), 'utf8')]));
 const memStore = () => { const m = {}; return { m, get: k => (k in m ? m[k] : null), set: (k, v) => { m[k] = v; }, remove: k => { delete m[k]; } }; };
 const run = (w, code) => vm.runInNewContext(code, { window: w });

@@ -6,7 +6,7 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
 ## New base: `app/` (28 Nov 2026)
 
 `app/` is the starting point. Do not mix in the v8 prototype (`src/`, root `index.html`): no v8 data, layout or shell.
-- `app/tokens.css` – design foundations v2.1, LOCKED 3 Dec 2026, 265 tokens (v2.0 of 30 Nov plus the `--z-*`, `--dnd-*`, `--now-line` and `--nbox-*` roles, minus 12 unused tokens; passed 2 looks x 2 modes x 4 themes x 2 widths + reduced
+- `app/tokens.css` – design foundations v2.2, LOCKED 3 Dec 2026, 265 tokens (v2.0 of 30 Nov plus the `--z-*`, `--dnd-*`, `--now-line` and `--nbox-*` roles, minus 12 unused tokens; passed 2 looks x 2 modes x 4 themes x 2 widths + reduced
   transparency). Changes need the owner's approval. Primitives + semantic roles, incl. calendar event roles `--ev-*`.
   Axes on `<html>`: `data-look` glass (default) | flat, `data-mode` light | dark, `data-theme` blue (default) | steel | green | graphite,
   `data-transparency` auto | reduced. Text size = html font-size; everything in rem.
@@ -14,7 +14,7 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
 - `app/base.css` – reset, icons, focus, appearance controls, popover.
 - `app/icons.js` – the one icon sprite (`#ni-name`) for library, Storybook and app. Add icons only here.
 - `app/index.html` – the phone app (mounts `app/screens.js`, hash routes like #tasks, #task-kavya).
-- `app/data.js` – the one shared mock data file. `app/screens.js` – Today, Tasks, Task detail, Calendar, Chat, People,
+- `app/data.js` – the one shared mock data file. `app/screens.js` – Today, Tasks, Task detail, Calendar, the Ask Naya side panel, People,
   Person drawer, Payroll and the bottom dock. `app/app.css` – their styles (role tokens only; phone column below 1024px, sidebar web layout from 1024px).
 - Storybook: `npm run storybook` / `npm run build-storybook`; stories in `stories/naya-app.stories.js` (Pages/Naya App).
 - HRIS layer (30 Nov 2026): data.js holds 72 people with job, India payroll (PAN, UAN, ESIC, IFSC, regime, PF/ESI/PT),
@@ -22,13 +22,13 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
   Indian holidays), payroll runs, payslips and deductions. screens.js adds a generic `table()` (saved views, search,
   per-column filters, column chooser, export, 50 per page), People list/directory/org chart, person profile (a flyout over the current screen on web,
   bottom sheet on phone) with Edit forms that write back into NayaData, Calendar (day/week/month, Absence tracking, Add event),
-  Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
+  Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Ask Naya threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
 - `app/foundations.html` – living reference of every token in the current look. Its "Every token" table is generated: `npm run tokens:index`.
 - Token lock: `tests/tokens.test.mjs` fails when tokens.css differs from `tests/tokens.lock.json`, when a `var()` has no token, when
   foundations.html falls behind, or when a stylesheet holds a colour, font-size, shadow, duration or z-index literal. After the owner
   approves a token change: `npm run tokens:lock`. `npm run tokens` lists unused and undefined tokens.
-- `app/components.css` + `app/components.js` – component library v1.6, LOCKED 3 Dec 2026 (class prefix `n-`; `tests/components.test.mjs` compares both files with
+- `app/components.css` + `app/components.js` – component library v1.7, LOCKED 3 Dec 2026 (class prefix `n-`; `tests/components.test.mjs` compares both files with
   `tests/components.lock.json`; a change needs the owner, then `npm run components:lock`). The screens now use it
   for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
   compare and the evidence card. Since v1.5 the Calendar screen runs on `NayaCalendar` and the People org chart on `NayaOrg`
@@ -76,7 +76,7 @@ Demo state persists (3 Dec 2026): `D.persist` (end of `data.js`) saves all of Na
 localStorage key `naya:demo-state` (or `window.NayaStore = {get,set,remove}`), as one reference-keeping graph. It restores in
 place before the first render, so aliases and closures keep pointing at live objects. A new data module ends with
 `if (D.persist) D.persist.register('hiring');` (pass `{get,set}` for state held in a closure, or to fix id counters after a restore).
-A namespace name is the D key it owns, or a name not used on D (the shell's chat is 'shell'). Any change to seed data or seeding
+A namespace name is the D key it owns, or a name not used on D (the shell's Ask Naya threads are 'shell'). Any change to seed data or seeding
 code changes the fingerprint, so old saves fall back to the seed with a console.warn. Settings → Company → Reset demo data clears it.
 Harnesses that need seed state must remove `naya:demo-state` before every load. Tests: `tests/persist.test.mjs`.
 Audit fix round (3 Dec 2026, owner asked "fix all issues"): library v1.4 adds the Naya agent parts (`NayaAgent`: `n-answer`, `n-action`,
@@ -107,6 +107,18 @@ its author (`D.perf.selfView`). Offer and appointment letters carry Annexure A f
 PT per person. After the run is locked, November attendance requests show as closed instead of offering a dead Approve.
 Known and left open: at 390px a control scrolled under the floating phone dock is partly covered at that scroll position
 (axe target-size); every page's last control can scroll clear of the dock.
+Chat and Naya split (3 Dec 2026, owner: "Chat is people chat; I need a separate Naya chat, agentic, in a side panel"): route `chat` is the
+module `app/modules/chat.js` (`nav: false`, it keeps its place in `DOCK`) on `D.talk` (`chat.data.js`): direct messages and groups,
+`#chat`, `#chat-<conversation>`, `#chat-with-<person>` (profile buttons use it). `D.talk.open(id)` is null for anyone not in the
+conversation, HR included; never render a conversation from `byId`. Unread is `D.talk.unread()` (the nav count). Naya, the assistant,
+is NOT a route: it is the shell's side panel (`st.naya`, `nayaPanel()`, `openNaya(ctx)`, `closeNaya()`; `opts.naya` for stories),
+opened by the sidebar's Ask Naya button, Ctrl/Cmd+J, the phone header's N button, the palette, or `api.ask(question)` from a module.
+Docked from 1440px (`.app--naya`; below that the page would drop under 690px), floating from 1024px, a modal sheet on phones. Its threads stay in `D.chat` and `st.threads`.
+Library v1.7 adds the people chat parts (`n-convs`, `n-conv`, `n-unread`, `n-msg--them`, `n-msg__by`, `n-msg__at`, `n-daysep`),
+calendar chips that open (`n-ev--go`), a quieter board and rows that wrap (`n-entry--2`, checklist). Tokens v2.2: Flat takes canvas and
+dark surfaces from the theme ramp, so a theme shows in Flat too. `.cols` is two columns only from 1200px; check 1168px (the width of
+an embedded preview) as well as 1440 and 390. Left open: Glass Dark surfaces are fixed navy in every theme; the Naya panel's page
+context is the suggested questions only; nobody answers a chat message (switch persona with View as to read it from the other side).
 
 ## Layout (v8 prototype, legacy)
 

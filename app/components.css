@@ -1,5 +1,5 @@
 /* =====================================================================
-   NAYA COMPONENT LIBRARY · v1.6 · LOCKED 3 Dec 2026
+   NAYA COMPONENT LIBRARY · v1.7 · LOCKED 3 Dec 2026
    Locked: a change needs the owner, then `npm run components:lock` (tests/components.test.mjs checks the files
    against tests/components.lock.json). Add new parts in library.html first.
    Every component uses tokens.css roles only, so it works in Glass and Flat,
@@ -423,6 +423,30 @@ button.n-entry:hover .n-entry__t{text-decoration:underline;text-underline-offset
 .n-composer input::placeholder{color:var(--text-muted);opacity:1}
 .n-composer input:focus-visible{outline:none}
 .n-composer:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+/* People chat: the list of conversations, a message from someone else, the day rule and the unread count.
+   Your own message is n-msg--me; Naya's answers (n-msg--naya) belong to the Ask Naya panel, never to a people chat. */
+.n-msg{overflow-wrap:anywhere}
+.n-convs{display:flex;flex-direction:column;gap:2px}
+.n-conv{width:100%;min-height:3.75rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s-3);align-items:center;padding:var(--s-2) var(--s-3);border:0;border-radius:var(--r-md);background:none;color:var(--text-strong);text-align:left;transition:background var(--dur-fast) var(--ease)}
+.n-conv:hover{background:var(--row-hover)}
+.n-conv[aria-current="true"]{background:var(--row-selected)}
+.n-conv__t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-md);font-weight:var(--fw-medium)}
+.n-conv__s{display:block;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-xs);font-weight:var(--fw-regular);color:var(--text)}
+.n-conv.is-unread .n-conv__t{font-weight:var(--fw-semibold)}
+.n-conv.is-unread .n-conv__s{color:var(--text-strong)}
+.n-conv__m{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s-1);font-size:var(--fs-2xs);color:var(--text);white-space:nowrap}
+.n-unread{min-width:1.25rem;height:1.25rem;padding:0 6px;border-radius:var(--r-pill);background:var(--accent);color:var(--on-accent);font-size:var(--fs-2xs);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;display:inline-grid;place-items:center}
+.n-msg--them{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:2px var(--s-3);align-items:start}
+.n-msg--them > .n-avatar{grid-row:1 / span 2}
+.n-msg--them > :not(.n-avatar){grid-column:2}
+.n-msg--them .n-bubble{justify-self:start;background:var(--surface-2);color:var(--text-strong);padding:var(--s-3) var(--s-4);border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg)}
+.n-msg__by{display:flex;align-items:baseline;gap:var(--s-2);font-size:var(--fs-xs);color:var(--text)}
+.n-msg__by b{color:var(--text-strong);font-weight:var(--fw-semibold)}
+.n-msg__at{font-size:var(--fs-2xs);color:var(--text)}
+.n-daysep{display:flex;align-items:center;gap:var(--s-3);font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--text)}
+.n-daysep::before,.n-daysep::after{content:"";flex:1;height:1px;background:var(--line)}
+.n-daysep--new{color:var(--accent-text)}
+.n-daysep--new::before,.n-daysep--new::after{background:currentColor}
 .n-mark{width:2.25rem;height:2.25rem;border-radius:50%;background:var(--mark);color:var(--on-mark);display:grid;place-items:center;font:var(--fw-bold) var(--fs-sm)/1 var(--font-display);flex:none}
 .n-mark--lg{width:3.5rem;height:3.5rem;font-size:var(--fs-h3)}
 

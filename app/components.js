@@ -1,5 +1,5 @@
 /* =====================================================================
-   NAYA COMPONENT BEHAVIOURS · v1.6 · LOCKED 3 Dec 2026 (see components.css; lock file tests/components.lock.json)
+   NAYA COMPONENT BEHAVIOURS · v1.7 · LOCKED 3 Dec 2026 (see components.css; lock file tests/components.lock.json)
    NayaUI.init(root)  wires menus, tabs, segmented controls, dialogs, drawers,
                       toasts, tags, file drop, combobox, command palette,
                       date presets and approval sign-off. NayaUI.tabsCue(el) adds n-tabs--more-start/-end when a tab strip overflows.

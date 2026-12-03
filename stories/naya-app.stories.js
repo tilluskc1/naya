@@ -1,6 +1,6 @@
 /* Pages / Naya App: every screen of the phone flow, rendered from app/screens.js
    with the shared data in app/data.js. Story ids: pages-naya-app--today, --tasks,
-   --task-detail, --calendar, --chat, --chat-empty, --people, --person-drawer,
+   --task-detail, --calendar, --chat, --ask-naya, --ask-naya-empty, --people, --person-drawer,
    --payroll, --flow. Each story is live: tap through to the next screen. */
 export default { title: 'Pages/Naya App' };
 
@@ -15,7 +15,9 @@ export const Tasks = { render: screen('tasks') };
 export const TaskDetail = { name: 'Task detail', render: screen('task-kavya') };
 export const Calendar = { render: screen('calendar') };
 export const Chat = { render: screen('chat') };
-export const ChatEmpty = { name: 'Chat, empty', render: screen('chat', { chatEmpty: true }) };
+/* Chat is people talking to people (app/modules/chat.js). Naya, the assistant, is the side panel on every page. */
+export const AskNaya = { name: 'Ask Naya, side panel', render: screen('today', { naya: true }) };
+export const AskNayaEmpty = { name: 'Ask Naya, new chat', render: screen('payroll', { naya: true, chatEmpty: true }) };
 export const People = { render: screen('people') };
 export const PersonDrawer = { name: 'Person drawer', render: screen('person-kavya') };
 export const Payroll = { render: screen('payroll') };

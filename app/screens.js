@@ -44,7 +44,7 @@
     var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: D.today, filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
       ptab: 'job', repTab: 'overview', report: null, edit: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
-      threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
+      threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '', naya: !!opts.naya, nayaHist: false };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     /* the app page keeps the persona it has (saved state, or window.NAYA_PERSONA before the scripts load); an embedded mount (a story) says which one it wants and gets HR otherwise */
     var wantP = opts.persona || (opts.hash ? D.persona : 'hr'); if (wantP !== D.persona) D.setPersona(wantP);
@@ -77,7 +77,7 @@
       opt = opt || {};
       return '<header class="top' + (opt.back ? ' top--back' : '') + (opt.greet ? ' top--greet' : '') + '">' +
         (opt.back ? '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="back" aria-label="Back">' + icon('back') + '</button>' : '') +
-        '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button></header>';
+        '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '<button type="button" class="n-btn n-btn--icon n-btn--glass naya-open" data-act="naya" aria-haspopup="dialog" aria-label="Ask Naya"><span class="n-mark n-mark--sm" aria-hidden="true">N</span></button><button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button></header>';
     }
     function greet() { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + D.me.name.split(' ')[0]; }
     function updates() { return D.runWords().head; }
@@ -129,10 +129,12 @@
       var items = isHR() ? DOCK.slice(0, -1).concat(modNav(), DOCK.slice(-1)) : selfNav(), foot = isHR() ? MORE.map(function (d) { return d.concat(1); }) : [['settings', 'Settings', 'settings', 1]];
       var item = function (d) {
         var on = d[0] === tab;
-        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
+        var un = d[0] === 'chat' && D.talk ? D.talk.unread() : 0; /* messages from people you have not read yet */
+        return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span>' + (un ? '<span class="n-unread">' + un + '<span class="sr"> unread</span></span>' : '') + '</button>';
       };
       return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="n-mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
         (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') +
+        '<button type="button" class="dock__search dock__ask" data-act="naya" aria-expanded="' + !!st.naya + '" aria-keyshortcuts="Control+J Meta+J"><span class="n-mark n-mark--sm" aria-hidden="true">N</span><span>Ask Naya</span><kbd class="n-kbd">' + nayaKbd() + '</kbd></button>' +
         '<div class="dock__list">' + items.map(item).join('') + '</div><div class="dock__foot">' + foot.map(item).join('') + personaPick('dock__persona', 'dock') + '</div></nav>';
     }
     function cta(label, go, extra) { return '<button type="button" class="n-btn n-btn--primary n-btn--lg"' + (go ? ' data-go="' + go + '"' : '') + (extra || '') + '>' + label + '</button>'; }
@@ -343,18 +345,40 @@
       return chatBusy() ? '<button type="button" class="n-btn n-btn--icon n-btn--secondary" data-act="chatstop" aria-label="Stop the answer" aria-keyshortcuts="Escape">' + icon('stop', 'ic--sm') + '</button>'
         : '<button type="submit" class="n-btn n-btn--icon n-btn--primary" aria-label="Send">' + icon('send', 'ic--sm') + '</button>';
     }
-    S.chat = function () {
-      var web = WEB(), t = thread();
-      if (!web && !t) return '<section class="screen screen--chat" aria-label="Chat">' + head('Chats') + chatList() + '</section>';
-      var msgs = t ? t.msgs : [], s0 = D.chat.starters(t && t.ctx);
-      var body = msgs.length ? '<ol class="n-thread chat-thread" aria-label="Messages">' + msgs.map(msgHTML).join('') + '</ol>'
-        : '<div class="chat-empty"><span class="n-mark n-mark--lg" aria-hidden="true">N</span><h2>' + esc(s0.title) + '</h2><p class="chat-empty__sub">' + esc(s0.sub) + '</p><ul class="prompts" aria-label="Suggested questions">' + s0.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
-      var main = '<div class="chatmain">' + body + '<p class="sr" role="status" aria-live="polite" data-chatlive></p><div class="composer-wrap"><p class="lockline">' + icon('lock', 'ic--sm') + 'Naya drafts. People approve.</p>' +
-        '<form class="n-composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off" enterkeyhint="send" value="' + esc(st.chatDraft || '') + '">' +
-        '<span data-sendbtn>' + sendBtn() + '</span></form></div></div>';
-      return '<section class="screen screen--chat" aria-label="Chat">' + head(web ? 'Ask Naya' : (t && t.msgs.length ? t.title : 'Ask Naya'), null, { end: web ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="chatlist" aria-label="All chats">' + icon('list') + '</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button>' }) +
-        (web ? '<div class="chatgrid">' + chatList() + main + '</div>' : main) + '</section>';
-    };
+    /* Naya is a side panel, not a page: docked on the right on wide screens, over the page on narrower ones, a full sheet on phones.
+       It stays open while you move between pages; an empty chat takes its suggested questions from the page you are on. */
+    function nayaCtx() { return /^task-/.test(st.route) ? st.route : st.drawer ? 'person-' + st.drawer : st.route.split('-')[0]; }
+    function nayaPanel() {
+      var web = WEB(), t = thread(), hist = st.nayaHist || !t, msgs = t ? t.msgs : [], s0 = D.chat.starters(t && (msgs.length || t.ctx === 'me') ? t.ctx : nayaCtx());
+      var body = hist ? chatList()
+        : msgs.length ? '<ol class="n-thread chat-thread" aria-label="Messages">' + msgs.map(msgHTML).join('') + '</ol>'
+        : '<div class="chat-empty"><h3>' + esc(s0.title) + '</h3><p class="chat-empty__sub">' + esc(s0.sub) + '</p><ul class="prompts" aria-label="Suggested questions">' + s0.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
+      var foot = hist ? '' : '<p class="sr" role="status" aria-live="polite" data-chatlive></p><div class="composer-wrap"><form class="n-composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off" enterkeyhint="send" value="' + esc(st.chatDraft || '') + '">' +
+        '<span data-sendbtn>' + sendBtn() + '</span></form><p class="lockline">' + icon('lock', 'ic--sm') + 'Naya drafts. People approve.</p></div>';
+      return '<aside class="naya' + (web ? '' : ' naya--sheet') + '" id="naya-' + uid + '"' + (web ? '' : ' role="dialog" aria-modal="true"') + ' aria-label="Naya, the assistant">' +
+        '<header class="naya__head"><span class="n-mark" aria-hidden="true">N</span><h2 class="naya__t" tabindex="-1">Naya<small>' + esc(hist ? 'Earlier chats' : t.title) + '</small></h2>' +
+        '<button type="button" class="n-btn n-btn--icon n-btn--ghost" data-act="nayahist" aria-pressed="' + !!hist + '" aria-label="Earlier chats">' + icon('list') + '</button>' +
+        '<button type="button" class="n-btn n-btn--icon n-btn--ghost" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button>' +
+        '<button type="button" class="n-btn n-btn--icon n-btn--ghost" data-act="nayaclose" aria-label="Close Naya" aria-keyshortcuts="Escape">' + icon('x') + '</button></header>' +
+        '<div class="naya__body">' + body + '</div>' + foot + '</aside>';
+    }
+    function nayaKbd() { return (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' J'; }
+    function openNaya(ctx) {
+      var want = ctx || nayaCtx(), t = thread();
+      if (!t || (ctx && t.msgs.length)) { /* asked from a page: an empty chat about that page, not the last conversation */
+        t = st.threads.filter(function (x) { return !x.msgs.length; })[0];
+        if (!t) { chatSeq += 1; t = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: isHR() ? 'payroll' : 'people', ctx: isHR() ? want : 'me', msgs: [] }; st.threads.unshift(t); }
+        st.chatId = t.id; st.chat = t.msgs;
+      }
+      if (!t.msgs.length && isHR()) t.ctx = want;
+      var from = typeof document !== 'undefined' && document.activeElement;
+      st.naya = true; st.nayaHist = false; st.nayaFrom = from && from.getAttribute && from.getAttribute('data-act') === 'asknaya' ? '[data-act="asknaya"]' : '[data-act="naya"]';
+      render(); var i = chatComposer(); if (i) i.focus({ preventScroll: true });
+    }
+    function closeNaya() {
+      if (!st.naya) return; var sel = st.nayaFrom || '[data-act="naya"]'; st.naya = false; st.nayaHist = false; render();
+      var b = Array.prototype.filter.call(root.querySelectorAll(sel + ', [data-act="naya"]'), function (x) { return x.offsetParent; })[0] || root.querySelector('.title'); if (b) b.focus();
+    }
     /* after render: mount answers and cards from st, and move a live stream back into place */
     function chatSrc(list) { return (list || []).map(function (s) { return { label: s.label, href: '#' + s.go, state: s.state }; }); }
     function chatSay(msg) { var r = root.querySelector('[data-chatlive]'); if (!r) return; r.textContent = ''; setTimeout(function () { r.textContent = msg; }, 80); }
@@ -438,10 +462,10 @@
       var c = m.card, d = D.decisionOf(c.task);
       if (!fromCard && c.state !== 'done') return; /* already undone on the card */
       var r = d && d.choice === c.option ? D.chat.undo(c) : { error: 'changed' };
-      if (r.error === 'changed') { c.state = 'draft'; c.prev = null; toast('This was changed since. Nothing undone.'); if (st.route === 'chat') render(); return; } /* changed elsewhere: never undo someone else's decision */
-      if (r.error) { c.state = 'done'; toast('The run is locked. Unlock it on Payroll to change this.'); if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] [data-na-focus], .n-composer input'); } return; }
+      if (r.error === 'changed') { c.state = 'draft'; c.prev = null; toast('This was changed since. Nothing undone.'); if (st.naya) render(); return; } /* changed elsewhere: never undo someone else's decision */
+      if (r.error) { c.state = 'done'; toast('The run is locked. Unlock it on Payroll to change this.'); if (st.naya) { render(); refocus('[data-card="' + m.id + '"] [data-na-focus], .n-composer input'); } return; }
       c.state = 'draft'; c.when = null;
-      if (!fromCard) { if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] .n-agent-title, .n-composer input'); } toast(c.undoText); }
+      if (!fromCard) { if (st.naya) { render(); refocus('[data-card="' + m.id + '"] .n-agent-title, .n-composer input'); } toast(c.undoText); }
     }
     /* the payroll draft job: steps advance on a timer held here; each step's status is kept on the card in st */
     var runTimers = {};
@@ -487,6 +511,7 @@
       else if (r === 'people' && p[1]) st.peopleView = p[1];
       else if (r === 'settings' && p[1]) st.setTab = p[1];
       if (r.indexOf('person-') === 0) { lastFocus = r.slice(7); st.ptab = 'job'; st.edit = null; }
+      if (!WEB()) { st.naya = false; st.nayaHist = false; } /* on a phone the sheet covers the page: a source link leaves it */
       go(r);
     }
     function chatStop() { Object.keys(chatLive).forEach(function (k) { var el = chatLive[k]; if (el && el._na) el._na.stop(); }); }
@@ -494,7 +519,7 @@
     function askNaya(ctx) {
       var t = st.threads.filter(function (x) { return !x.msgs.length && (x.ctx || 'today') === ctx; })[0];
       if (!t) { chatSeq += 1; t = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: ctx, msgs: [] }; st.threads.unshift(t); }
-      st.chatId = t.id; st.chat = t.msgs; st.chatDraft = ''; go('chat');
+      st.chatId = t.id; st.chat = t.msgs; st.chatDraft = ''; openNaya(ctx);
     }
     S.payroll = function () {
       var n = notReady().length, ok = n === 0;
@@ -769,7 +794,7 @@
         '<section class="n-plate rail__box" aria-labelledby="dr-' + uid + '"><h2 class="psec__h" id="dr-' + uid + '">Direct reports · ' + reports.length + '</h2>' + (reports.length ? '<ul>' + reports.slice(0, 6).map(function (r) { return '<li><button type="button" class="org__p" data-go="person-' + r.id + '">' + avatar(r, 'n-avatar--sm') + '<span><b>' + esc(r.name) + '</b><small>' + esc(r.position) + '</small></span></button></li>'; }).join('') + '</ul>' + (reports.length > 6 ? '<p class="psec__p muted">and ' + (reports.length - 6) + ' more</p>' : '') : '<p class="psec__p muted">No direct reports</p>') + '</section></div>';
       var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus, p.empStatus === 'Active' ? 'success' : 'plain') +
         '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">' + esc(view === 'self' ? 'This is you' : view === 'report' ? 'Reports to you' : p.department) + '</p></div>' +
-        '<div class="phead__act">' + (view !== 'self' ? '<button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' : '<button type="button" class="n-btn n-btn--secondary" data-go="me-profile" data-close>Edit my details</button>') + '</div>' +
+        '<div class="phead__act">' + (view !== 'self' ? '<button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat-with-' + esc(p.id) + '" data-close aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' : '<button type="button" class="n-btn n-btn--secondary" data-go="me-profile" data-close>Edit my details</button>') + '</div>' +
         (asPage ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--soft phead__close" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</header>';
       return hd + tabs('ptab', LT, tab, 'Profile sections', 'ptabs') + '<div class="pbody" ' + panelAttrs('ptab', tab) + '><div class="pmain n-plate">' + body + '</div>' + side + '</div>';
     }
@@ -780,7 +805,7 @@
       if (tab === 'payroll' && st.edit !== 'payroll') body += '<section class="psec" aria-labelledby="ps-sal-' + uid + '"><h2 class="psec__h" id="ps-sal-' + uid + '">Monthly salary structure</h2><dl class="n-dl n-dl--grid"><div><dt>Basic</dt><dd>' + inr(p.salary.basic) + '</dd></div><div><dt>HRA</dt><dd>' + inr(p.salary.hra) + '</dd></div><div><dt>Special allowance</dt><dd>' + inr(p.salary.special) + '</dd></div><div><dt>Payroll status</dt><dd>' + badge(s, payTone(s)) + '</dd></div></dl></section>' + payslips(p);
       var hd = '<header class="phead">' + avatar(p, 'n-avatar--xl') + '<div class="phead__t">' + badge(p.empStatus, p.empStatus === 'Active' ? 'success' : 'plain') +
         '<' + (asPage ? 'h1 class="phead__n" tabindex="-1"' : 'h2 class="phead__n" id="sh-' + uid + '" tabindex="-1"') + '>' + esc(p.name) + '</' + (asPage ? 'h1' : 'h2') + '><p>' + esc(p.position) + ' · ' + esc(p.location) + '</p><p class="muted">Started on ' + esc(fmtD(p.start)) + '</p></div>' +
-        '<div class="phead__act"><a class="n-btn n-btn--icon n-btn--soft" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat" aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
+        '<div class="phead__act"><a class="n-btn n-btn--icon n-btn--soft" href="tel:' + esc(p.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(p.first) + '">' + icon('phone', 'ic--sm') + '</a><button type="button" class="n-btn n-btn--icon n-btn--soft" data-go="chat-with-' + esc(p.id) + '" data-close aria-label="Chat with ' + esc(p.first) + '">' + icon('chat', 'ic--sm') + '</button><a class="n-btn n-btn--icon n-btn--soft" href="mailto:' + esc(p.email) + '" aria-label="Email ' + esc(p.first) + '">' + icon('mail', 'ic--sm') + '</a>' +
           '<span class="n-tb__wrap"><button type="button" class="n-btn n-btn--secondary" data-act="pmenu" aria-expanded="' + !!st.pmenu + '" aria-controls="pm-' + uid + '">Actions' + icon('down', 'ic--sm') + '</button>' + (st.pmenu ? '<ul class="n-tb__menu" id="pm-' + uid + '">' + ['Edit profile', 'Change manager', 'Start offboarding', 'Reset password'].map(function (a) { return '<li><button type="button" class="n-tb__opt" data-act="paction" data-v="' + a + '">' + a + '</button></li>'; }).join('') + '</ul>' : '') + '</span>' +
           '</div>' + (asPage ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--soft phead__close" data-act="close" aria-label="Close">' + icon('x') + '</button>') + '</header>';
       return hd + tabs('ptab', PTABS, tab, 'Profile sections', 'ptabs') + '<div class="pbody" ' + panelAttrs('ptab', tab) + '><div class="pmain n-plate">' + body + '</div>' + rail(p) + '</div>';
@@ -1164,13 +1189,13 @@
       var nav = dock();
       if (!opts.inert) toastSweep();
       var dl = root.querySelector('.dock__list'), dlTop = dl ? dl.scrollTop : -1; /* the sidebar list keeps its scroll position across renders */
-      root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
+      root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + (st.naya && WEB() ? ' app--naya' : '') + '">' + (WEB() ? nav + body + (st.naya ? nayaPanel() : '') : body + nav) + '</div>' + (st.naya && !WEB() ? nayaPanel() : '') + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       /* a modal dialog, sheet or drawer makes the page behind it inert: nothing under the scrim takes focus, clicks or a screen reader's cursor */
       if (!opts.inert) { var modal = root.querySelector('[aria-modal="true"]'); if (modal && modal.parentNode === root) Array.prototype.forEach.call(root.children, function (c) { if (c.classList.contains('app') || c.classList.contains('skip')) c.inert = true; }); }
       dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; }
         var cue = function () { var up = dl.scrollTop > 2, down = dl.scrollTop + dl.clientHeight < dl.scrollHeight - 2; dl.setAttribute('data-more', (up ? 'up ' : '') + (down ? 'down' : '')); }; dl.onscroll = cue; cue(); } /* the list fades where more areas are hidden */
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
-      if (name === 'chat') mountChat();
+      if (st.naya) mountChat();
       if (M && M.after && !opts.inert) {
         /* library parts look up their own ids in the document, so a root that is not in the page yet (a story mounts first, attaches after) waits one frame */
         if (root.isConnected || !window.requestAnimationFrame) M.after(mapi, arg);
@@ -1236,7 +1261,8 @@
         go: go, render: render, rerender: rerender, refocus: refocus,
         route: function (r) { st.route = r; setHash(r, rendering); }, /* name the current tab in the address without moving focus; a tab click adds a history entry, a correction made while rendering does not */
         toast: function (msg, actionLabel, fn, o) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn, o); else toast(msg, o); }, /* o: { kind, scope } ('run' keeps an Undo until the run is locked) */
-        focusNext: function () { focusNext = true; } };
+        focusNext: function () { focusNext = true; },
+        ask: function (q) { openNaya(); st.chatDraft = q || ''; var i = chatComposer(); if (i) { i.value = st.chatDraft; i.focus(); } } }; /* opens the Naya panel with a question ready to send */
       var api = Object.create(MAPI); api.ms = st.mod[M.id]; api.mod = M; return api;
     }
     function curMod() { return st.drawer || st.dialog ? null : modOf(st.route.split('-')[0]); }
@@ -1269,7 +1295,7 @@
       chatSeq += 1;
       var m = { who: 'naya', id: 'm' + uid + chatSeq, q: q, intent: a.intent, reading: a.reading, text: a.text, sources: a.sources, follow: a.follow, card: a.card ? JSON.parse(JSON.stringify(a.card)) : null, state: 'streaming' };
       st.chat.push({ who: 'me', text: q }, m); st.chatDraft = '';
-      if (st.route !== 'chat') go('chat'); else render();
+      st.naya = true; st.nayaHist = false; render();
       var i = chatComposer(); if (i) i.focus({ preventScroll: true });
       var li = root.querySelector('[data-mid="' + m.id + '"]'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
     }
@@ -1292,9 +1318,11 @@
       else if (act === 'close') { guard(closeDrawer); }
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
       else if (runClick(a, act, v)) { /* decisions, run lock and sign-off */ }
-      else if (act === 'newchat') { chatSeq += 1; var nt = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; st.chatDraft = ''; rerender('.n-composer input'); }
-      else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; st.chatDraft = ''; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
-      else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
+      else if (act === 'newchat') { chatSeq += 1; var nt = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: isHR() ? nayaCtx() : 'me', msgs: [] }; if (!isHR()) nt.tag = 'people'; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; st.chatDraft = ''; st.naya = true; st.nayaHist = false; rerender('.n-composer input'); }
+      else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; st.chatDraft = ''; st.nayaHist = false; rerender('.n-composer input'); }
+      else if (act === 'naya') { if (st.naya) closeNaya(); else openNaya(); }
+      else if (act === 'nayaclose') { closeNaya(); }
+      else if (act === 'nayahist') { st.nayaHist = !st.nayaHist; rerender('[data-act="nayahist"]'); }
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
       else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); }
       else if (act === 'dclose') { st.dialog = null; render(); refocus('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); }
@@ -1449,13 +1477,17 @@
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
       if (e.key === 'Escape' && (st.edit || st.addSkill)) { e.preventDefault(); var ek2 = st.edit; guard(function () { leaveEdit(); rerender(ek2 ? '[data-act="edit"][data-v="' + ek2 + '"]' : '.phead__n'); }); return; }
+      if (e.key === 'Tab' && st.naya && !WEB() && !st.drawer) { trap(e, Array.prototype.slice.call(root.querySelectorAll('.naya :is(button, a[href], input, select, textarea):not([disabled])')).filter(function (x) { return x.offsetParent; })); return; }
+      if (e.key === 'Escape' && st.naya && !st.drawer && e.target.closest && e.target.closest('.naya')) { if (chatBusy()) return; /* the first Esc stops the answer */ e.preventDefault(); closeNaya(); return; }
       if (e.key === 'Escape') { if (st.drawer) { closeDrawer(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.n-drawer button, .n-drawer a, .n-drawer input, .n-drawer select, .n-drawer textarea')); trap(e, f); }
     });
     /* chat: Esc stops a streaming answer, links inside answers and cards open app routes, the composer keeps its text across re-renders */
-    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && chatBusy() && e.target.closest && e.target.closest('.chatmain')) { e.preventDefault(); chatStop(); } });
-    root.addEventListener('click', function (e) { if (e.defaultPrevented) return; var a = e.target.closest && e.target.closest('.chatmain a[href^="#"]'); if (!a) return; e.preventDefault(); chatRef(a.getAttribute('href').slice(1)); });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && chatBusy() && e.target.closest && e.target.closest('.naya')) { e.preventDefault(); chatStop(); } });
+    root.addEventListener('click', function (e) { if (e.defaultPrevented) return; var a = e.target.closest && e.target.closest('.naya a[href^="#"]'); if (!a) return; e.preventDefault(); chatRef(a.getAttribute('href').slice(1)); });
     root.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('.n-composer input')) st.chatDraft = e.target.value; });
+    /* Ctrl/Cmd+J opens and closes Naya from anywhere in the app */
+    if (typeof document !== 'undefined') document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'j' || e.key === 'J') && root.isConnected && !st.dialog && !st.drawer) { e.preventDefault(); if (st.naya) closeNaya(); else openNaya(); } });
     if (window.visualViewport && !mount.kbWired) { /* keyboard-safe composer: --kb is the height the on-screen keyboard covers */
       mount.kbWired = true;
       var vv = window.visualViewport, kb = function () { var h = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), de = document.documentElement; if (h > 80) { de.style.setProperty('--kb', h + 'px'); de.setAttribute('data-kb', 'open'); } else { de.style.removeProperty('--kb'); de.removeAttribute('data-kb'); } };
@@ -1477,7 +1509,7 @@
       pal.addEventListener('n-palette-pick', function (ev) {
         ev.preventDefault(); var d = ev.detail;
         if (d.act === 'resetdemo') { st.setTab = 'company'; go('settings'); dlgOpen('resetdemo'); } /* the dialog opens over the page that holds the button */
-        else if (d.act) dlgOpen(d.act); else if (/\//.test(d.go)) chatRef(d.go); else go(d.go); /* 'payroll/payslips': a page and its tab */
+        else if (d.act === 'naya') openNaya(); else if (d.act) dlgOpen(d.act); else if (/\//.test(d.go)) chatRef(d.go); else go(d.go); /* 'payroll/payslips': a page and its tab */
       });
     }
     function setPal() { var pal = typeof document !== 'undefined' && document.getElementById && document.getElementById('n-palette'); if (pal && pal._setItems) pal._setItems(palItems()); }
@@ -1492,14 +1524,14 @@
       ['Settings', 'settings/leave', 'Leave and holidays', 'settings', 'holidays leave'], ['Settings', 'settings/roles', 'Roles', 'settings', 'roles permissions access'],
       ['Settings', 'settings/notifications', 'Notifications', 'settings', 'notifications email alerts']]; }
     function palItems() {
-      if (!isHR()) return [{ label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', go: 'me-timeoff' }, { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat hr', go: 'chat' }]
+      if (!isHR()) return [{ label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', go: 'me-timeoff' }, { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question ai agent hr', act: 'naya' }]
         .concat(selfNav().concat([['settings', 'Settings', 'settings']]).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: 'my ' + d[1], go: d[0] }; }))
         .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position].join(' '), go: 'person-' + p.id }; }));
       return [
         { label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', act: 'request' },
         { label: 'Add employee', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'new hire joiner person people create', act: 'addemp' },
         { label: 'Open the November run', kind: 'Action', icon: 'pay', group: 'Actions', keywords: 'payroll pay approve salary', go: 'payroll' },
-        { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat', go: 'chat' },
+        { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question ai agent', act: 'naya' },
         { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar meeting schedule', act: 'event' }]
         .concat([{ label: 'Reset demo data', kind: 'Action', icon: 'settings', group: 'Actions', keywords: 'reset clear restart seed demo start over', act: 'resetdemo' }])
         .concat(DOCK.concat(modNav(), MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: (modOf(d[0]) || {}).keywords || '', go: d[0] }; }))

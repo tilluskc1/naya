@@ -1,0 +1,35 @@
+/* Chat (people talking to people): layout only. The parts (n-convs, n-conv, n-msg, n-daysep, n-unread, n-composer) are the
+   library's. The list and the open conversation each sit on a solid plate; the conversation scrolls inside its plate. */
+.talk__list,.talk__thread{display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--card-shadow)}
+.talk__list{gap:var(--s-2);padding:var(--s-3)}
+.talk__list .n-tb__q{flex:none}
+.talk__list .n-convs{overflow-y:auto;overscroll-behavior:contain}
+.talk__thread{flex:1 1 auto;overflow:hidden}
+.talk__thread--none{justify-content:center}
+.talk__head{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--s-5);border-bottom:1px solid var(--line)}
+.talk__who{flex:1;min-width:0}
+.talk__who h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-strong);font:var(--fw-semibold) var(--fs-h3)/var(--lh-h3) var(--font)}
+.talk__who p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:var(--fs-xs)}
+.talk__scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:var(--s-4) var(--s-5)}
+.talk__scroll > .n-thread{margin-top:auto;gap:var(--s-3)}
+.talk__scroll > .n-empty{margin:auto}
+.talk__me{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:min(34rem,86%)}
+.talk__scroll .n-msg--them{max-width:min(34rem,92%)}
+.talk__send{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-top:1px solid var(--line)}
+.talk__send .n-composer{box-shadow:none}
+.talk__note{align-self:flex-start}
+body:has(.talk__send) .n-toasts{bottom:6.5rem} /* toasts sit above the composer, not on it */
+.talk__people{display:flex;flex-direction:column;gap:var(--s-2);min-width:0;margin:0;padding:0;border:0}
+.talk__people .n-tb__q{flex:none}
+.talk__pick{max-height:min(20rem,40dvh);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.talk__pick .n-check > span:last-child{min-width:0}
+/* phone: an open conversation takes the whole screen (the dock steps aside, Back returns to the list) */
+.talk--open{height:calc(100dvh - var(--s-5) - env(safe-area-inset-top,0px));padding-bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px))}
+[data-kb="open"] .talk--open{height:calc(100dvh - var(--kb) - var(--s-5))}
+.app:has(.talk--open) > .dock{display:none}
+@media (min-width:1024px){
+  .talk{height:calc(100dvh - var(--s-6) - var(--s-8));min-height:30rem}
+  .talk__grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:20rem minmax(0,1fr);gap:var(--s-5)}
+  .talk--open{padding-bottom:0}
+}
+@media (min-width:1440px) and (max-width:1599.98px){.app--naya .talk__grid{grid-template-columns:16rem minmax(0,1fr)}}

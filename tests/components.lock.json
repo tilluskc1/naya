@@ -1,8 +1,8 @@
 {
- "version": "v1.6",
+ "version": "v1.7",
  "files": {
-  "app/components.css": "5cbf891cea14255bd5894cc5771e3ff0ccdfa68301c33a181cec9de30e5bdfd3",
-  "app/components.js": "a0ad78cfaa552c6f1b9d0e478f33db83f73cb22d9e92a3b5bcc9d76bcaf33086"
+  "app/components.css": "e44ef324e5d60ed22c3a7fe277550deb5602830887d3969df5864ddb3b7011cb",
+  "app/components.js": "0a065a3e33891d2fa40d495bba0731d00442245cd85bcc6b3414e30c0b544558"
  },
  "classes": [
   ".n-action",
@@ -163,6 +163,11 @@
   ".n-compare__who",
   ".n-composer",
   ".n-confirm",
+  ".n-conv",
+  ".n-conv__m",
+  ".n-conv__s",
+  ".n-conv__t",
+  ".n-convs",
   ".n-count",
   ".n-crumbs",
   ".n-ctip",
@@ -179,6 +184,8 @@
   ".n-day__evs",
   ".n-day__mark",
   ".n-day__num",
+  ".n-daysep",
+  ".n-daysep--new",
   ".n-dialog",
   ".n-dialog--wide",
   ".n-dialog__body",
@@ -290,6 +297,9 @@
   ".n-msg",
   ".n-msg--me",
   ".n-msg--naya",
+  ".n-msg--them",
+  ".n-msg__at",
+  ".n-msg__by",
   ".n-muted",
   ".n-nbox",
   ".n-nbox__chip",
@@ -437,6 +447,7 @@
   ".n-toasts",
   ".n-toolbar",
   ".n-total",
+  ".n-unread",
   ".n-viewer",
   ".n-viewer__bar",
   ".n-viewer__dl",

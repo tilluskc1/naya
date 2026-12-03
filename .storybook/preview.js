@@ -9,6 +9,7 @@ import '../app/modules/onboarding.css';
 import '../app/modules/documents.css';
 import '../app/modules/attendance.css';
 import '../app/modules/me.css';
+import '../app/modules/chat.css';
 import '../app/appearance.js';
 import '../app/icons.js';
 import '../app/components.js';
@@ -19,6 +20,7 @@ import '../app/modules/onboarding.data.js';
 import '../app/modules/documents.data.js';
 import '../app/modules/attendance.data.js';
 import '../app/modules/me.data.js';
+import '../app/modules/chat.data.js';
 import '../app/screens.js';
 import '../app/modules/performance.js';
 import '../app/modules/hiring.js';
@@ -26,6 +28,7 @@ import '../app/modules/onboarding.js';
 import '../app/modules/documents.js';
 import '../app/modules/attendance.js';
 import '../app/modules/me.js';
+import '../app/modules/chat.js';
 
 const preview = {
   parameters: { layout: 'fullscreen', controls: { disable: true }, actions: { disable: true } },

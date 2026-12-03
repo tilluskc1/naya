@@ -99,18 +99,34 @@ a.linkbtn{display:inline-flex;align-items:center}
 .lockline{align-self:center;display:flex;align-items:center;justify-content:center;gap:6px;padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);background:var(--frost-bg);font-size:var(--fs-xs);color:var(--text-strong);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .lockline--card{align-self:flex-start;justify-content:flex-start;margin-top:var(--s-2);padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text)}
 /* Ask Naya: answers and agent cards (library n-answer, n-action, n-agentrun, n-agentfail) */
-html:has(.app--chat){scroll-padding-bottom:11.5rem} /* focus and scrolled-to content stay clear of the sticky composer and the dock */
 .chat-a{display:flex;flex-direction:column;gap:var(--s-4);min-width:0}
 .chat-a > .n-bubble{min-width:0}
 [data-follow]:empty,[data-card]:empty{display:none}
 .chat-follow{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .chat-empty__sub{max-width:28rem;color:var(--text);font-size:var(--fs-sm)}
-.composer-wrap{position:sticky;bottom:calc(var(--s-3) + 3.25rem + var(--s-3) + env(safe-area-inset-bottom,0px));z-index:var(--z-sticky,5);padding:var(--s-2);border-radius:var(--r-2xl);background:var(--frost-strong-bg);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)} /* a chrome tray above the phone dock (3.25rem), so the thread scrolls under it */
-.composer-wrap .lockline{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:0;padding-bottom:0}
+/* ---------- Naya: the assistant's side panel (docked from 1440px, over the page from 1024px, a full sheet on phones) ---------- */
+.naya{display:flex;flex-direction:column;min-height:0;background:var(--surface);color:var(--text)}
+.naya__head{display:flex;align-items:center;gap:var(--s-1);padding:var(--s-3) var(--s-2) var(--s-3) var(--s-4);border-bottom:1px solid var(--line)}
+.naya__head .n-mark{margin-right:var(--s-2)}
+.naya__t{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-md)/1.25 var(--font-display);color:var(--text-strong)}
+.naya__t:focus{outline:none}
+.naya__t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fw-regular) var(--fs-xs)/1.35 var(--font);color:var(--text-muted)}
+.naya__body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--s-4);padding:var(--s-4)}
+.naya .chat-empty{align-items:stretch;gap:var(--s-2);margin-top:auto;padding:0;border-radius:0;background:none;text-align:left;-webkit-backdrop-filter:none;backdrop-filter:none}
+.naya .chat-empty h3{color:var(--text-strong);font:var(--fw-semibold) var(--fs-h3)/var(--lh-h3) var(--font-display)}
+.naya .prompts{margin-top:var(--s-2)}
+.naya .prompt{min-height:2.75rem;padding:var(--s-2) var(--s-3);border-radius:var(--r-md);background:var(--surface-2);text-align:left;font-size:var(--fs-sm)}
+.naya .prompt:hover{background:var(--surface-3)}
+.naya .chatitem{border-radius:var(--r-md);background:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none}
+.naya .chatitem:hover{background:var(--surface-3)}
+.naya .chatitem[aria-current="true"]{background:var(--accent-tint);box-shadow:none}
+.composer-wrap{display:flex;flex-direction:column;gap:var(--s-2);padding:var(--s-3) var(--s-4);border-top:1px solid var(--line)}
+.composer-wrap .lockline{align-self:center;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text-muted)}
 .composer-wrap .n-composer{box-shadow:none}
-[data-kb="open"] .composer-wrap{bottom:calc(var(--kb) + var(--s-2))} /* on-screen keyboard: sit on it, hide the dock */
-[data-kb="open"] .app--chat .dock{display:none}
-body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat composer, not on it */
+.naya--sheet{position:fixed;inset:0;z-index:var(--z-modal);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+[data-kb="open"] .naya--sheet{bottom:var(--kb)} /* on-screen keyboard: the sheet ends where the keyboard starts */
+body:has(.naya--sheet) .n-toasts{bottom:8.5rem} /* toasts sit above the composer, not on it */
+.naya-open .n-mark{pointer-events:none}
 .ask-task{align-self:flex-start;gap:var(--s-2)}
 
 /* ---------- people ---------- */
@@ -152,6 +168,10 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 .dock{position:sticky;bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));z-index:var(--z-dock,30);margin-top:auto;margin-bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));align-self:center;display:flex;gap:var(--s-1);padding:var(--s-1);border-radius:var(--r-pill);background:var(--frost-strong-bg);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .dock__item{min-width:2.75rem;height:2.75rem;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .dock__item:hover{color:var(--text-strong)}
+.dock__item{position:relative}
+.dock__item .n-unread{position:absolute;top:1px;right:1px}
+.dock__item[aria-current="page"] .n-unread{position:static}
+[data-look="flat"] .dock__item[aria-current="page"] .n-unread{background:var(--on-accent);color:var(--accent)} /* the current item is an accent fill in Flat: the count turns over */
 .dock__item[aria-current="page"]{padding:0 var(--s-4);background:var(--feature-pill-bg);color:var(--feature-pill-ink);box-shadow:var(--e-1)}
 [data-look="flat"] .dock{background:var(--surface)}
 [data-look="glass"]:not([data-mode="dark"]) .dock__item[aria-current="page"]{background:var(--action);color:var(--on-action)}
@@ -212,17 +232,16 @@ body:has(.n-toast) .app:not(.app--chat) > :not(.dock){margin-bottom:6rem}
   .dock__item{flex-shrink:0;justify-content:flex-start;padding:0 var(--s-3);height:2.75rem}
   .dock__item:not([aria-current="page"]) .dock__lab{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .dock__item[aria-current="page"]{padding:0 var(--s-3)}
+  .dock__item .n-unread{position:static;margin-left:auto}
   .title{font-size:var(--fs-hero)}
   .top--back .title{font-size:var(--fs-h1);line-height:var(--lh-h1)}
   .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-6);align-items:start} /* one column until the page is wide enough for a table next to a side panel (1200px) */
   .col-main,.col-side{display:flex;flex-direction:column;gap:var(--s-5);min-width:0}
-  .screen--chat{max-width:48rem}
   .app--chat .screen{min-height:calc(100dvh - var(--s-12))}
-  .composer-wrap{bottom:var(--s-4)}
-  body:has(.composer-wrap) .n-toasts{bottom:8.5rem}
-  .chatgrid > .chatlist{position:sticky;top:var(--s-6)}
-  .chatgrid > .chatmain{align-self:stretch} /* a short thread keeps the composer at the bottom of the page */
-  html:has(.app--chat){scroll-padding-bottom:8rem}
+  .naya-open{display:none}
+  .naya{position:fixed;top:var(--s-6);right:var(--s-6);bottom:var(--s-6);z-index:var(--z-dock);width:23rem;border:1px solid var(--line);border-radius:var(--r-2xl);box-shadow:var(--e-3);overflow:hidden}
+  .dock__ask .n-mark{margin-left:-2px}
+  .dock__ask[aria-expanded="true"]{background:var(--accent-tint);color:var(--text-strong)}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
   .searchpill{max-width:28rem}
   .pop--ap{top:6rem;right:var(--s-8)}
@@ -243,7 +262,8 @@ body:has(.n-toast) .app:not(.app--chat) > :not(.dock){margin-bottom:6rem}
   .tw-meta i{font-style:normal}
   .tw-ready{text-align:right}
   .tw-ready b{display:block;color:var(--canvas-ink);font:var(--fw-semibold) 1.0625rem/1.3 var(--font-display)}
-  .tw-ready small{display:flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--canvas-ink-soft);font-size:var(--fs-xs);margin-top:2px}
+  .tw-ready small{display:block;color:var(--canvas-ink-soft);font-size:var(--fs-xs);margin-top:2px}
+  .tw-ready small .tw-dot{display:inline-block;vertical-align:middle;margin:-2px 6px 0 0} /* the dot stays with the first word when the names wrap */
   .tw-dot{width:7px;height:7px;border-radius:50%;background:var(--ring-left);flex:none}
   .tw-cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(20rem,1fr);gap:var(--s-5);align-items:start}
   .tw-l,.tw-side{display:flex;flex-direction:column;gap:var(--s-5);min-width:0}
@@ -305,6 +325,13 @@ body:has(.n-toast) .app:not(.app--chat) > :not(.dock){margin-bottom:6rem}
 
 @media (min-width:1200px){
   .cols{grid-template-columns:minmax(0,1.5fr) minmax(20rem,1fr)}
+}
+@media (min-width:1440px){
+  .app.app--naya{width:auto;max-width:none;margin-left:max(0px,calc((100vw - 96rem) / 2));margin-right:calc(23rem + var(--s-6))}
+  .app--naya .naya{box-shadow:var(--card-shadow)}
+}
+@media (min-width:1440px) and (max-width:1799.98px){
+  .app--naya .cols,.app--naya .tw-cols{grid-template-columns:minmax(0,1fr)}
 }
 
 /* =================== HRIS layer: tables, profile, calendar, time off, chat threads =================== */
@@ -406,8 +433,6 @@ body:has(.n-toast) .app:not(.app--chat) > :not(.dock){margin-bottom:6rem}
   .phead{grid-template-columns:auto minmax(0,1fr) auto;padding:var(--s-5) var(--s-6)}
   .phead__act{grid-column:auto;justify-content:flex-end}
   .pbody{display:grid;grid-template-columns:minmax(0,1fr) 20rem;align-items:start}
-  .chatgrid{display:grid;grid-template-columns:20rem minmax(0,1fr);gap:var(--s-5);align-items:start;flex:1}
-  .screen--chat{max-width:none}
 }
 
 /* check fixes */
