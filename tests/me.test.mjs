@@ -198,11 +198,100 @@ test('growth: a goal check-in by the employee shows in HR’s goal record', () =
 test('home: what needs Pooja, and what needs Rahul', () => {
   const D = load();
   D.setPersona('employee');
-  assert.deepEqual(Array.from(D.self.todos(), t => t.kind), ['sign', 'upload', 'goal', 'policy']);
+  assert.deepEqual(Array.from(D.self.todos(), t => t.kind), ['sign', 'upload', 'goal', 'policy', 'scorecard'], 'Pooja owes a scorecard for Meghna Iyer’s technical round');
   D.setPersona('manager');
   const t = D.self.todos();
   assert.equal(t[0].kind, 'approve');
   assert.match(t[0].title, /^4 requests/);
   assert.ok(t.some(x => x.kind === 'mgrreview' && /^2 manager reviews/.test(x.title)));
   assert.deepEqual(Array.from(D.self.reviewsOwed(), r => r.person).sort(), ['irfan-das', 'riya-bhat']);
+});
+
+test('documents: Pooja reads her letter before signing; a letter with no text can’t be signed (F24)', () => {
+  const D = load();
+  D.setPersona('employee');
+  const L = D.self.letter('d30');
+  assert.ok(L && L.paras.some(p => /revised from 1 Nov 2026/.test(p)), 'the revision letter has text');
+  assert.ok(L.fields.some(f => f[0] === 'Annual pay (CTC)'));
+  assert.match(D.self.sign(null, 'd30', false).error, /Tick the box/);
+  const other = D.docs.ofPerson('pooja').find(d => !D.self.letter(d.id));
+  assert.ok(other, 'Pooja has a document with no text');
+  assert.equal(D.self.sign(null, other.id, true).error, D.self.NO_TEXT);
+  assert.equal(D.self.letter('d1'), null, 'someone else’s document has no text for Pooja');
+  assert.match(D.self.sign(null, 'd1', true).error, /not yours/);
+  assert.ok(D.self.sign(null, 'd30', true).ok);
+  D.setPersona('hr');
+  assert.equal(D.docs.byId('d30').status, 'Signed');
+});
+
+test('manager: offers, scorecards, onboarding tasks and the welcome kit; HR sees Rahul’s name (F34)', () => {
+  const D = load(), H = D.hiring, O = D.onboard;
+  D.setPersona('manager');
+  assert.equal(D.self.offersForMe().length, 0, 'at seed no offer waits on Rahul');
+  H.undoApprove('neel-joshi', 'rahul');
+  const offers = D.self.offersForMe();
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].cid, 'neel-joshi');
+  assert.equal(offers[0].inBand, true);
+  assert.equal(offers[0].next, 'Rohit Sen');
+  assert.ok(!('ctc' in offers[0]), 'the list carries no amount');
+  assert.equal(D.self.todos().find(t => t.kind === 'offer').title, '1 offer waiting for your approval');
+  assert.match(D.self.sendBackOffer('neel-joshi', ' ').errors.note, /Say what should change/);
+  const a = D.self.approveOffer('neel-joshi');
+  assert.ok(a.ok);
+  assert.equal(H.cand['neel-joshi'].activity[0].who, 'Rahul Iyer');
+  assert.doesNotMatch(H.cand['neel-joshi'].activity[0].what, /recorded by/);
+  assert.match(D.self.approveOffer('neel-joshi').error, /waiting for Rohit Sen/);
+  assert.ok(a.undo().ok);
+  assert.equal(H.approver('neel-joshi').id, 'rahul');
+
+  assert.equal(D.self.scorecardsOwed().length, 0);
+  H.iv('iv03').panel.push('rahul');
+  const sc = D.self.scorecardsOwed();
+  assert.equal(sc.length, 1);
+  assert.equal(sc[0].name, 'Meghna Iyer');
+  assert.ok(D.self.submitScorecard('iv03', {}).errors, 'an empty scorecard is refused with field errors');
+  assert.match(D.self.submitScorecard('iv17', {}).error, /not on this interview panel/);
+  const ratings = Object.fromEntries(sc[0].comps.map(k => [k[0], 3]));
+  const s = D.self.submitScorecard('iv03', { ratings, rec: 'yes', note: 'Solid' });
+  assert.ok(s.ok);
+  assert.equal(H.scoreOf('iv03', 'rahul').enteredBy, null, 'Rahul wrote it himself');
+  assert.equal(D.self.scorecardsOwed().length, 0);
+  assert.ok(s.undo().ok);
+
+  const tasks = D.self.onboardTasks();
+  assert.equal(D.self.todos().find(t => t.kind === 'onboard').title, tasks.length + ' onboarding tasks for your new joiners');
+  assert.ok(tasks.every(t => t.task.owner === 'Rahul Iyer' && !t.task.done));
+  const t0 = tasks[0], done = D.self.setOnboardTask(t0.jid, t0.task.id, true);
+  assert.ok(done.ok);
+  assert.equal(D.self.setOnboardTask(t0.jid, t0.task.id, true).error, 'This task is already done.');
+  assert.equal(D.self.onboardTasks().length, tasks.length - 1);
+  const hrTask = O.tasksOf(O.joinerById(t0.jid)).find(x => x.id === t0.task.id);
+  assert.equal(hrTask.doneBy, 'Rahul Iyer');
+  assert.ok(done.undo().ok);
+  assert.equal(hrTask.done, false);
+  const notMine = O.joiners.find(j => j.managerId !== 'rahul');
+  assert.match(D.self.setOnboardTask(notMine.id, O.tasksOf(notMine)[0].id, true).error, /doesn’t report to you/);
+
+  assert.deepEqual(Array.from(D.self.kitWaits(), k => k.jid), ['ananya-kulkarni']);
+  const k = D.self.answerKit('ananya-kulkarni');
+  assert.ok(k.ok);
+  assert.equal(O.joinerById('ananya-kulkarni').log[0].name, 'Rahul Iyer');
+  assert.equal(O.joinerById('ananya-kulkarni').log[0].note, '');
+  assert.match(D.self.answerKit('ananya-kulkarni').error, /isn’t waiting on you/);
+  assert.equal(D.self.kitWaits().length, 0);
+});
+
+test('locked run: November fixes are closed for payroll, for Pooja and for Rahul (F35)', () => {
+  const D = load();
+  D.setPersona('manager');
+  const before = D.self.fixesToDecide().length;
+  assert.equal(before, D.self.fixesForMe().length, 'before the lock every pending fix can be decided');
+  D.run.stage = 'locked';
+  assert.ok(D.self.attClosed());
+  assert.equal(D.self.fixesToDecide().length, 0);
+  assert.ok(D.self.fixesForMe().every(D.self.fixClosed));
+  assert.equal(D.att.decide(D.self.fixesForMe()[0].id, 'approve', '', D.me.name).error, 'locked');
+  assert.match(D.self.todos()[0].title, new RegExp('^' + D.self.pendingForMe().length + ' requests?'), 'the count leaves closed fixes out');
+  assert.equal(D.self.LOCKED, 'November attendance is closed for payroll. Ask HR if something is wrong.');
 });

@@ -294,3 +294,56 @@ test('1:1s: default pair exists, next date guards weekends and the past, notes u
   assert.ok(P.managers().some((m) => m.id === 'rohit'));
   assert.ok(P.reportsOf('rohit').some((p) => p.id === 'aarav'));
 });
+
+test('an unsubmitted self review is readable only by its author (F23)', () => {
+  const D = load(), P = D.perf, r = P.reviewOf('irfan-das');
+  assert.equal(r.self.state, 'draft');
+  assert.ok(/[a-z]/.test(r.self.answers.q1.replace(/<[^>]*>/g, '')), 'Irfan has draft answers in the data');
+  const hr = P.selfView('irfan-das', 'aarav'), mgr = P.selfView('irfan-das', 'rahul');
+  for (const v of [hr, mgr]) {
+    assert.equal(v.visible, false);
+    assert.equal(v.state, 'draft');
+    assert.equal(v.due, '2026-11-13');
+    same(v.answers, { q1: '', q2: '', q3: '' });
+    same(v.ratings, {});
+    assert.equal(v.overall, null);
+  }
+  const own = P.selfView('irfan-das', 'irfan-das');
+  assert.equal(own.visible, true);
+  assert.equal(own.answers.q1, r.self.answers.q1, 'the author reads their own draft');
+  const riya = P.selfView('riya-bhat', 'aarav');
+  assert.equal(riya.visible, true, 'a submitted self review is readable by HR and the manager');
+  assert.ok(riya.overall >= 1);
+  /* Naya's summary never quotes the unsubmitted self review */
+  const self1 = r.self.answers.q1.replace(/<[^>]*>/g, '').replace(/^I /, '').slice(0, 20);
+  assert.equal(P.draftSummary('irfan-das'), null, 'nothing to summarise: no manager answer, no submitted self review');
+  assert.ok(P.saveDraft('irfan-das', { answers: { q1: '<p>Irfan rebuilt the onboarding flow.</p>', q2: '', q3: '' } }).ok);
+  const sum = P.draftSummary('irfan-das');
+  assert.ok(sum && !sum.text.includes(self1), 'the summary does not quote the draft self review');
+  assert.ok(sum.sources.every((s) => !/^Self review/.test(s.label)), 'and does not cite it');
+});
+
+test('who may open and write a review: HR, or the review’s own manager (F22)', () => {
+  const D = load(), P = D.perf;
+  assert.ok(P.canOpen('irfan-das').ok, 'HR opens any review');
+  D.setPersona('manager');
+  assert.equal(D.viewer().id, 'rahul');
+  assert.equal(P.reviewOf('irfan-das').managerId, 'rahul');
+  assert.ok(P.canOpen('irfan-das').ok, 'Rahul opens a direct report’s review');
+  assert.match(P.canOpen('gaurav-shah').error, /report to you/, 'not someone else’s report');
+  assert.match(P.canOpen('nobody').error, /no review/);
+  assert.ok(P.canWrite('irfan-das'));
+  assert.ok(!P.canWrite('gaurav-shah'));
+  assert.match(P.saveDraft('gaurav-shah', {}, 'Rahul Iyer').error, /Only .* or HR/);
+  assert.match(P.sendBack('pooja', 'x', 'Rahul Iyer').error, /Only HR/);
+  assert.match(P.closeCal('Engineering', 'Rahul Iyer').error, /Only HR/);
+  /* Rahul writes and submits as himself: logged under his own name, not as a stand-in */
+  const res = P.submit('irfan-das', full(P), 'Rahul Iyer');
+  assert.ok(res.ok, JSON.stringify(res));
+  const r = P.reviewOf('irfan-das');
+  assert.equal(r.mgr.by, 'Rahul Iyer');
+  assert.equal(r.mgr.history[r.mgr.history.length - 1].by, 'Rahul Iyer');
+  assert.equal(P.log[0].who, 'Rahul Iyer');
+  D.setPersona('employee');
+  assert.match(P.canOpen('irfan-das').error, /report to you/, 'an employee opens no one’s review');
+});

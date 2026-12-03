@@ -97,6 +97,74 @@
 
   /* ---------- attendance ---------- */
   S.fixesForMe = function (pid) { var A = D.att, ids = S.team(pid).map(function (p) { return p.id; }); return A ? A.requests.filter(function (r) { return ids.indexOf(r.person) > -1 && r.status === 'Pending' && !r.task; }) : []; };
+  /* once the run is locked, November is closed for payroll: a pending fix for a November day can't be decided by anyone here */
+  S.LOCKED = 'November attendance is closed for payroll. Ask HR if something is wrong.';
+  S.fixClosed = function (r) { var A = D.att; return !!(A && A.isLocked() && String(r.date).slice(0, 7) === A.month); };
+  S.fixesToDecide = function (pid) { return S.fixesForMe(pid).filter(function (r) { return !S.fixClosed(r); }); };
+  S.attClosed = function () { return !!(D.att && D.att.isLocked()); };
+
+  /* ---------- hiring and onboarding: what a manager (or any panel member) owes ----------
+     Thin wrappers over D.hiring and D.onboard. They act as the signed-in person, so HR's screens show that person's name,
+     and they fix the "recorded by" wording those modules add when someone other than Aarav acts (they assumed HR records it). */
+  var H = function () { return D.hiring; }, O = function () { return D.onboard; };
+  S.offersForMe = function (pid) {
+    var v = me(pid), h = H(); if (!h) return [];
+    return h.candidates.filter(function (c) { var a = h.approver(c.id); return a && a.id === v.id; }).map(function (c) {
+      var o = c.offer, j = h.jobOf(c.id), a = h.approver(c.id), i = o.chain.indexOf(a), nx = o.chain[i + 1];
+      return { cid: c.id, name: c.name, job: j.title, designation: o.designation, joinDate: o.joinDate, role: a.role, madeBy: o.madeBy, made: o.made, inBand: o.ctc >= j.bandMin && o.ctc <= j.bandMax, next: nx ? person(nx.id) ? person(nx.id).name : nx.id : null };
+    });
+  };
+  var fixRecorded = function (c, name) { var a = c && c.activity && c.activity[0]; if (a && a.who === name) a.what = String(a.what).replace(' (recorded by ' + name + ')', ''); };
+  S.approveOffer = function (cid, pid) {
+    var v = me(pid), h = H(), a = h && h.approver(cid);
+    if (!a || a.id !== v.id) return { error: a ? 'This offer is waiting for ' + (person(a.id) ? person(a.id).name : a.id) + ', not you.' : 'This offer isn’t waiting for approval any more.' };
+    var r = h.approveOffer(cid, v.id); if (r.error) return r;
+    fixRecorded(h.cand[cid], v.name);
+    return { ok: true, done: r.done, next: r.next, undo: function () { return h.undoApprove(cid, v.id); } };
+  };
+  S.sendBackOffer = function (cid, note, pid) {
+    var v = me(pid), h = H(), a = h && h.approver(cid);
+    if (!a || a.id !== v.id) return { error: 'This offer isn’t waiting for you any more.' };
+    if (String(note || '').trim().length < 3) return { errors: { note: 'Say what should change. HR sees this note.' } };
+    var r = h.sendBackOffer(cid, v.id, note); if (r.error) return r;
+    return { ok: true, undo: function () { return h.undoSendBack(cid, v.id); } };
+  };
+  S.scorecardsOwed = function (pid) {
+    var v = me(pid), h = H(); if (!h) return [];
+    return h.owed().filter(function (o) { return o.by === v.id; }).map(function (o) { var c = h.cand[o.cid]; return { iv: o.iv.id, cid: o.cid, name: c.name, job: h.jobOf(o.cid).title, round: o.iv.round, date: o.iv.date, due: o.due, late: o.late, comps: h.jobOf(o.cid).comps }; });
+  };
+  S.submitScorecard = function (ivId, data, pid) {
+    var v = me(pid), h = H(), x = h && h.iv(ivId);
+    if (!x || x.panel.indexOf(v.id) < 0) return { error: 'You are not on this interview panel.' };
+    var r = h.submitScorecard(ivId, v.id, data); if (r.error) return r;
+    var s = h.scoreOf(ivId, v.id); if (s && s.enteredBy === v.name) s.enteredBy = null; /* written by the interviewer, not entered for them */
+    return { ok: true, undo: function () { return h.withdrawScorecard(ivId, v.id); } };
+  };
+  var myJoiners = function (v) { var o = O(); return o ? o.joiners.filter(function (j) { return j.managerId === v.id; }) : []; };
+  S.onboardTasks = function (pid) {
+    var v = me(pid), out = [];
+    myJoiners(v).forEach(function (j) { O().tasksOf(j).forEach(function (t) { if (t.owner === v.name && !t.done) out.push({ jid: j.id, joiner: j.name, start: j.start, task: t }); }); });
+    return out.sort(function (a, b) { return a.task.due < b.task.due ? -1 : a.task.due > b.task.due ? 1 : 0; });
+  };
+  S.setOnboardTask = function (jid, taskId, done, pid) {
+    var v = me(pid), o = O(), j = o && o.joinerById(jid);
+    if (!j || j.managerId !== v.id) return { error: 'This joiner doesn’t report to you.' };
+    var t = o.tasksOf(j).filter(function (x) { return x.id === taskId; })[0];
+    if (!t) return { error: 'This task is no longer in the plan.' };
+    if (t.owner !== v.name) return { error: 'This task belongs to ' + t.owner + '.' };
+    if (!!t.done === !!done) return { error: done ? 'This task is already done.' : 'This task is already open.' };
+    var r = o.setTask('join', jid, taskId, !!done, v.name); if (!r) return { error: 'This task is no longer in the plan.' };
+    return { ok: true, task: r, joiner: j, undo: function () { if (!!t.done !== !!done) return { error: 'changed' }; return o.setTask('join', jid, taskId, !done, v.name) ? { ok: true } : { error: 'changed' }; } };
+  };
+  S.kitWaits = function (pid) { var v = me(pid); return myJoiners(v).filter(function (j) { return j.job && j.job.state === 'waiting' && j.job.waitOn === v.name; }).map(function (j) { return { jid: j.id, name: j.name, start: j.start }; }); };
+  S.answerKit = function (jid, pid) {
+    var v = me(pid), o = O(), j = o && o.joinerById(jid);
+    if (!j || j.managerId !== v.id) return { error: 'This joiner doesn’t report to you.' };
+    if (!j.job || j.job.state !== 'waiting' || j.job.waitOn !== v.name) return { error: 'Naya isn’t waiting on you for ' + (j.name || 'this joiner') + ' any more.' };
+    var r = o.jobAnswer(jid, v.name); if (r.error) return r;
+    if (j.log[0] && j.log[0].name === v.name) j.log[0].note = ''; /* answered by the manager, not recorded for them */
+    return { ok: true, joiner: j };
+  };
 
   /* ---------- growth ---------- */
   S.goals = function (pid) { return D.perf ? D.perf.goalsOf(me(pid).id).filter(function (g) { return g.level === 'person'; }) : []; };
@@ -123,8 +191,23 @@
   S.docs = function (pid) { return D.docs ? D.docs.ofPerson(me(pid).id) : []; };
   S.toSign = function (pid) { var p = me(pid); return S.docs(p.id).filter(function (d) { var w = d.status === 'Waiting for signature' && D.docs.waitingOn(d); return w && w.name === p.name; }); };
   S.asked = function (pid) { var p = me(pid); return D.docs ? D.docs.requests().filter(function (r) { return r.person === p.id; }) : []; };
+  /* the text of a letter the person reads before signing: { fields: [[label, value]], paras: [text] }, or null when Naya
+     has no text for it. Built the way the Documents screen builds it (documents.js docBody); D.docs has no body function yet. */
+  var INR = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(n || 0)); };
+  S.letter = function (id, pid) {
+    var p = me(pid), X = D.docs, d = X && X.byId(id); if (!d || d.person !== p.id) return null;
+    if (d.kind === 'revision') { var s = p.salary; return { fields: [['Effective', '1 Nov 2026'], ['New monthly gross', INR(s.basic + s.hra + s.special)], ['Annual pay (CTC)', INR(D.ctcOf(p))]], paras: ['Dear ' + first(p) + ',', 'Your pay is revised from 1 Nov 2026 as shown. All other terms of your appointment stay the same.', 'Please sign to acknowledge the revision.'] }; }
+    var t = d.kind === 'offer' || d.kind === 'appointment' ? d.kind : d.generated ? { 'Experience letter': 'experience', 'Salary certificate': 'salarycert', 'Address proof letter': 'addressproof' }[d.title] : null;
+    var g = t ? X.generate(t, p.id) : null;
+    return g && !g.error ? { fields: g.fields.slice(4).map(function (f) { return [f.label, f.value]; }), paras: g.paras.slice() } : null;
+  };
+  S.NO_TEXT = 'Naya has no text for this letter, so you can’t read it here and you can’t sign it. Ask HR to send it again.';
   S.sign = function (pid, id, attested) {
-    var p = me(pid), r = D.docs.sign(id, p.name, { attested: !!attested });
+    var p = me(pid), d0 = D.docs.byId(id);
+    if (!d0 || d0.person !== p.id) return { error: 'This letter is not yours to sign.' };
+    if (!S.letter(id, p.id)) return { error: S.NO_TEXT };
+    if (!attested) return { error: 'Tick the box to confirm you read the letter.' };
+    var r = D.docs.sign(id, p.name, { attested: !!attested });
     /* documents.data.js words any signature by the signed-in person as "for the company" (it assumed HR); an employee signs as themselves */
     if (r.ok) r.doc.history.forEach(function (h) { if (h.who === p.name && h.iso === D.today && h.what === 'Signed for the company' && r.doc.signers.some(function (s) { return s.name === p.name && s.role === 'Employee'; })) h.what = 'Signed'; });
     return r;
@@ -201,9 +284,16 @@
       out.push({ kind: 'leave', title: typeName(r.type) + ', ' + day(r.start) + (r.end > r.start ? ' to ' + day(r.end) : ''), sub: r.status === 'Pending' ? 'Waiting for ' + (p.manager || 'your manager') : r.status + ' by ' + r.decidedBy + (r.decisionNote ? ': ' + r.decisionNote : ''), tone: r.status === 'Pending' ? 'warning' : r.status === 'Approved' ? 'success' : 'danger', word: r.status === 'Denied' ? 'Sent back' : r.status, go: 'me-timeoff' });
     });
     if (D.persona === 'manager') {
-      var n = S.pendingForMe(p.id).length + S.fixesForMe(p.id).length, rv = S.reviewsOwed(p.id).length;
+      var n = S.pendingForMe(p.id).length + S.fixesToDecide(p.id).length, rv = S.reviewsOwed(p.id).length, of = S.offersForMe(p.id).length, ob = S.onboardTasks(p.id), kit = S.kitWaits(p.id);
       if (n) out.unshift({ kind: 'approve', title: plural(n, 'request', 'requests') + ' from your team to decide', sub: 'Time off and attendance fixes', tone: 'warning', word: 'To decide', go: 'me-team' });
+      if (of) out.push({ kind: 'offer', title: plural(of, 'offer', 'offers') + ' waiting for your approval', sub: 'Hiring · approve or send back', tone: 'warning', word: 'To approve', go: 'me-team' });
+      kit.forEach(function (k) { out.push({ kind: 'kit', title: 'Confirm the tools for ' + k.name, sub: 'Naya is waiting on you to finish the welcome kit', tone: 'warning', word: 'Waiting', go: 'me-team' }); });
+      if (ob.length) out.push({ kind: 'onboard', title: plural(ob.length, 'onboarding task', 'onboarding tasks') + ' for your new joiners', sub: 'Next: ' + ob[0].task.text + ', due ' + day(ob[0].task.due), tone: ob[0].task.due < D.today ? 'danger' : 'info', word: ob[0].task.due < D.today ? 'Overdue' : 'Open', go: 'me-team' });
       if (rv) out.push({ kind: 'mgrreview', title: plural(rv, 'manager review', 'manager reviews') + ' to write', sub: 'Due ' + day(P.cycle.managerDue), tone: 'warning', word: 'Due', go: 'me-team' });
+    }
+    if (D.persona !== 'hr') {
+      var sc = S.scorecardsOwed(p.id), late = sc.filter(function (s) { return s.late > 0; }).length;
+      if (sc.length) out.push({ kind: 'scorecard', title: plural(sc.length, 'interview scorecard', 'interview scorecards') + ' to submit', sub: sc.map(function (s) { return s.name + ', ' + s.round.toLowerCase(); }).join('; '), tone: late ? 'danger' : 'warning', word: late ? 'Late' : 'Due', go: D.persona === 'manager' ? 'me-team' : 'me-home' });
     }
     return out;
   };

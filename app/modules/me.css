@@ -10,16 +10,18 @@
 .mod--me .me-end{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--s-2)}
 .mod--me .me-dec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-2) var(--s-3);align-items:start}
 .mod--me .me-dec .me-end{grid-column:2;justify-content:flex-start}
+.mod--me .me-dec--plain{grid-template-columns:minmax(0,1fr)}
+.mod--me .me-dec--plain .me-end{grid-column:1}
 .mod--me .me-goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s-3);align-items:center}
 .mod--me .me-slipwrap{padding:0;background:none;box-shadow:none}
 .mod--me .me-slip__who{text-align:right}
 .mod--me .me-slip__who b{color:var(--text-strong)}
-.mod--me .me-sign + .me-sign{margin-top:var(--s-4)}
 .mod--me .reqsum{grid-column:1 / -1}
 .mod--me [data-me-halfend][hidden]{display:none}
 @media (min-width:1024px){
   .mod--me .me-dec{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
   .mod--me .me-dec .me-end{grid-column:auto;justify-content:flex-end}
+  .mod--me .me-dec--plain{grid-template-columns:minmax(0,1fr) auto}
 }
 
 /* "View as" (demo personas): a select in the web sidebar, the phone's All areas sheet and Settings */

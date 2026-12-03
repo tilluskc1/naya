@@ -8,7 +8,8 @@
   if (!P || !window.NayaApp) return;
   var TABS = [['overview', 'Overview'], ['reviews', 'Reviews'], ['goals', 'Goals'], ['ones', '1:1s'], ['calibration', 'Calibration']];
   var TAB_IDS = TABS.map(function (t) { return t[0]; });
-  var ME = 'aarav';
+  /* the signed-in person: Aarav (HR) by default, or the manager writing their own report's review from My space */
+  var me = function () { return D.viewer ? D.viewer().id : 'aarav'; };
   var HR = ['aarav', 'siddharth-banerjee', 'meera-das', 'gaurav-bhat', 'abhishek-qureshi'];
   var EDS = {}; /* NayaEditor instances on the open review page, by question id */
   var person = function (id) { return D.person[id]; };
@@ -26,7 +27,7 @@
   }
   /* plain sentence from a refused data call; data codes such as 'changed' get the fallback */
   function why(u, fb) { var m = u && (u.message || u.error); return typeof m === 'string' && /\s/.test(m) ? m : fb; }
-  function hidden(api, id, viewer) { return !P.ratingVisibleTo(id, viewer || ME); }
+  function hidden(api, id, viewer) { return !P.ratingVisibleTo(id, viewer || me()); }
   var RULE = 'Each person sees their final rating only when results are shared on ' + P.day(P.cycle.shareOn) + '.';
   function rule(api) { return '<p class="n-note">' + api.icon('lock', 'ic--sm') + '<span><b>Ratings are private until ' + P.day(P.cycle.shareOn) + '.</b> ' + RULE.replace(/^Each/, 'Each') + ' Managers and HR see them before then; Naya never picks or submits a rating.</span></p>'; }
   function personBtn(api, p, go) { return '<button type="button" class="n-tb__person" data-go="' + (go || 'person-' + p.id) + '">' + api.avatar(p, 'n-avatar--sm') + '<span>' + api.esc(p.name) + '</span></button>'; }
@@ -139,7 +140,7 @@
     api.ms.form[id] = d; return d;
   }
   function ratingField(api, r, c, d, err) {
-    var esc = api.esc, fid = 'pf-r-' + c.id + '-' + api.uid, na = !!d.na[c.id], v = d.ratings[c.id], sv = r.self.na && r.self.na[c.id] ? 'Not applicable' : r.self.ratings[c.id];
+    var esc = api.esc, fid = 'pf-r-' + c.id + '-' + api.uid, na = !!d.na[c.id], v = d.ratings[c.id], self = P.selfView(r.person, me()), sv = self.na[c.id] ? 'Not applicable' : self.ratings[c.id];
     var opts = [1, 2, 3, 4, 5].map(function (n) { return '<label class="n-rating__opt"><input type="radio" name="r-' + c.id + '" value="' + n + '"' + (v === n && !na ? ' checked' : '') + (na ? ' disabled' : '') + '><span>' + n + '</span>' + (n === 1 ? '<span class="sr">, well below expectations</span>' : n === 5 ? '<span class="sr">, well above expectations</span>' : '') + '</label>'; }).join('');
     return '<fieldset class="n-rating' + (err ? ' is-error' : '') + (na ? ' is-na' : '') + '" id="' + fid + '" aria-describedby="' + fid + '-h"><legend>' + esc(c.name) + '</legend>' +
       '<p class="n-hint" id="' + fid + '-h">' + esc(c.behaviours.join('. ')) + '.' + (sv ? ' ' + esc(first(person(r.person))) + ' rated ' + (sv === 'Not applicable' ? 'this not applicable' : 'this ' + sv) + ' in the self review.' : '') + '</p>' +
@@ -155,16 +156,18 @@
     return '<div class="n-rating n-rating--read"><span class="n-rating__name">' + esc(label) + '</span><span class="n-rating__pips" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= v ? ' class="is-on"' : '') + '></i>'; }).join('') + '</span><b>' + v + ' of 5</b><span>' + esc(ratingWord(v)) + '</span><small>' + esc(who) + (comment ? ' · “' + esc(comment) + '”' : '') + '</small></div>';
   }
   function compare(api, r) {
-    var esc = api.esc, p = person(r.person), m = person(r.managerId), side = api.ms.side || 'a';
-    var who = function (q, col) { var s = col === 'a' ? r.self : r.mgr, w = col === 'a' ? p : m; return '<div class="n-compare__who" data-col="' + col + '">' + api.avatar(w, '') + '<span><b>' + (col === 'a' ? 'Self review · ' : 'Manager review · ') + esc(w.name) + '</b><small>' + esc(s.state === 'submitted' ? 'Submitted ' + P.day(s.at) : s.state === 'draft' ? 'Draft, not submitted' : s.state === 'sentback' ? 'Sent back to ' + first(m) : 'Not started') + '</small></span></div>'; };
-    var ans = function (s, col, q) { var t = s.answers[q.id], empty = !String(t || '').replace(/<[^>]*>/g, '').trim(); return '<div class="n-compare__a' + (empty ? ' n-compare__a--empty' : '') + '" data-col="' + col + '"><span class="sr">' + esc((col === 'a' ? p : m).name) + ', ' + (col === 'a' ? 'self review' : 'manager review') + ':</span>' + (empty ? '<p>Not answered yet.</p>' : window.NayaEditor.sanitize(t)) + '</div>'; };
-    var ov = function (s, col) { var hid = hidden(api, r.person) && col === 'b'; return '<div class="n-compare__a' + (s.overall ? '' : ' n-compare__a--empty') + '" data-col="' + col + '">' + (hid ? '<p>Hidden until ' + esc(P.day(P.cycle.shareOn)) + '.</p>' : s.overall ? '<span class="n-compare__rate"><b>' + s.overall + '</b>of 5 · ' + esc(ratingWord(s.overall)) + '</span>' : '<p>Not rated yet.</p>') + '</div>'; };
-    var diff = r.self.overall && r.mgr.overall && !hidden(api, r.person) ? Math.abs(r.self.overall - r.mgr.overall) : null;
+    var esc = api.esc, p = person(r.person), m = person(r.managerId), side = api.ms.side || 'a', self = P.selfView(r.person, me());
+    /* an unsubmitted self review shows its status only: its draft belongs to its author (D.perf.selfView) */
+    var selfState = function () { return self.visible ? (self.state === 'submitted' ? 'Submitted ' + P.day(self.at) : 'Draft, not submitted') : 'Self review not submitted, due ' + P.day(self.due); };
+    var who = function (q, col) { var s = r.mgr, w = col === 'a' ? p : m; return '<div class="n-compare__who" data-col="' + col + '">' + api.avatar(w, '') + '<span><b>' + (col === 'a' ? 'Self review · ' : 'Manager review · ') + esc(w.name) + '</b><small>' + esc(col === 'a' ? selfState() : s.state === 'submitted' ? 'Submitted ' + P.day(s.at) : s.state === 'draft' ? 'Draft, not submitted' : s.state === 'sentback' ? 'Sent back to ' + first(m) : 'Not started') + '</small></span></div>'; };
+    var ans = function (s, col, q) { var t = s.answers[q.id], empty = !String(t || '').replace(/<[^>]*>/g, '').trim(), shut = col === 'a' && !self.visible; return '<div class="n-compare__a' + (empty ? ' n-compare__a--empty' : '') + '" data-col="' + col + '"><span class="sr">' + esc((col === 'a' ? p : m).name) + ', ' + (col === 'a' ? 'self review' : 'manager review') + ':</span>' + (shut ? '<p>Not submitted.</p>' : empty ? '<p>Not answered yet.</p>' : window.NayaEditor.sanitize(t)) + '</div>'; };
+    var ov = function (s, col) { var hid = hidden(api, r.person) && col === 'b'; return '<div class="n-compare__a' + (s.overall ? '' : ' n-compare__a--empty') + '" data-col="' + col + '">' + (col === 'a' && !self.visible ? '<p>Not submitted.</p>' : hid ? '<p>Hidden until ' + esc(P.day(P.cycle.shareOn)) + '.</p>' : s.overall ? '<span class="n-compare__rate"><b>' + s.overall + '</b>of 5 · ' + esc(ratingWord(s.overall)) + '</span>' : '<p>Not rated yet.</p>') + '</div>'; };
+    var diff = self.overall && r.mgr.overall && !hidden(api, r.person) ? Math.abs(self.overall - r.mgr.overall) : null;
     return '<section class="n-compare n-compare--text" data-side="' + side + '" aria-label="Self review and manager review, ' + esc(p.name) + ', H2 2026">' +
       '<div class="n-compare__switch n-seg" role="group" aria-label="Show answers from"><button type="button" data-side="a" data-mact="side" data-v="a" aria-pressed="' + (side === 'a') + '">Self review</button><button type="button" data-side="b" data-mact="side" data-v="b" aria-pressed="' + (side === 'b') + '">Manager review</button></div>' +
       '<div class="n-compare__head">' + who(null, 'a') + who(null, 'b') + '</div>' +
-      '<div class="n-compare__row"><h4 class="n-compare__q">Overall rating ' + (diff == null ? '' : diff === 0 ? api.badge('Ratings match', 'success') : api.badge('Ratings differ by ' + diff, 'warning')) + '</h4>' + ov(r.self, 'a') + ov(r.mgr, 'b') + '</div>' +
-      P.QUESTIONS.map(function (q) { return '<div class="n-compare__row"><h4 class="n-compare__q">' + esc(q.q) + '</h4>' + ans(r.self, 'a', q) + ans(r.mgr, 'b', q) + '</div>'; }).join('') + '</section>';
+      '<div class="n-compare__row"><h4 class="n-compare__q">Overall rating ' + (diff == null ? '' : diff === 0 ? api.badge('Ratings match', 'success') : api.badge('Ratings differ by ' + diff, 'warning')) + '</h4>' + ov(self, 'a') + ov(r.mgr, 'b') + '</div>' +
+      P.QUESTIONS.map(function (q) { return '<div class="n-compare__row"><h4 class="n-compare__q">' + esc(q.q) + '</h4>' + ans(self, 'a', q) + ans(r.mgr, 'b', q) + '</div>'; }).join('') + '</section>';
   }
   function facts(api, r) {
     var esc = api.esc, p = person(r.person), m = r.managerId && person(r.managerId), g = P.goalsOf(p.id).filter(function (x) { return x.level === 'person'; });
@@ -177,17 +180,18 @@
       '<div class="pf-dock__acts"><button type="button" class="n-btn n-btn--secondary" data-go="person-' + p.id + '">Open profile</button></div>';
   }
   function reviewForm(api, r) {
-    var esc = api.esc, p = person(r.person), m = person(r.managerId), d = formData(api, r.person), errs = api.ms.errs || {}, own = r.managerId === ME;
+    var esc = api.esc, p = person(r.person), m = person(r.managerId), d = formData(api, r.person), errs = api.ms.errs || {}, own = r.managerId === me();
     var hid = hidden(api, r.person);
     return '<form class="n-plate pf-form" data-mform="review" novalidate aria-labelledby="pf-mf-' + api.uid + '">' +
       '<div class="pf-form__top"><h2 class="psec__h" id="pf-mf-' + api.uid + '">Manager review by ' + esc(m.name) + '</h2>' + sbadge(api, P.mgrStatus(r)) + '</div>' +
-      (own ? '' : '<p class="n-note">' + api.icon('user', 'ic--sm') + '<span>' + esc(first(m)) + ' writes this review. As HR you can finish a draft for them; it is logged as <b>Aarav Rao for ' + esc(m.name) + '</b>.</span></p>') +
+      (own ? '' : '<p class="n-note">' + api.icon('user', 'ic--sm') + '<span>' + esc(first(m)) + ' writes this review. As HR you can finish a draft for them; it is logged as <b>' + esc(D.me.name) + ' for ' + esc(m.name) + '</b>.</span></p>') +
       (r.mgr.state === 'sentback' ? '<div class="n-alert n-alert--warning">' + api.icon('alert', 'ic--sm') + '<div><b>Sent back to ' + esc(first(m)) + '.</b> ' + esc(r.mgr.backNote || '') + '</div></div>' : '') +
       '<h3 class="pf-sub">Competencies</h3><div class="pf-ratings">' + P.COMPETENCIES.map(function (c) { return ratingField(api, r, c, d, errs[c.id]); }).join('') + '</div>' +
       '<h3 class="pf-sub">Written answers</h3>' + P.QUESTIONS.map(function (q) { return '<div class="n-field"><span class="n-label" id="pf-q-' + q.id + '-' + api.uid + '-l">' + esc(q.q) + (q.required ? ' <span class="n-req" aria-hidden="true">*</span>' : ' <span class="n-opt">(optional)</span>') + '</span><div id="pf-q-' + q.id + '-' + api.uid + '" data-pf-ed="' + q.id + '"></div></div>'; }).join('') +
-      '<div class="n-field"><label class="n-label" for="pf-sum-' + api.uid + '">Summary for ' + esc(first(p)) + ' <span class="n-opt">(optional)</span></label><textarea class="n-textarea" id="pf-sum-' + api.uid + '" name="summary" rows="3" aria-describedby="pf-sum-h-' + api.uid + '">' + esc(d.summary || '') + '</textarea><p class="n-hint" id="pf-sum-h-' + api.uid + '">' + esc(first(p)) + ' reads this with the rating on ' + esc(P.day(P.cycle.shareOn)) + '. Naya can draft it from the written answers.</p></div>' +
+      '<div class="n-field"><label class="n-label" for="pf-sum-' + api.uid + '">Summary for ' + esc(first(p)) + ' <span class="n-opt">(optional)</span></label><textarea class="n-textarea" id="pf-sum-' + api.uid + '" name="summary" rows="3" aria-describedby="pf-sum-h-' + api.uid + '">' + esc(d.summary || '') + '</textarea><p class="n-hint" id="pf-sum-h-' + api.uid + '">' + esc(first(p)) + ' reads this with the rating on ' + esc(P.day(P.cycle.shareOn)) + '.' + (P.draftSummary(r.person) ? ' Naya can draft it from the written answers; you choose what goes in.' : '') + '</p>' +
+        (P.draftSummary(r.person) ? '<div class="pf-naya-open"><button type="button" class="n-btn n-btn--secondary" data-mact="nayadraft" aria-haspopup="dialog">Draft the summary with Naya</button></div>' : '') + '</div>' +
       '<fieldset class="n-rating n-rating--desc' + (errs.overall ? ' is-error' : '') + '" id="pf-ov-' + api.uid + '" aria-describedby="pf-ov-h-' + api.uid + '"><legend>Overall rating for ' + esc(p.name) + ' <span class="n-req" aria-hidden="true">*</span></legend>' +
-      '<p class="n-hint" id="pf-ov-h-' + api.uid + '">' + (hid ? 'You can set it, but you won’t see your own final rating after calibration until ' + esc(P.day(P.cycle.shareOn)) + '.' : esc(first(p)) + ' can’t see this rating until results are shared on ' + esc(P.day(P.cycle.shareOn)) + '. Calibration can change it.') + (r.self.overall ? ' Self rating: ' + r.self.overall + ', ' + esc(lc(ratingWord(r.self.overall))) + '.' : '') + '</p>' +
+      '<p class="n-hint" id="pf-ov-h-' + api.uid + '">' + (hid ? 'You can set it, but you won’t see your own final rating after calibration until ' + esc(P.day(P.cycle.shareOn)) + '.' : esc(first(p)) + ' can’t see this rating until results are shared on ' + esc(P.day(P.cycle.shareOn)) + '. Calibration can change it.') + (P.selfView(r.person, me()).overall ? ' Self rating: ' + r.self.overall + ', ' + esc(lc(ratingWord(r.self.overall))) + '.' : '') + '</p>' +
       '<div class="n-rating__track"><div class="n-rating__scale">' + P.RATINGS.map(function (x) { return '<label class="n-rating__opt"><input type="radio" name="overall" value="' + x[0] + '"' + (d.overall === x[0] ? ' checked' : '') + '><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></label>'; }).join('') + '</div></div>' +
       '<p class="n-error" data-rating-error' + (errs.overall ? '' : ' hidden') + '>' + api.icon('alert', 'ic--sm') + esc(errs.overall || '') + '</p></fieldset>' +
       '<div class="n-form-foot pf-form__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="savedraft">Save draft</button><button type="submit" class="n-btn n-btn--primary">Submit review</button></div></form>';
@@ -196,6 +200,7 @@
     var esc = api.esc, p = person(r.person), m = person(r.managerId), hid = hidden(api, r.person), closed = P.calClosed(r);
     var who = (r.mgr.by || m.name) + ' · submitted ' + P.day(r.mgr.at);
     var acts = closed ? '<p class="n-note">' + api.icon('lock', 'ic--sm') + '<span><b>Final.</b> ' + esc(p.department) + ' calibration closed ' + esc(P.depts[p.department].closedAt) + '. The rating is shared with ' + esc(first(p)) + ' on ' + esc(P.day(P.cycle.shareOn)) + '.</span></p>'
+      : D.persona && D.persona !== 'hr' ? '<p class="n-note">' + api.icon('info', 'ic--sm') + '<span>Submitted and in ' + esc(p.department) + ' calibration. To change it, ask HR to reopen it; they can until calibration closes.</span></p>'
       : '<div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" data-mact="dlg" data-v="sendback" aria-haspopup="dialog">Send back to ' + esc(first(m)) + '</button><button type="button" class="n-btn n-btn--ghost" data-mact="dlg" data-v="reopen" aria-haspopup="dialog">Reopen review</button></div><p class="n-hint">HR can reopen or send back a submitted review until ' + esc(p.department) + ' calibration closes.</p>';
     return '<section class="n-plate pf-form" aria-labelledby="pf-mr-' + api.uid + '"><div class="pf-form__top"><h2 class="psec__h" id="pf-mr-' + api.uid + '">Manager review by ' + esc(m.name) + '</h2>' + sbadge(api, P.mgrStatus(r)) + '</div>' +
       '<h3 class="pf-sub">Competencies</h3><div class="n-stack pf-read">' + P.COMPETENCIES.map(function (c) { return readRating(api, c.name, hid ? null : r.mgr.ratings[c.id], r.mgr.na[c.id], hid ? 'Hidden until ' + P.day(P.cycle.shareOn) : who, hid ? '' : (r.mgr.comments || {})[c.id]); }).join('') + '</div>' +
@@ -204,11 +209,6 @@
         : readRating(api, 'Overall', P.finalRating(r), false, P.finalRating(r) !== r.mgr.overall ? 'Calibrated from ' + r.mgr.overall + ' by ' + (r.calLog[0] ? r.calLog[0].by : 'HR') : who)) +
       (hid ? '' : '<p class="n-hint">' + esc(first(p)) + ' can’t see this rating until ' + esc(P.day(P.cycle.shareOn)) + '.</p>') + acts + '</section>';
   }
-  function nayaSlot(api, r) {
-    if (r.mgr.state === 'submitted' || P.calClosed(r)) return '';
-    if (!P.draftSummary(r.person)) return '';
-    return '<div class="pf-naya" data-pf-naya></div>';
-  }
   function history(api, r) {
     var esc = api.esc, rows = r.mgr.history.slice().reverse();
     (r.reminded ? [{ what: 'Reminder sent to ' + person(r.managerId).name, by: r.reminded.by, at: P.day(r.reminded.at) }] : []).forEach(function (x) { rows.unshift(x); });
@@ -216,14 +216,19 @@
     r.calLog.forEach(function (e) { rows.unshift({ what: 'Moved to ' + e.toName + ' in calibration', by: e.by, at: e.at, note: e.reason }); });
     return '<section class="n-plate" aria-labelledby="pf-hi-' + api.uid + '"><h2 class="psec__h" id="pf-hi-' + api.uid + '">History</h2>' + (rows.length ? '<ol class="n-timeline">' + rows.map(function (x) { return '<li><span class="n-tl-dot" aria-hidden="true"></span><span><b>' + esc(x.what) + '</b><small>' + esc(x.by) + (x.note ? ': ' + esc(x.note) : '') + '</small></span><span class="n-r">' + esc(x.at) + '</span></li>'; }).join('') + '</ol>' : '<p class="n-muted">Nothing yet.</p>') + '</section>';
   }
-  function reviewPage(api, id) {
-    var r = P.reviewOf(id), p = person(id), esc = api.esc;
+  /* the review page. opt.base is the address of the page without the person id: 'performance-review-' for HR,
+     'me-review-' when a manager writes their own report's review from My space (window.NayaPerfReview below). */
+  function reviewPage(api, id, opt) {
+    var r = P.reviewOf(id), p = person(id), esc = api.esc; prep(api);
     if (!r) return '<section class="screen" aria-label="Review">' + api.head('Review not found', null, { back: true }) + api.nEmpty('No review for this person', 'Go back to Reviews and pick someone from the list.') + '</section>';
     if (!P.inCycle(r)) return '<section class="screen" aria-label="Review">' + api.head(p.name, 'H2 2026 review', { back: true }) + '<section class="n-plate pf-out">' + api.badge(r.reason, 'plain') + '<h2 class="psec__h">' + esc(p.name) + ' is not in this cycle</h2><p>' + esc(r.note) + '</p><div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" data-go="person-' + p.id + '">Open profile</button>' + (P.goalsOf(p.id).length ? '<button type="button" class="n-btn n-btn--secondary" data-mact="goalof" data-v="' + P.goalsOf(p.id)[0].id + '">See their Q4 goal</button>' : '') + '</div></section></section>';
-    var m = person(r.managerId), due = r.mgr.state !== 'submitted' ? 'Manager review due ' + dueText(api, P.cycle.managerDue) : 'Submitted ' + P.day(r.mgr.at);
-    var main = '<div class="pf-status n-plate"><dl class="n-dl n-dl--grid"><div><dt>Self review</dt><dd>' + sbadge(api, P.selfStatus(r)) + (r.self.at ? ' <span class="n-muted">' + esc(P.day(r.self.at)) + '</span>' : '') + '</dd></div><div><dt>Manager review</dt><dd>' + sbadge(api, P.mgrStatus(r)) + ' <span class="n-muted">' + esc(due) + '</span></dd></div></dl>' +
-      (r.self.state !== 'submitted' ? '<p class="n-hint">' + esc(first(p)) + '’s self review was due ' + esc(P.day(P.cycle.selfDue)) + '. The manager review can go ahead without it.</p>' : '') + '</div>' +
-      nayaSlot(api, r) + compare(api, r) + (r.mgr.state === 'submitted' ? reviewRead(api, r) : P.calClosed(r) ? '' : reviewForm(api, r)) +
+    var m = person(r.managerId), due = r.mgr.state !== 'submitted' ? 'due ' + dueText(api, P.cycle.managerDue) : P.day(r.mgr.at);
+    var kvRow = function (k, v) { return '<div><dt>' + esc(k) + '</dt><dd>' + v + '</dd></div>'; };
+    var main = '<section class="n-plate psec pf-status" aria-labelledby="pf-st-' + api.uid + '"><div class="psec__top"><h2 class="psec__h" id="pf-st-' + api.uid + '">Where the review stands</h2></div><dl class="n-dl">' +
+      kvRow('Self review', sbadge(api, P.selfStatus(r)) + ' <span class="n-muted">' + esc(r.self.state === 'submitted' ? P.day(r.self.at) : 'was due ' + P.day(P.cycle.selfDue)) + '</span>') +
+      kvRow('Manager review', sbadge(api, P.mgrStatus(r)) + ' <span class="n-muted">' + esc(due) + '</span>') + '</dl>' +
+      (r.self.state !== 'submitted' ? '<p class="n-hint">' + esc(first(p)) + '’s self review was due ' + esc(P.day(P.cycle.selfDue)) + '. Its draft stays private to ' + esc(first(p)) + ' until it is submitted. The manager review can go ahead without it.</p>' : '') + '</section>' +
+      '<section class="n-plate psec pf-cmp" aria-labelledby="pf-cm-' + api.uid + '"><div class="psec__top"><h2 class="psec__h" id="pf-cm-' + api.uid + '">Self review and manager review</h2></div>' + compare(api, r) + '</section>' + (r.mgr.state === 'submitted' ? reviewRead(api, r) : P.calClosed(r) ? '' : reviewForm(api, r)) +
       '<section class="n-plate pf-notes" aria-label="HR and manager notes"><div data-pf-comments></div><p class="n-hint">' + esc(first(p)) + ' can’t see these notes.</p></section>' + history(api, r);
     var aside = '<aside class="n-drawer n-drawer--docked" id="pf-dock-' + api.uid + '" role="complementary" aria-labelledby="pf-dock-t-' + api.uid + '" data-name="facts panel"><div class="n-drawer__head"><h2 id="pf-dock-t-' + api.uid + '">' + esc(first(p)) + '’s facts</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-dock-toggle aria-controls="pf-dock-' + api.uid + '" aria-label="Collapse facts panel">' + api.icon('chev-r') + '</button></div><div class="n-drawer__body">' + facts(api, r) + '</div></aside>';
     return '<section class="screen" aria-label="Review">' + api.head(p.name, 'H2 2026 review · ' + p.position + ', ' + p.department, { back: true }) +
@@ -267,8 +272,8 @@
     var mgrs = P.managers(), reps = P.reportsOf(pr.m);
     var picker = '<section class="n-plate pf-pair" aria-label="Choose a 1:1"><div class="pf-pair__row" data-mchange="pair">' +
       '<div class="n-field"><label class="n-label" for="pf-pm-' + api.uid + '">Manager</label><span class="n-select"><select class="n-input" id="pf-pm-' + api.uid + '" name="m">' + mgrs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === pr.m ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' + api.icon('down', 'ic--sm') + '</span></div>' +
-      '<div class="n-field"><label class="n-label" for="pf-pr-' + api.uid + '">With</label><span class="n-select"><select class="n-input" id="pf-pr-' + api.uid + '" name="r">' + reps.map(function (x) { return '<option value="' + x.id + '"' + (x.id === pr.r ? ' selected' : '') + '>' + esc(x.name + (x.id === ME ? ' (you)' : '')) + '</option>'; }).join('') + '</select>' + api.icon('down', 'ic--sm') + '</span></div></div>' +
-      '<p class="n-muted">' + (pr.r === ME ? 'Your 1:1 with ' + esc(m.name) + '.' : 'HR can read every 1:1 between a manager and their report.') + ' ' + esc(o.cadence) + '.</p></section>';
+      '<div class="n-field"><label class="n-label" for="pf-pr-' + api.uid + '">With</label><span class="n-select"><select class="n-input" id="pf-pr-' + api.uid + '" name="r">' + reps.map(function (x) { return '<option value="' + x.id + '"' + (x.id === pr.r ? ' selected' : '') + '>' + esc(x.name + (x.id === me() ? ' (you)' : '')) + '</option>'; }).join('') + '</select>' + api.icon('down', 'ic--sm') + '</span></div></div>' +
+      '<p class="n-muted">' + (pr.r === me() ? 'Your 1:1 with ' + esc(m.name) + '.' : 'HR can read every 1:1 between a manager and their report.') + ' ' + esc(o.cadence) + '.</p></section>';
     var next = '<section class="n-plate pf-next" aria-labelledby="pf-nx-' + api.uid + '"><h2 class="psec__h" id="pf-nx-' + api.uid + '">Next 1:1</h2><p class="pf-next__d"><b>' + esc(P.day(o.next)) + '</b> <span class="n-muted">' + esc(dueText(api, o.next).replace(/^[^,]*,\s*/, '')) + '</span></p>' +
       '<form data-mform="next" class="pf-inline" novalidate>' + api.field('date', 'Move to', 'date', api.ms.oDate || o.next, { error: errs.date }) + '<button type="submit" class="n-btn n-btn--secondary">Save date</button></form></section>';
     var notes = '<section class="n-plate" aria-labelledby="pf-pn-' + api.uid + '"><h2 class="psec__h" id="pf-pn-' + api.uid + '">Notes from earlier 1:1s</h2>' +
@@ -278,52 +283,79 @@
   }
 
   /* ---------- Calibration ---------- */
+  /* "Of 10 people, the company guideline expects 1 at Well below, 1 at Below, 5 at Meets, 2 at Exceeds and 1 at Well above expectations." */
+  function guideText(n) {
+    var g = P.guide(n), parts = g.map(function (k, i) { return k + ' at ' + P.RATINGS[i][1].replace(' expectations', ''); });
+    return 'Of ' + plural(n, 'person', 'people') + ', the company guideline expects ' + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + ' expectations.';
+  }
   function dept(api) { var ms = api.ms, list = P.calDepts(); if (!ms.dept || list.indexOf(ms.dept) < 0) ms.dept = 'Engineering'; return ms.dept; }
+  function finalTable(api, d) {
+    return api.table('perfFinal' + d.replace(/\W/g, ''), { label: 'Final ratings, ' + d, rowHeader: true, sort: 'name', size: 50, rows: P.inDept(d).filter(P.ready), rowId: function (r) { return r.id; },
+      cols: [
+        { k: 'name', label: 'Person', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return personBtn(api, person(r.person), 'performance-review-' + r.person); } },
+        { k: 'box', label: '9-box', get: function (r) { var b = P.boxOf(r); return P.BOX[b.perf + '-' + b.pot]; } },
+        { k: 'mgr', label: 'Manager rating', num: true, get: function (r) { return r.mgr.overall; } },
+        { k: 'final', label: 'Final rating', get: function (r) { return P.finalRating(r); }, fmt: function (r) { var v = P.finalRating(r); return '<b>' + v + '</b> <span class="n-muted">' + api.esc(ratingWord(v).replace(' expectations', '')) + '</span>'; } }
+      ] });
+  }
   function calibration(api) {
     var esc = api.esc, d = dept(api), info = P.depts[d], can = P.canClose(d), list = P.inDept(d), missing = list.filter(function (r) { return !P.ready(r); });
     var top = '<section class="n-plate pf-calhead" aria-label="Calibration controls"><div class="pf-calhead__row"><div class="n-field"><label class="n-label" for="pf-cd-' + api.uid + '">Department</label><span class="n-select"><select class="n-input" id="pf-cd-' + api.uid + '" data-mchange="dept">' + P.calDepts().map(function (x) { return '<option value="' + esc(x) + '"' + (x === d ? ' selected' : '') + '>' + esc(x) + (P.depts[x].closed ? ' (closed)' : '') + '</option>'; }).join('') + '</select>' + api.icon('down', 'ic--sm') + '</span></div>' +
       '<p class="pf-calhead__st">' + (info.closed ? api.badge('Closed', 'success') + ' <span>Closed by ' + esc(info.closedBy) + ', ' + esc(info.closedAt) + '. Ratings are final.</span>' : api.badge('Open', 'info') + ' <span>Session ' + esc(P.day(P.cycle.calStart)) + ' to ' + esc(P.day(P.cycle.calEnd)) + '. You can prepare moves now; each one is logged.</span>') + '</p>' +
       '<div class="pf-calhead__act">' + (info.closed ? '<button type="button" class="n-btn n-btn--secondary" data-mact="dlg" data-v="reopencal" aria-haspopup="dialog">Reopen ' + esc(d) + ' calibration</button>'
-        : '<button type="button" class="n-btn n-btn--primary" data-mact="dlg" data-v="closecal" aria-haspopup="dialog"' + (can.ok ? '' : ' disabled aria-describedby="pf-why-' + api.uid + '"') + '>Close ' + esc(d) + ' calibration</button>' + (can.ok ? '' : '<p class="n-hint" id="pf-why-' + api.uid + '">' + esc(can.reason) + ' <button type="button" class="linkbtn" data-mact="view" data-v="reviews:open::' + esc(d) + '">See the open ' + (missing.length === 1 ? 'review' : 'reviews') + '</button></p>')) + '</div></div></section>';
-    var grid = '<section class="n-plate" aria-label="9-box"><div data-pf-nb></div></section>';
+        : '<button type="button" class="n-btn n-btn--primary" data-mact="dlg" data-v="closecal" aria-haspopup="dialog"' + (can.ok ? '' : ' disabled aria-describedby="pf-why-' + api.uid + '"') + '>Close ' + esc(d) + ' calibration</button>' + (can.ok ? '' : '<p class="n-hint" id="pf-why-' + api.uid + '">' + esc(can.reason) + ' ' + (missing.length === 1 ? '<button type="button" class="linkbtn" data-go="performance-review-' + esc(missing[0].person) + '">Open ' + esc(poss(person(missing[0].person))) + ' review</button>' : '<button type="button" class="linkbtn" data-mact="view" data-v="reviews:open::' + esc(d) + '">See the ' + missing.length + ' open reviews</button>') + '</p>')) + '</div></div></section>';
+    var grid = info.closed ? '<section class="n-plate psec pf-final" aria-labelledby="pf-fn-' + api.uid + '"><div class="psec__top"><h2 class="psec__h" id="pf-fn-' + api.uid + '">Final ratings, ' + esc(d) + '</h2>' + api.badge('Closed', 'success') + '</div>' +
+        '<p class="psec__p">These ratings are final; no one can move people in the grid. To change one, reopen ' + esc(d) + ' calibration with a reason, until results are shared on ' + esc(P.day(P.cycle.shareOn)) + '.</p>' + finalTable(api, d) + '</section>'
+      : '<section class="n-plate" aria-label="9-box"><div data-pf-nb></div></section>';
     var waiting = missing.length ? '<section class="n-plate" aria-labelledby="pf-wt-' + api.uid + '"><h2 class="psec__h" id="pf-wt-' + api.uid + '">Not in the grid yet</h2><p class="n-muted">People join the grid when their manager review is submitted.</p><ul class="n-entries">' + missing.map(function (r) { var p = person(r.person); return '<li><button type="button" class="n-entry" data-go="performance-review-' + p.id + '">' + api.avatar(p, 'n-avatar--sm') + '<span class="n-entry__t">' + esc(p.name) + '<small class="n-entry__s">' + esc(person(r.managerId).name) + ' · due ' + esc(P.day(P.cycle.managerDue)) + '</small></span>' + sbadge(api, P.mgrStatus(r)) + '</button></li>'; }).join('') + '</ul></section>' : '';
     var before = P.distribution(d, 'manager'), after = P.distribution(d, 'final'), moved = info.history.filter(function (e) { return e.person; });
     var tot = before.reduce(function (a, b) { return a + b; }, 0);
-    var dist = chartFig(api, 'stack', 'Ratings in ' + d, 'People per rating, before and after calibration moves', tot ? '<p class="n-hint">Company guideline for ' + plural(tot, 'person', 'people') + ': ' + P.guide(tot).map(function (n, i) { return 'rating ' + (i + 1) + ', ' + n; }).join('; ') + '.</p>' : '');
+    var dist = chartFig(api, 'stack', 'Ratings in ' + d, 'People per rating, before and after calibration moves', tot ? '<p class="n-hint">' + esc(guideText(tot)) + '</p>' : '');
     var logHtml = '<section class="n-plate" aria-labelledby="pf-cl-' + api.uid + '"><h2 class="psec__h" id="pf-cl-' + api.uid + '">Calibration log</h2>' + (info.history.length ? '<ol class="n-timeline">' + info.history.map(function (e) {
       if (!e.person) return '<li class="is-done"><span class="n-tl-dot" aria-hidden="true">' + api.icon('lock', 'ic--sm') + '</span><span><b>' + (e.closed ? 'Calibration closed' : 'Calibration reopened') + '</b><small>' + esc(e.by) + (e.reason ? ': ' + esc(e.reason) : '') + '</small></span><span class="n-r">' + esc(e.at) + '</span></li>';
       return '<li><span class="n-tl-dot" aria-hidden="true"></span><span><b>' + esc(person(e.person).name) + ': ' + esc(e.fromName) + ' to ' + esc(e.toName) + (e.ratingFrom !== e.ratingTo ? ', rating ' + e.ratingFrom + ' to ' + e.ratingTo : '') + '</b><small>Moved by ' + esc(e.by) + ', ' + esc(e.at) + ': ' + esc(e.reason) + '</small></span></li>';
-    }).join('') + '</ol>' : '<p class="n-muted">No moves yet. Drag a person, use Space and the arrow keys, or choose a person for the Move to menu. Every move asks for a reason.</p>') + '</section>';
+    }).join('') + '</ol>' : '<p class="n-muted">' + (info.closed ? 'No one was moved before calibration closed.' : 'No moves yet. Drag a person, use Space and the arrow keys, or choose a person for the Move to menu. Every move asks for a reason.') + '</p>') + '</section>';
     return top + '<div class="cols"><div class="col-main">' + grid + waiting + '</div><div class="col-side">' + dist + logHtml + rule(api) + '</div></div>' + (moved.length ? '' : '');
   }
 
   /* ---------- dialogs ---------- */
   function openDialog(api, kind, from) { api.ms.dialog = kind; api.ms.from = from || null; api.ms.dErr = null; api.focusNext(); api.render(); }
   function errP(api, id, msg) { return msg ? '<p class="n-error" id="' + id + '">' + api.icon('alert', 'ic--sm') + api.esc(msg) + '</p>' : ''; }
+  function dform(api, name, body, label) { return '<form data-mform="' + name + '" novalidate><div class="n-dialog__body">' + body + '</div>' + api.formFoot(label) + '</form>'; }
+  /* the review page's own dialogs: submit, HR's reopen and send back, and Naya's draft summary */
+  function reviewOverlay(api, rid) {
+    var ms = api.ms, k = ms.dialog, esc = api.esc, e = ms.dErr || {}, r = P.reviewOf(rid), p = person(rid); if (!k || !r) return '';
+    var form = function (name, body, label) { return dform(api, name, body, label); }, own = r.managerId === me();
+    if (k === 'submit') {
+      var d = ms.form[rid] || {};
+      return api.dialog('Submit ' + poss(p) + ' review?', form('submitok', '<dl class="n-dl"><div><dt>Overall rating</dt><dd>' + esc(d.overall + ', ' + ratingWord(d.overall)) + '</dd></div><div><dt>Submitted as</dt><dd>' + esc(own ? D.me.name : D.me.name + ' for ' + person(r.managerId).name) + '</dd></div></dl>' +
+        '<p>The review locks and goes to ' + esc(p.department) + ' calibration on ' + esc(P.day(P.cycle.calStart)) + '. ' + esc(first(p)) + ' sees the final rating on ' + esc(P.day(P.cycle.shareOn)) + ', not before.</p><p class="n-hint">' + (own && D.persona !== 'hr' ? 'You can undo it right after. Later, HR can reopen it with a reason until ' : 'HR can reopen it with a reason until ') + esc(p.department) + ' calibration closes.</p>' + errP(api, 'pf-sb-e', e.form), 'Submit review'));
+    }
+    if (k === 'reopen') return api.dialog('Reopen ' + poss(p) + ' review?', form('reopen', '<p>The review goes back to draft for ' + esc(person(r.managerId).name) + '. It leaves calibration until it is submitted again.</p>' + area(api, 'reason', 'Reason', ms.dVal || '', { required: true, error: e.reason, hint: person(r.managerId).name + ' sees this reason in the review history.' }) + errP(api, 'pf-ro-e', e.form), 'Reopen review'));
+    if (k === 'sendback') return api.dialog('Send the review back to ' + person(r.managerId).name + '?', form('sendback', '<p>' + esc(first(person(r.managerId))) + ' gets your note and the review goes back to draft. ' + esc(first(p)) + ' leaves calibration until it is submitted again, due ' + esc(P.day(P.cycle.managerDue)) + '.</p>' + area(api, 'note', 'Note for ' + person(r.managerId).name, ms.dVal || '', { required: true, error: e.note }) + errP(api, 'pf-sk-e', e.form), 'Send back'));
+    if (k === 'naya') return api.dialog('Draft a summary with Naya', '<div class="n-dialog__body"><div class="pf-naya" data-pf-naya></div></div>', '', 'n-dialog--wide');
+    return '';
+  }
   function overlay(api, arg) {
     var ms = api.ms, k = ms.dialog, esc = api.esc, e = ms.dErr || {}; if (!k) return '';
-    var rid = (arg || '').indexOf('review-') === 0 ? arg.slice(7) : null, r = rid && P.reviewOf(rid), p = rid && person(rid);
-    var form = function (name, body, label) { return '<form data-mform="' + name + '" novalidate><div class="n-dialog__body">' + body + '</div>' + api.formFoot(label) + '</form>'; };
+    var rid = (arg || '').indexOf('review-') === 0 ? arg.slice(7) : null;
+    var form = function (name, body, label) { return dform(api, name, body, label); };
     if (k === 'remind') {
       var g = P.toRemind().filter(function (x) { return !x.reminded; }), n = g.reduce(function (a, x) { return a + x.reviews.length; }, 0);
       return api.dialog('Remind ' + plural(g.length, 'manager', 'managers') + '?', form('remind', '<p>Each manager gets an email and a Naya notification that names their open reviews and the deadline, ' + esc(P.day(P.cycle.managerDue)) + '. Naya drafted this; nothing goes until you send it.</p>' +
         '<fieldset class="pf-who" data-mchange="remindpick"><legend class="n-label">Who gets a reminder</legend>' + g.map(function (x) { return '<label class="n-check"><input type="checkbox" name="m" value="' + x.manager.id + '" checked><span>' + esc(x.manager.name) + '<small>' + esc(x.reviews.map(function (r) { return person(r.person).name + ' (' + lc(P.mgrStatus(r).word) + ')'; }).join(', ')) + '</small></span></label>'; }).join('') + '</fieldset>' +
         errP(api, 'pf-rm-e', e.m) + '<p class="n-hint">' + plural(n, 'review', 'reviews') + ' in all. You can take the reminders back for 10 minutes.</p>', 'Send ' + plural(g.length, 'reminder', 'reminders')));
     }
-    if (k === 'submit' && r) {
-      var d = ms.form[rid] || {};
-      return api.dialog('Submit ' + poss(p) + ' review?', form('submitok', '<dl class="n-dl"><div><dt>Overall rating</dt><dd>' + esc(d.overall + ', ' + ratingWord(d.overall)) + '</dd></div><div><dt>Submitted as</dt><dd>' + esc(r.managerId === ME ? D.me.name : D.me.name + ' for ' + person(r.managerId).name) + '</dd></div></dl>' +
-        '<p>The review locks and goes to ' + esc(p.department) + ' calibration on ' + esc(P.day(P.cycle.calStart)) + '. ' + esc(first(p)) + ' sees the final rating on ' + esc(P.day(P.cycle.shareOn)) + ', not before.</p><p class="n-hint">HR can reopen it with a reason until ' + esc(p.department) + ' calibration closes.</p>', 'Submit review'));
-    }
-    if (k === 'reopen' && r) return api.dialog('Reopen ' + poss(p) + ' review?', form('reopen', '<p>The review goes back to draft for ' + esc(person(r.managerId).name) + '. It leaves calibration until it is submitted again.</p>' + area(api, 'reason', 'Reason', ms.dVal || '', { required: true, error: e.reason, hint: person(r.managerId).name + ' sees this reason in the review history.' }), 'Reopen review'));
-    if (k === 'sendback' && r) return api.dialog('Send the review back to ' + person(r.managerId).name + '?', form('sendback', '<p>' + esc(first(person(r.managerId))) + ' gets your note and the review goes back to draft. ' + esc(first(p)) + ' leaves calibration until it is submitted again, due ' + esc(P.day(P.cycle.managerDue)) + '.</p>' + area(api, 'note', 'Note for ' + person(r.managerId).name, ms.dVal || '', { required: true, error: e.note }), 'Send back'));
+    if (rid) { var ro = reviewOverlay(api, rid); if (ro) return ro; }
     if (k === 'move' && ms.pending) {
       var mv = ms.pending, mp = person(mv.id), fromN = P.BOX[mv.from], toN = P.BOX[mv.to];
       return api.dialog('Move ' + mp.name + ' to ' + toN + '?', form('move', '<dl class="n-dl"><div><dt>Now</dt><dd>' + esc(fromN) + '</dd></div><div><dt>After the move</dt><dd>' + esc(toN) + '</dd></div></dl>' +
         api.field('reason', 'Why, in one line', 'text', ms.dVal || '', { required: true, error: e.reason, hint: 'It is saved as "Moved by ' + D.me.name + ', ' + P.day(D.today) + ': your reason" in the calibration log.' }), 'Move ' + first(mp)));
     }
     if (k === 'closecal') { var dn = dept(api), cc = P.canClose(dn);
-      return api.dialog('Close ' + dn + ' calibration?', form('closecal', '<p>Ratings for ' + plural(cc.count || 0, 'person', 'people') + ' in ' + esc(dn) + ' freeze now. Each person sees their final rating and summary on ' + esc(P.day(P.cycle.shareOn)) + '.</p><p>Managers can’t change these reviews any more. HR can reopen calibration with a reason until ' + esc(P.day(P.cycle.shareOn)) + '.</p>' + errP(api, 'pf-cc-e', e.form), 'Close ' + dn + ' calibration')); }
+      var early = !P.calStarted(), n = plural(cc.count || 0, 'person', 'people');
+      return api.dialog('Close ' + dn + ' calibration' + (early ? ' before the session?' : '?'), form('closecal', (early ? '<div class="n-alert n-alert--warning">' + api.icon('alert', 'ic--sm') + '<div><b>The ' + esc(dn) + ' session has not started.</b> It runs ' + esc(P.day(P.cycle.calStart)) + ' to ' + esc(P.day(P.cycle.calEnd)) + '. Every manager review in ' + esc(dn) + ' is in, so you can close it now, without the session.</div></div>' : '') +
+        '<p>Ratings for these ' + n + ' in ' + esc(dn) + ' freeze now, today, ' + esc(P.day(D.today)) + ', as their final ratings. No one can move them in the grid and managers can’t change these reviews. Each person sees their final rating and summary on ' + esc(P.day(P.cycle.shareOn)) + '.</p><p>You can reopen ' + esc(dn) + ' calibration with a reason until results are shared on ' + esc(P.day(P.cycle.shareOn)) + '.</p>' + errP(api, 'pf-cc-e', e.form), early ? 'Close it now' : 'Close ' + dn + ' calibration')); }
     if (k === 'reopencal') { var dr = dept(api); return api.dialog('Reopen ' + dr + ' calibration?', form('reopencal', '<p>Ratings in ' + esc(dr) + ' can change again until calibration closes. Results are still shared on ' + esc(P.day(P.cycle.shareOn)) + '.</p>' + area(api, 'reason', 'Reason', ms.dVal || '', { required: true, error: e.reason }), 'Reopen calibration')); }
     if (k === 'addgoal') {
       var v = ms.dVals || { title: '', owner: (P.goal(ms.goal) || {}).owner || 'pooja', parent: (P.goal(ms.goal) || {}).parent || 'd-engineering', due: '2026-12-31' };
@@ -337,6 +369,104 @@
   function bad(api, errs, vals) { api.ms.dErr = errs; if (vals !== undefined) api.ms.dVal = vals; api.render(); api.refocus('.n-dialog [aria-invalid="true"], .n-dialog .n-error'); }
   function closeDlg(api) { var from = api.ms.from; api.ms.dialog = null; api.ms.dErr = null; api.ms.dVal = null; api.ms.dVals = null; api.ms.pending = null; api.render(); if (from) api.refocus(from); return from; }
 
+  /* ---------- the review page as a part: HR uses it here, a manager from My space (#me-review-<id>) ----------
+     Its state lives in the calling module's api.ms (form, errs, side, dialog), so it works inside either module. */
+  function prep(api) { var ms = api.ms; if (!ms.form) ms.form = {}; if (!ms.naya) ms.naya = {}; if (!ms.side) ms.side = 'a'; }
+  function reviewAfter(api, id, opt) {
+    var root = api.root, ms = api.ms; opt = opt || { base: 'performance-review-' };
+        var r = P.reviewOf(id); EDS = {}; prep(api); if (!r) return;
+        var wrap = root.querySelector('.pf-dockwrap'); if (wrap && NayaUI.dock) NayaUI.dock(wrap);
+        var cmp = root.querySelector('.n-compare--text'); if (cmp && NayaUI.compareText) NayaUI.compareText(cmp);
+        var form = root.querySelector('form[data-mform="review"]');
+        if (form) {
+          if (window.NayaRating) NayaRating.init(form);
+          var d = formData(api, id), errs = ms.errs || {};
+          root.querySelectorAll('[data-pf-ed]').forEach(function (el) {
+            var q = el.getAttribute('data-pf-ed');
+            EDS[q] = NayaEditor(el, { labelledby: el.id + '-l', value: d.answers[q] || '', limit: 400, placeholder: q === 'q1' ? 'Outcomes, with examples.' : q === 'q2' ? 'What to focus on next half.' : 'Anything else worth knowing.', error: errs[q] || '',
+              onInput: function (ed) { if (!ms.form[id]) ms.form[id] = formData(api, id); ms.form[id].answers[q] = ed.getHTML(); if (ed.count() && ms.errs && ms.errs[q]) { delete ms.errs[q]; ed.setError(''); } } });
+          });
+        }
+        var nay = root.querySelector('.n-dialog [data-pf-naya]');
+        if (nay && window.NayaAgent) {
+          var sum = P.draftSummary(id), p = person(id), m = person(r.managerId), own = r.managerId === me(), cur0 = formData(api, id);
+          if (!sum) nay.innerHTML = '<p>Naya has nothing to draft from yet. Write an answer first.</p>';
+          else NayaAgent.action(nay, { title: 'Draft a summary of ' + poss(p) + ' review', affects: 'Fills the summary in ' + (own ? 'your' : poss(m)) + ' draft. Naya read the written answers only; it never picks or submits a rating.',
+            before: (cur0.summary ? 'Summary written by hand' : 'No summary yet'), after: 'Naya’s draft in the summary field', draftLabel: 'Draft summary for ' + first(p), draft: sum.text,
+            sources: sum.sources.map(function (s) { return { label: s.label, href: '#' + opt.base + id }; }), confirm: 'Add summary to the review', busy: 'Adding…', doneVerb: 'Added', me: D.me.name,
+            onConfirm: function (data) {
+              var was = formData(api, id).summary || '', res = P.setSummary(id, data.text, D.me.name);
+              if (res.error) { ms.nayaErr = res.error; api.render(); api.refocus('.n-dialog .n-error, .n-dialog h2'); return; }
+              if (!ms.form[id]) ms.form[id] = formData(api, id); ms.form[id].summary = data.text; ms.nayaErr = null;
+              var back = 'form[data-mform="review"] [name="summary"]'; ms.dialog = null; ms.from = null; api.render(); api.refocus(back);
+              api.toast('Naya’s draft is in the summary. Read it and change what you like before you submit.', 'Undo', function () {
+                var x = res.undo(); if (x && x.error) { api.toast(why(x, 'The summary changed after Naya added it. Nothing was undone.')); return; }
+                if (ms.form[id]) ms.form[id].summary = was; api.render(); api.refocus(back); api.toast('Undone. The summary is back as it was.');
+              });
+            },
+            onDismiss: function () { var from = ms.from; ms.dialog = null; ms.from = null; ms.nayaErr = null; api.render(); if (from) api.refocus(from); } });
+          if (ms.nayaErr) nay.insertAdjacentHTML('afterbegin', '<p class="n-error" role="alert">' + api.icon('alert', 'ic--sm') + api.esc(ms.nayaErr) + '</p>');
+        }
+        var cEl = root.querySelector('[data-pf-comments]');
+        if (cEl && window.NayaComments && r && P.inCycle(r)) {
+          var ppl = HR.concat([r.managerId, person(r.managerId).managerId]).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return { name: person(x).name, sub: person(x).position }; });
+          NayaComments(cEl, { label: 'HR and manager notes', me: D.me.name, now: D.clock(), people: ppl, comments: r.comments, empty: 'Notes for HR and ' + person(r.managerId).name + ' about this review. Type @ to mention someone.' });
+        }
+        if (ms.errs && ms.errFocus) { ms.errFocus = false; var ef = root.querySelector('form[data-mform="review"] .is-error input, form[data-mform="review"] .n-editor.is-error .n-editor__area'); if (ef) ef.focus(); }
+  }
+  function reviewAct(api, name, v, el, rid) {
+    var ms = api.ms; prep(api);
+    if (name === 'side') { ms.side = v; var c = api.root.querySelector('.n-compare--text'); if (c) { c.setAttribute('data-side', v); c.querySelectorAll('.n-compare__switch button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); }); } return true; }
+    if (name === 'dlg' && (v === 'sendback' || v === 'reopen')) { grab(api, rid); ms.dVal = ''; openDialog(api, v, '[data-mact="dlg"][data-v="' + v + '"]'); return true; }
+    if (name === 'nayadraft') { grab(api, rid); ms.nayaErr = null; openDialog(api, 'naya', '[data-mact="nayadraft"]'); return true; }
+    if (name === 'savedraft') {
+      var d = grab(api, rid), res = P.saveDraft(rid, d, D.me.name), own = P.reviewOf(rid).managerId === me();
+      if (res.error) { api.toast(res.error); return true; }
+      ms.errs = null; api.rerender('[data-mact="savedraft"]');
+      api.toast(own ? 'Draft saved. Only you and HR can see it until you submit.' : 'Draft saved. ' + person(P.reviewOf(rid).managerId).name + ' sees your changes.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'The review changed after this draft was saved. Nothing was undone.')); return; } delete ms.form[rid]; api.render(); api.toast('Draft changes undone.'); });
+      return true;
+    }
+    return false;
+  }
+  function reviewSubmit(api, name, f, rid) {
+    var ms = api.ms, val = function (n) { var x = f.elements[n]; return x ? x.value.trim() : ''; }; prep(api);
+    if (name === 'review') {
+      var d = grab(api, rid), errs = P.errorsOf(d);
+      if (Object.keys(errs).length) { ms.errs = errs; ms.errFocus = true; api.render(); api.toast('Fix ' + plural(Object.keys(errs).length, 'item', 'items') + ' before you submit.'); return true; }
+      ms.errs = null; openDialog(api, 'submit', 'form[data-mform="review"] [type="submit"]'); return true;
+    }
+    if (name === 'submitok') {
+      var res = P.submit(rid, ms.form[rid], D.me.name), p = person(rid);
+      if (res.errors) { ms.dialog = null; ms.errs = res.errors; ms.errFocus = true; api.render(); return true; }
+      if (res.error) { bad(api, { form: res.error }); return true; }
+      delete ms.form[rid]; ms.dialog = null; ms.dErr = null; api.render(); api.refocus('.pf-form h2');
+      api.toast(poss(p) + ' review is submitted and goes to calibration.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is a draft again.'); });
+      return true;
+    }
+    if (name === 'reopen') {
+      var r1 = P.reopen(rid, val('reason'), D.me.name); if (r1.errors) { bad(api, r1.errors, val('reason')); return true; } if (r1.error) { bad(api, { form: r1.error }, val('reason')); return true; }
+      ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
+      api.toast('Reopened. ' + person(P.reviewOf(rid).managerId).name + ' can edit the review again.', 'Undo', function () { var u = r1.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
+      return true;
+    }
+    if (name === 'sendback') {
+      var mg = person(P.reviewOf(rid).managerId), r2 = P.sendBack(rid, val('note'), D.me.name); if (r2.errors) { bad(api, r2.errors, val('note')); return true; } if (r2.error) { bad(api, { form: r2.error }, val('note')); return true; }
+      ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
+      api.toast('Sent back to ' + mg.name + ' with your note.', 'Undo', function () { var u = r2.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
+      return true;
+    }
+    return false;
+  }
+  /* one review page for HR and for the manager who writes it: { page, after, overlay, act, submit } take the calling
+     module's api and the person id; opt.base is the page's address without the id. Access is D.perf.canOpen(id). */
+  window.NayaPerfReview = {
+    page: function (api, id, opt) { return reviewPage(api, id, opt || { base: 'performance-review-' }); },
+    after: function (api, id, opt) { reviewAfter(api, id, opt); },
+    overlay: function (api, id) { prep(api); return reviewOverlay(api, id); },
+    act: function (api, name, v, el, id) { return reviewAct(api, name, v, el, id); },
+    submit: function (api, name, f, id) { return reviewSubmit(api, name, f, id); },
+    closed: function (api) { api.ms.dErr = null; api.ms.dVal = null; api.ms.nayaErr = null; }
+  };
   /* ---------- the module ---------- */
   window.NayaApp.register({
     id: 'performance', label: 'Performance', icon: 'target',
@@ -347,6 +477,7 @@
       var ms = api.ms;
       if (arg && arg.indexOf('review-') === 0) return reviewPage(api, arg.slice(7));
       if (TAB_IDS.indexOf(arg) > -1) ms.tab = arg;
+      else if (arg) { ms.tab = TAB_IDS[0]; api.route('performance'); } /* an unknown sub-route (#performance-11s) shows the first tab, and the address says so */
       var c = P.counts(), tab = ms.tab;
       var body = tab === 'reviews' ? reviewsTable(api) : tab === 'goals' ? goals(api) : tab === 'ones' ? ones(api) : tab === 'calibration' ? calibration(api) : overview(api);
       return '<section class="screen" aria-label="Performance">' + api.head('Performance', P.cycle.name + ' · ' + (c.managerOpen ? plural(c.managerOpen, 'manager review', 'manager reviews') + ' due ' + c.dueLabel : 'every manager review is in')) +
@@ -371,45 +502,7 @@
       /* Naya nudge */
       var nEl = root.querySelector('[data-pf-nudge]'); if (nEl && window.NayaAgent) NayaAgent.nudge(nEl, nudgeCfg(api));
       /* review page */
-      if (arg && arg.indexOf('review-') === 0) {
-        var id = arg.slice(7), r = P.reviewOf(id); EDS = {};
-        var wrap = root.querySelector('.pf-dockwrap'); if (wrap && NayaUI.dock) NayaUI.dock(wrap);
-        var cmp = root.querySelector('.n-compare--text'); if (cmp && NayaUI.compareText) NayaUI.compareText(cmp);
-        var form = root.querySelector('form[data-mform="review"]');
-        if (form) {
-          if (window.NayaRating) NayaRating.init(form);
-          var d = formData(api, id), errs = ms.errs || {};
-          root.querySelectorAll('[data-pf-ed]').forEach(function (el) {
-            var q = el.getAttribute('data-pf-ed');
-            EDS[q] = NayaEditor(el, { labelledby: el.id + '-l', value: d.answers[q] || '', limit: 400, placeholder: q === 'q1' ? 'Outcomes, with examples.' : q === 'q2' ? 'What to focus on next half.' : 'Anything else worth knowing.', error: errs[q] || '',
-              onInput: function (ed) { if (!ms.form[id]) ms.form[id] = formData(api, id); ms.form[id].answers[q] = ed.getHTML(); if (ed.count() && ms.errs && ms.errs[q]) { delete ms.errs[q]; ed.setError(''); } } });
-          });
-        }
-        var nay = root.querySelector('[data-pf-naya]');
-        if (nay && window.NayaAgent) {
-          var sum = P.draftSummary(id), st = ms.naya[id], p = person(id), m = person(r.managerId);
-          NayaAgent.action(nay, { title: 'Draft a summary of ' + poss(p) + ' review', affects: 'Fills the summary in ' + poss(m) + ' draft. Naya read the written answers only; it never picks or submits a rating.',
-            before: (formData(api, id).summary ? 'Summary written by hand' : 'No summary yet'), after: 'Naya’s draft in the summary field', draftLabel: 'Draft summary for ' + first(p), draft: sum.text,
-            sources: sum.sources.map(function (s) { return { label: s.label, href: '#performance-review-' + id }; }), confirm: 'Add summary to the review', busy: 'Adding…', doneVerb: 'Added', undoText: 'Undone. The summary field is back as it was.',
-            state: st === 'done' ? 'done' : st === 'dismissed' ? 'dismissed' : 'draft', me: D.me.name,
-            onConfirm: function (data, finish) {
-              var cur = grab(api, id), res = P.setSummary(id, data.text, D.me.name);
-              if (res.error) { api.toast(res.error); return; }
-              ms.nayaUndo = { id: id, undo: res.undo, was: cur ? cur.summary : '' };
-              if (ms.form[id]) ms.form[id].summary = data.text; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = data.text;
-              ms.naya[id] = 'done'; finish();
-            },
-            onUndo: function () { var u = ms.nayaUndo; if (u && u.id === id) { var x = u.undo(); if (x && x.error) { api.toast(why(x, 'The summary changed after Naya added it. Nothing was undone.')); ms.naya[id] = 'done'; api.render(); return; } if (ms.form[id]) ms.form[id].summary = u.was; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = u.was; } ms.naya[id] = 'draft'; },
-            onDismiss: function () { ms.naya[id] = 'dismissed'; }, onRestore: function () { ms.naya[id] = 'draft'; } });
-        }
-        var cEl = root.querySelector('[data-pf-comments]');
-        if (cEl && window.NayaComments && r && P.inCycle(r)) {
-          var ppl = HR.concat([r.managerId, person(r.managerId).managerId]).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return { name: person(x).name, sub: person(x).position }; });
-          NayaComments(cEl, { label: 'HR and manager notes', me: D.me.name, now: D.clock(), people: ppl, comments: r.comments, empty: 'Notes for HR and ' + person(r.managerId).name + ' about this review. Type @ to mention someone.' });
-        }
-        if (ms.errs && ms.errFocus) { ms.errFocus = false; var ef = root.querySelector('form[data-mform="review"] .is-error input, form[data-mform="review"] .n-editor.is-error .n-editor__area'); if (ef) ef.focus(); }
-        return;
-      }
+      if (arg && arg.indexOf('review-') === 0) { reviewAfter(api, arg.slice(7), { base: 'performance-review-' }); return; }
       /* goals */
       var gEl = root.querySelector('[data-pf-goals]');
       if (gEl && window.NayaGoals) {
@@ -442,16 +535,9 @@
       if (name === 'tab') { ms.tab = v; api.route('performance-' + v); api.rerender('[data-mact="tab"][data-v="' + v + '"]'); return; }
       if (name === 'view') { var pts = v.split(':'); ms.view = pts[1]; ms.viewMgr = pts[2] || null; ms.viewDept = pts[3] || null; goTab(api, 'reviews', '[data-mact="tab"][data-v="reviews"]'); return; }
       if (name === 'tab2' || name === 'cal') { if (name === 'cal') ms.dept = v; goTab(api, name === 'cal' ? 'calibration' : v, '[data-mact="tab"][data-v="' + (name === 'cal' ? 'calibration' : v) + '"]'); return; }
-      if (name === 'side') { ms.side = v; var c = api.root.querySelector('.n-compare--text'); if (c) { c.setAttribute('data-side', v); c.querySelectorAll('.n-compare__switch button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); }); } return; }
+      if (rid && reviewAct(api, name, v, el, rid)) return;
       if (name === 'goalof') { ms.goal = v; ms.tab = 'goals'; api.go('performance-goals'); return; }
-      if (name === 'dlg') { if (rid) grab(api, rid); if (v === 'addgoal') ms.dVals = null; ms.dVal = ''; openDialog(api, v, '[data-mact="dlg"][data-v="' + v + '"]'); return; }
-      if (name === 'savedraft' && rid) {
-        var d = grab(api, rid), res = P.saveDraft(rid, d, D.me.name);
-        if (res.error) { api.toast(res.error); return; }
-        ms.errs = null; api.rerender('[data-mact="savedraft"]');
-        api.toast('Draft saved. ' + person(P.reviewOf(rid).managerId).name + ' sees your changes.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'The review changed after this draft was saved. Nothing was undone.')); return; } delete ms.form[rid]; api.render(); api.toast('Draft changes undone.'); });
-        return;
-      }
+      if (name === 'dlg') { if (v === 'addgoal') ms.dVals = null; ms.dVal = ''; openDialog(api, v, '[data-mact="dlg"][data-v="' + v + '"]'); return; }
       if (name === 'gstatus') {
         var g = P.goal(ms.goal), was = g.status, rs = P.setGoalStatus(g.id, v, D.me.name);
         if (rs.error) { api.toast(rs.error); return; }
@@ -472,31 +558,7 @@
     },
     submit: function (api, name, f) {
       var ms = api.ms, arg = api.st.route.split('-').slice(1).join('-'), rid = arg.indexOf('review-') === 0 ? arg.slice(7) : null, val = function (n) { var x = f.elements[n]; return x ? x.value.trim() : ''; };
-      if (name === 'review' && rid) {
-        var d = grab(api, rid), errs = P.errorsOf(d);
-        if (Object.keys(errs).length) { ms.errs = errs; ms.errFocus = true; api.render(); api.toast('Fix ' + plural(Object.keys(errs).length, 'item', 'items') + ' before you submit.'); return; }
-        ms.errs = null; openDialog(api, 'submit', 'form[data-mform="review"] [type="submit"]'); return;
-      }
-      if (name === 'submitok' && rid) {
-        var res = P.submit(rid, ms.form[rid], D.me.name), p = person(rid);
-        if (res.errors) { ms.dialog = null; ms.errs = res.errors; ms.errFocus = true; api.render(); return; }
-        if (res.error) { api.toast(res.error); return; }
-        delete ms.form[rid]; ms.dialog = null; api.render(); api.refocus('.pf-form h2');
-        api.toast(poss(p) + ' review is submitted and goes to calibration.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is a draft again.'); });
-        return;
-      }
-      if (name === 'reopen' && rid) {
-        var r1 = P.reopen(rid, val('reason'), D.me.name); if (r1.errors) return bad(api, r1.errors, val('reason')); if (r1.error) { api.toast(r1.error); return; }
-        ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
-        api.toast('Reopened. ' + person(P.reviewOf(rid).managerId).name + ' can edit the review again.', 'Undo', function () { var u = r1.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
-        return;
-      }
-      if (name === 'sendback' && rid) {
-        var mg = person(P.reviewOf(rid).managerId), r2 = P.sendBack(rid, val('note'), D.me.name); if (r2.errors) return bad(api, r2.errors, val('note')); if (r2.error) { api.toast(r2.error); return; }
-        ms.dialog = null; ms.dVal = null; delete ms.form[rid]; api.render(); api.refocus('.pf-form h2');
-        api.toast('Sent back to ' + mg.name + ' with your note.', 'Undo', function () { var u = r2.undo(); if (u && u.error) { api.toast(why(u, 'This review changed since. Nothing undone.')); return; } api.render(); api.toast('Undone. The review is submitted again.'); });
-        return;
-      }
+      if (rid && reviewSubmit(api, name, f, rid)) return;
       if (name === 'remind') {
         var ids = Array.prototype.map.call(f.querySelectorAll('input[name="m"]:checked'), function (x) { return x.value; });
         if (!ids.length) return bad(api, { m: 'Choose at least one manager.' });

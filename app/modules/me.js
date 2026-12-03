@@ -15,7 +15,7 @@
   var word = function (s) { return s === 'Denied' ? 'Sent back' : s; };
   var strip = function (h) { return String(h || '').replace(/<\/p>\s*<p>/g, '\n').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim(); };
   var DED = { EPF: 'PF (employee)', PT: 'Professional tax', TDS: 'TDS (income tax)', ESI: 'ESI (employee)', LWF: 'Labour welfare fund' };
-  var FIX_ERR = { locked: 'November attendance is closed because the run is locked.', future: 'Pick a day up to today.', day: 'This day can’t be changed: it is a weekend, a holiday or leave.', time: 'Enter a time such as 09:30.', empty: 'Enter the check-in or check-out time to fix.', order: 'Check-out must be after check-in.', duplicate: 'You already have an open request for this day.', reason: 'Say why in a few words, at least 5 characters.' };
+  var FIX_ERR = { locked: S.LOCKED, future: 'Pick a day up to today.', day: 'This day can’t be changed: it is a weekend, a holiday or leave.', time: 'Enter a time such as 09:30.', empty: 'Enter the check-in or check-out time to fix.', order: 'Check-out must be after check-in.', duplicate: 'You already have an open request for this day.', reason: 'Say why in a few words, at least 5 characters.' };
   var viewer = function () { return D.viewer(); };
   var mgrName = function () { var v = viewer(); return v.manager || 'your manager'; };
 
@@ -39,7 +39,8 @@
   function clockPlate(api) {
     var v = viewer(), d = A ? A.dayOf(v.id, D.today) : null, body, action = '';
     if (!d) return '';
-    if (!d.editable) body = '<p class="me-big">' + esc(d.label) + '</p><p class="psec__p muted">' + esc(d.status === 'leave' ? 'You are on ' + (d.leaveType || 'leave') + ' today.' : 'No check-in needed today.') + '</p>';
+    if (S.attClosed() && d.editable) body = '<p class="me-big">' + esc(d.in ? 'In since ' + d.in : 'Not checked in') + '</p><p class="psec__p muted">' + esc(S.LOCKED) + '</p>', action = askHr(api, 'My attendance for ' + day(D.today) + ' needs a change, but November is closed for payroll. Can you fix it?', 'Ask HR');
+    else if (!d.editable) body = '<p class="me-big">' + esc(d.label) + '</p><p class="psec__p muted">' + esc(d.status === 'leave' ? 'You are on ' + (d.leaveType || 'leave') + ' today.' : 'No check-in needed today.') + '</p>';
     else if (!d.in) { body = '<p class="me-big">Not checked in</p><p class="psec__p muted">Your shift is ' + esc((d.schedStart || '09:30') + ' to ' + (d.schedEnd || '18:30')) + '.</p>'; action = '<button type="button" class="n-btn n-btn--primary" data-mact="clock" data-v="in">' + api.icon('clock', 'ic--sm') + 'Check in</button>'; }
     else if (!d.out) { body = '<p class="me-big">In since ' + esc(d.in) + '</p><p class="psec__p muted">' + esc(A.hoursText(d.mins)) + ' so far today · ' + esc(d.mode === 'wfh' ? 'Working from home' : 'Office') + '</p>'; action = '<button type="button" class="n-btn n-btn--secondary" data-mact="clock" data-v="out">' + api.icon('clock', 'ic--sm') + 'Check out</button>'; }
     else body = '<p class="me-big">' + esc(d.in + ' to ' + d.out) + '</p><p class="psec__p muted">' + esc(A.hoursText(d.mins)) + ' today. Something wrong? Request a fix in Attendance.</p>';
@@ -61,7 +62,8 @@
       team = plate(api, 'teamnow', 'My team today', '<p class="psec__p">' + esc(inNow.length + ' of ' + reps.length + ' checked in · ' + (offNow.length ? plural(offNow.length, 'person', 'people') + ' off' : 'no one off')) + '</p>' +
         list(offNow.map(function (r) { return who(api, r.person, esc(typeName(r.type)) + ' · ' + esc(day(r.start)) + (r.end > r.start ? ' to ' + esc(day(r.end)) : ''), api.badge(word(r.status), TONE[r.status])); }), '') + '<div class="me-actions">' + sbtn('Open team', 'data-mact="tab" data-v="team"') + '</div>');
     }
-    return '<div class="cols"><div class="col-main me-stack">' + needs + clockPlate(api) + '</div><div class="col-side me-stack">' + team + pay + off + hol + '</div></div>';
+    var cards = D.persona === 'employee' ? hiringPlates(api, false) : '';
+    return '<div class="cols"><div class="col-main me-stack">' + needs + cards + clockPlate(api) + '</div><div class="col-side me-stack">' + team + pay + off + hol + '</div></div>';
   }
 
   /* ---------- Pay ---------- */
@@ -124,7 +126,7 @@
         cols: [{ k: 'day', label: 'Day', fixed: true }, { k: 'status', label: 'Status' }, { k: 'inT', label: 'In' }, { k: 'outT', label: 'Out' }, { k: 'hours', label: 'Hours', num: true }] }));
     var heat = plate(api, 'month', 'November', '<figure class="n-chart me-heat" id="me-heat-' + api.uid + '"><div class="n-chart__head"><div><h3>Your November</h3><p>Share present each working day. Weekends, holidays and leave are greyed.</p></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>');
     var opt = days.map(function (k) { var d = A.dayOf(v.id, k); return [k, A.fmtDay(k) + ' · ' + d.label + (d.in ? ', ' + d.in + ' to ' + (d.out || 'none') : '')]; });
-    var form = plate(api, 'fix', 'Request a fix', A.isLocked() ? alert('warning', esc(A.lockedReason), 'lock', api) : '<form data-mform="fix" novalidate><div class="n-form-grid">' +
+    var form = plate(api, 'fix', 'Request a fix', A.isLocked() ? alert('warning', esc(S.LOCKED), 'lock', api) + '<div class="me-actions">' + askHr(api, 'Something is wrong with my November attendance. Can HR check it?', 'Ask HR') + '</div>' : '<form data-mform="fix" novalidate><div class="n-form-grid">' +
       api.field('date', 'Day', 'select', fx.date || (opt[0] && opt[0][0]), { options: opt, error: e.date }) + api.field('fin', 'Check-in', 'time', fx.fin, { error: e.fin, hint: 'Leave empty to keep it as it is.' }) + api.field('fout', 'Check-out', 'time', fx.fout, { error: e.fout }) +
       api.field('reason', 'Reason', 'textarea', fx.reason, { required: true, error: e.reason, rows: 2, hint: mgrName() + ' sees this when deciding.' }) + '</div>' + errText(e._) + '<div class="n-form-foot"><button type="submit" class="n-btn n-btn--primary">Send to ' + esc(mgrName()) + '</button></div></form>');
     var reqs = plate(api, 'fixes', 'My fix requests', list(A.requestsFor(v.id).map(function (r) { var s = A.requestStatus(r); return row(esc(A.fmtDay(r.date)) + ' · ' + esc(A.changeText(r)), esc(r.reason) + (r.decidedBy ? '<br>' + esc(r.decidedBy) + (r.note ? ': ' + esc(r.note) : '') : ''), api.badge(s.word, s.tone)); }), api.nEmpty('No fix requests', 'A missed check-out or a wrong time? Request a fix and ' + mgrName() + ' decides.')));
@@ -156,21 +158,51 @@
   /* ---------- Documents ---------- */
   function docsTab(api) {
     var v = viewer(), sign = S.toSign(), asked = S.asked(), pol = S.policies();
-    var signs = sign.map(function (d) {
-      return '<article class="n-doc me-sign" aria-labelledby="me-d-' + esc(d.id) + '"><header class="n-doc__head"><div><h3 id="me-d-' + esc(d.id) + '">' + esc(d.title) + '</h3><p class="n-muted">' + esc(d.category) + ' · issued ' + esc(day(d.date)) + '</p></div></header><div class="n-doc__signs">' +
-        d.signers.map(function (s) { var mine = s.name === v.name, w = s.status !== 'signed';
-          return '<section class="n-doc__sign" data-state="' + (w ? 'waiting' : 'signed') + '" aria-label="' + esc(s.name) + '"><div class="n-doc__sign-line">' + (w ? 'Sign here' : esc(s.name)) + '</div><p class="n-doc__sign-who"><b>' + esc(s.name) + '</b><small>' + esc(s.role) + '</small></p><div class="n-doc__sign-act">' +
-            (w ? api.badge(mine ? 'Waiting for you' : 'Waiting', 'warning') + (mine ? '<button type="button" class="n-btn n-btn--primary n-btn--sm" data-mact="sign" data-v="' + esc(d.id) + '">Sign</button>' : '') : api.badge('Signed ' + day(s.at), 'success')) + '</div></section>'; }).join('') + '</div></article>';
-    });
-    var a = plate(api, 'tosign', 'To sign', signs.length ? '<div class="me-stack">' + signs.join('') + '</div>' : api.nEmpty('Nothing to sign', 'Letters HR sends for your signature show here.'));
+    var a = plate(api, 'tosign', 'To sign', list(sign.map(function (d) {
+      return '<li><button type="button" class="n-entry n-entry--2" data-go="me-documents-doc-' + esc(d.id) + '"><span class="n-entry__t">' + esc(d.title) + '<small class="n-entry__s">' + esc(d.category) + ' · from HR, ' + esc(day(d.date)) + ' · read it, then sign</small></span>' + api.badge('Waiting for you', 'warning') + '</button></li>';
+    }), api.nEmpty('Nothing to sign', 'Letters HR sends for your signature show here.')));
     var up = plate(api, 'asked', 'HR asked for', list(asked.map(function (r) {
       var done = r.status !== 'Requested', sub = 'Asked ' + esc(day(r.createdAt)) + ' · due ' + esc(day(r.due)) + (r.uploadedAt && !done ? '<br>Uploaded ' + esc(day(r.uploadedAt)) + ', HR is checking it' : '');
       return row(esc(r.typeLabel), sub, done ? api.badge(r.status, r.status === 'Received' || r.status === 'Verified' ? 'success' : 'plain') : r.uploadedAt ? api.badge('With HR', 'info') : sbtn(api.icon('upload', 'ic--sm') + 'Record upload<span class="sr"> of your ' + esc(lc(r.typeLabel)) + '</span>', 'data-mact="upload" data-v="' + esc(r.id) + '"'));
     }), '<p class="psec__p muted">HR has not asked you for anything.</p>') + (asked.some(function (r) { return r.status === 'Requested' && !r.uploadedAt; }) ? '<p class="psec__p muted">Demo: this prototype has no file picker, so Record upload marks the file as sent and HR checks it.</p>' : ''));
-    var po = plate(api, 'pol', 'Policies', list(pol.map(function (x) { return row(esc(x.name) + ' <span class="muted">' + esc(x.version) + '</span>', esc(x.summary), x.pending ? sbtn('Acknowledge<span class="sr"> the ' + esc(lc(x.name)) + '</span>', 'data-mact="ack" data-v="' + esc(x.id) + '"', 'n-btn--primary') : api.badge('Read', 'success')); }), ''));
+    var po = plate(api, 'pol', 'Policies', list(pol.map(function (x) { return row(esc(x.name) + ' <span class="muted">' + esc(x.version) + '</span>', esc(x.summary), x.pending ? sbtn('Acknowledge<span class="sr"> the ' + esc(lc(x.name)) + '</span>', 'data-mact="ack" data-v="' + esc(x.id) + '"') : api.badge('Read', 'success')); }), ''));
     var mine = plate(api, 'mydocs', 'My documents', list(S.docs().map(function (d) { return row(esc(d.title), esc(d.category) + (d.date ? ' · ' + esc(day(d.date)) : ''), api.badge(d.status, /Signed|Verified|Valid/.test(d.status) ? 'success' : /Waiting|Needs|Requested/.test(d.status) ? 'warning' : /Expired|Missing|Rejected/.test(d.status) ? 'danger' : 'plain')); }), api.nEmpty('No documents', 'Your documents show here.')) + '<p class="psec__p muted">Files can’t be opened in this prototype.</p>');
     return '<div class="cols"><div class="col-main me-stack">' + a + mine + '</div><div class="col-side me-stack">' + up + po + '</div></div>';
   }
+
+  /* a letter to read and sign, #me-documents-doc-<id>: the letter in the file viewer, then the read tick and Sign */
+  function viewerFig(api, file, sub, pages) {
+    var id = 'me-vw-' + api.uid;
+    return '<figure class="n-viewer" data-file="' + esc(file) + '" data-state="ready" aria-labelledby="' + id + '"><div class="n-viewer__bar"><div class="n-viewer__file"><span class="n-file" aria-hidden="true">PDF</span><span><b id="' + id + '">' + esc(file) + '</b><small>' + esc(sub) + ' · ' + plural(pages.length, 'page') + '</small></span></div><div class="n-viewer__tools">' +
+      '<span class="n-viewer__pages" role="group" aria-label="Pages"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="prev" aria-label="Previous page">' + api.icon('chev-l', 'ic--sm') + '</button><span data-vw-page>Page 1 of ' + pages.length + '</span><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="next" aria-label="Next page">' + api.icon('chev-r', 'ic--sm') + '</button></span>' +
+      '<span class="n-viewer__zoom" role="group" aria-label="Zoom"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="out" aria-label="Zoom out">' + api.icon('minus', 'ic--sm') + '</button><span data-vw-zoom>100%</span><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="in" aria-label="Zoom in">' + api.icon('plus', 'ic--sm') + '</button></span></div></div>' +
+      '<div class="n-viewer__stage" tabindex="0" role="region" aria-label="' + esc(file) + ', pages">' + pages.map(function (p) { return '<div class="n-viewer__sheet">' + p + '</div>'; }).join('') + '</div><p class="sr" aria-live="polite" data-vw-live></p></figure>';
+  }
+  function docPage(api, id) {
+    var v = viewer(), d = X.byId(id), mine = d && d.person === v.id, e = api.ms.signErr || {};
+    if (!mine) return '<section class="screen me" aria-label="Document">' + api.head('Document', null, { back: true }) + plate(api, 'nodoc', 'You can’t open this document', alert('danger', esc(d ? 'This document belongs to someone else.' : 'This letter is no longer here. HR may have withdrawn it.'), 'alert', api) + '<div class="me-actions">' + sbtn('Open your documents', 'data-go="me-documents"') + '</div>') + '</section>';
+    var L = S.letter(id), w = X.waitingOn(d), toMe = d.status === 'Waiting for signature' && w && w.name === v.name, signed = d.signers.filter(function (s) { return s.name === v.name && s.status === 'signed'; })[0];
+    var signs = d.signers.map(function (s, i) {
+      var sid = 'me-sg-' + api.uid + '-' + i;
+      if (s.status === 'signed') return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, state: 'signed', badge: ['Signed ' + day(s.at), 'success'] });
+      return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, badge: [s === w && s.name === v.name ? 'Waiting for you' : 'Waiting', s === w ? 'warning' : 'plain'], html: s === w && s.name === v.name ? '<span class="n-hint">Sign below, after you read the letter.</span>' : s !== w ? '<span class="n-hint">Signs after ' + esc(w ? w.name : 'the earlier signer') + '.</span>' : '' });
+    }).join('');
+    var body;
+    if (!L) body = plate(api, 'letter', d.title, alert('warning', '<b>Naya has no text for this letter.</b> ' + esc(S.NO_TEXT.replace(/^Naya has no text for this letter, so /, 'So ').replace(/^So you/, 'You')), 'alert', api) + '<div class="me-actions">' + askHr(api, 'I can’t read my ' + lc(d.title) + ' in Naya, so I can’t sign it. Can you send it again?', 'Ask HR') + '</div>');
+    else {
+      var p1 = '<article class="n-doc" aria-label="Page 1"><header class="n-doc__head"><div><h3>' + esc(d.title) + '</h3><p class="n-muted">' + esc(D.company.name) + ' · ' + esc(v.location) + '</p></div><div><b>' + esc(v.name) + '</b><p class="n-muted">' + esc(v.position) + '</p></div></header>' +
+        (L.fields.length ? '<dl class="n-dl">' + L.fields.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '') + L.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</article>';
+      var p2 = '<article class="n-doc" aria-label="Page 2"><div><h4>Signatures</h4><p class="n-muted">Signers sign in order: ' + d.signers.map(function (s) { return esc(s.name); }).join(', then ') + '.</p></div><div class="n-doc__signs">' + signs + '</div><p class="n-doc__foot">Fictional document. Amounts use simplified rules.</p></article>';
+      var form = signed ? alert('success', '<b>You signed this letter on ' + esc(day(signed.at)) + '.</b> HR has the signed copy. A signature can’t be undone; ask HR if something is wrong.', 'check', api)
+        : !toMe ? alert('', esc(w ? 'This letter waits for ' + w.name + ' first. You can sign once they have.' : 'This letter is not waiting for a signature.'), 'clock', api)
+        : '<form data-mform="sign" novalidate><p class="psec__p">Signing records your name, today’s date and that you read the letter. HR sees it straight away. A signature can’t be undone; ask HR if something is wrong.</p>' +
+          '<label class="n-check"><input type="checkbox" name="attest"' + (api.ms.signTick ? ' checked' : '') + (e.attest ? ' aria-invalid="true" aria-describedby="me-at-e-' + api.uid + '"' : '') + '><span>I have read the ' + esc(lc(d.title)) + '<small>Signed as ' + esc(v.name) + '</small></span></label>' + (e.attest ? '<p class="n-error" id="me-at-e-' + api.uid + '">' + esc(e.attest) + '</p>' : '') + errText(e._) +
+          '<div class="n-form-foot"><button type="submit" class="n-btn n-btn--primary">Sign the ' + esc(lc(d.title)) + '</button></div></form>';
+      body = viewerFig(api, d.file || (v.name.replace(/\s+/g, '_') + '_' + d.title.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf'), d.category + ' · from HR, ' + day(d.date), [p1, p2]) + plate(api, 'signit', signed ? 'Signed' : 'Sign', form);
+    }
+    return '<section class="screen me" aria-label="' + esc(d.title) + '">' + api.head(d.title, d.category + ' · from HR, ' + day(d.date), { back: true }) + '<div class="me-stack me-docpage">' + body + '</div></section>';
+  }
+  function docId(api, arg) { var a = arg != null ? String(arg) : api.st.route.split('-').slice(1).join('-'); return a.indexOf('documents-doc-') === 0 ? a.slice(14) : null; }
 
   /* ---------- Profile ---------- */
   function profileTab(api) {
@@ -191,58 +223,85 @@
   function teamTab(api) {
     var v = viewer(), reps = S.team(), leave = S.pendingForMe(), fixes = S.fixesForMe(), owed = S.reviewsOwed(), mon = S.mondayOf(D.today), wk = S.offBetween(v.id, mon, S.addDays(mon, 6));
     var inNow = reps.filter(function (p) { return A.dayOf(p.id, D.today).in; }).length;
-    var top = kpis([['Direct reports', String(reps.length)], ['In today', String(inNow)], ['Off this week', String(wk.length)], ['To decide', String(leave.length + fixes.length)]]);
+    var top = kpis([['Direct reports', String(reps.length)], ['In today', String(inNow)], ['Off this week', String(wk.length)], ['To decide', String(leave.length + S.fixesToDecide().length)]]);
     var ap = plate(api, 'approve', 'Requests to decide', list(leave.map(function (r) {
       var c = D.leaveCheck({ person: r.person, type: r.type, start: r.start, end: r.end, halfStart: r.halfStart, halfEnd: r.halfEnd }), b = D.balancesOf(person(r.person))[r.type];
       return '<li class="n-entry n-entry--static me-dec">' + api.avatar(person(r.person), 'n-avatar--sm') + '<span class="n-entry__t">' + esc(person(r.person).name) + ' · ' + esc(typeName(r.type)) + '<small class="n-entry__s">' + esc(day(r.start)) + (r.end > r.start ? ' to ' + esc(day(r.end)) : '') + ' · ' + esc(plural(r.days, 'day')) + (b ? ' · ' + esc(plural(b.available, 'day')) + ' left after' : '') + (r.note ? '<br>“' + esc(r.note) + '”' : '') + '</small></span><span class="me-end">' +
-        sbtn('Send back<span class="sr"> ' + esc(person(r.person).name) + '’s request</span>', 'data-mact="decide" data-v="leave|' + esc(r.id) + '|back"') + sbtn('Approve<span class="sr"> ' + esc(person(r.person).name) + '’s request</span>', 'data-mact="decide" data-v="leave|' + esc(r.id) + '|approve"', 'n-btn--primary') + '</span></li>';
+        sbtn('Send back<span class="sr"> ' + esc(person(r.person).name) + '’s request</span>', 'data-mact="decide" data-v="leave|' + esc(r.id) + '|back"') + sbtn('Approve<span class="sr"> ' + esc(person(r.person).name) + '’s request</span>', 'data-mact="decide" data-v="leave|' + esc(r.id) + '|approve"') + '</span></li>';
     }).concat(fixes.map(function (r) {
+      if (S.fixClosed(r)) return '<li class="n-entry n-entry--static me-dec">' + api.avatar(person(r.person), 'n-avatar--sm') + '<span class="n-entry__t">' + esc(person(r.person).name) + ' · attendance fix<small class="n-entry__s">' + esc(A.fmtDay(r.date)) + ' · ' + esc(A.changeText(r)) + '<br>November is closed for payroll, so this fix can’t be decided here. HR handles it.</small></span><span class="me-end">' + api.badge('Closed for payroll', 'plain') + '</span></li>';
       return '<li class="n-entry n-entry--static me-dec">' + api.avatar(person(r.person), 'n-avatar--sm') + '<span class="n-entry__t">' + esc(person(r.person).name) + ' · attendance fix<small class="n-entry__s">' + esc(A.fmtDay(r.date)) + ' · ' + esc(A.changeText(r)) + '<br>“' + esc(r.reason) + '”</small></span><span class="me-end">' +
-        sbtn('Send back<span class="sr"> ' + esc(person(r.person).name) + '’s fix</span>', 'data-mact="decide" data-v="fix|' + esc(r.id) + '|back"') + sbtn('Approve<span class="sr"> ' + esc(person(r.person).name) + '’s fix</span>', 'data-mact="decide" data-v="fix|' + esc(r.id) + '|approve"', 'n-btn--primary') + '</span></li>';
+        sbtn('Send back<span class="sr"> ' + esc(person(r.person).name) + '’s fix</span>', 'data-mact="decide" data-v="fix|' + esc(r.id) + '|back"') + sbtn('Approve<span class="sr"> ' + esc(person(r.person).name) + '’s fix</span>', 'data-mact="decide" data-v="fix|' + esc(r.id) + '|approve"') + '</span></li>';
     })), api.nEmpty('Nothing to decide', 'Time off and attendance fixes from your team show here.')));
-    var rv = plate(api, 'owed', 'Reviews you owe', list(owed.map(function (r) { var p = person(r.person); return row(esc(p.name), (r.mgr.state === 'draft' ? 'Draft saved' : r.mgr.state === 'sentback' ? 'Sent back by HR' : 'Not started') + ' · due ' + esc(day(P.cycle.managerDue)), sbtn((r.mgr.state === 'draft' ? 'Continue' : 'Write review') + '<span class="sr"> for ' + esc(p.name) + '</span>', 'data-mact="review" data-v="' + esc(r.id) + '"', r.mgr.state === 'draft' ? 'n-btn--secondary' : 'n-btn--primary')); }), '<p class="psec__p muted">All your reviews are in.</p>'));
+    var rv = plate(api, 'owed', 'Reviews you owe', list(owed.map(function (r) { var p = person(r.person); return row(esc(p.name), (r.mgr.state === 'draft' ? 'Draft saved' : r.mgr.state === 'sentback' ? 'Sent back by HR' : 'Not started') + ' · due ' + esc(day(P.cycle.managerDue)), sbtn((r.mgr.state === 'draft' || r.mgr.state === 'sentback' ? 'Continue' : 'Write review') + '<span class="sr"> for ' + esc(p.name) + '</span>', 'data-go="me-review-' + esc(r.person) + '"')); }), '<p class="psec__p muted">All your reviews are in.</p>'));
+    var hire = hiringPlates(api, true);
     var off = plate(api, 'offwk', 'Off this week', list(wk.map(function (r) { return who(api, r.person, esc(typeName(r.type)) + ' · ' + esc(day(r.start)) + (r.end > r.start ? ' to ' + esc(day(r.end)) : ''), api.badge(word(r.status), TONE[r.status])); }), '<p class="psec__p muted">Everyone is in this week.</p>'));
     var dir = plate(api, 'reps', 'Direct reports', list(reps.map(function (p) { var d = A.dayOf(p.id, D.today); return who(api, p.id, esc(p.position), api.badge(d.label, d.tone === 'success' ? 'success' : d.tone === 'danger' ? 'danger' : d.tone === 'warning' ? 'warning' : 'plain')); }), ''));
-    return top + '<div class="cols"><div class="col-main me-stack">' + ap + rv + '</div><div class="col-side me-stack">' + off + dir + '</div></div>';
+    return top + '<div class="cols"><div class="col-main me-stack">' + ap + hire + rv + '</div><div class="col-side me-stack">' + off + dir + '</div></div>';
+  }
+
+  /* offers waiting for the manager, interview scorecards owed, onboarding tasks the manager owns and Naya's welcome-kit question */
+  function hiringPlates(api, team) {
+    var offers = team ? S.offersForMe() : [], sc = S.scorecardsOwed(), tasks = team ? S.onboardTasks() : [], kit = team ? S.kitWaits() : [], out = '';
+    if (team) out += plate(api, 'offers', 'Offers to approve', list(offers.map(function (o) {
+      return '<li class="n-entry n-entry--static me-dec me-dec--plain"><span class="n-entry__t">' + esc(o.name) + ' · ' + esc(o.designation) + '<small class="n-entry__s">Joins ' + esc(day(o.joinDate)) + ' · CTC ' + (o.inBand ? 'inside' : 'outside') + ' the job’s approved band · made by ' + esc(o.madeBy) + '<br>You approve as ' + esc(lc(o.role)) + (o.next ? '; then ' + esc(o.next) : '; then HR sends the letter') + '</small></span><span class="me-end">' +
+        sbtn('Send back<span class="sr"> ' + esc(o.name) + '’s offer</span>', 'data-mact="offer" data-v="' + esc(o.cid) + '|back"') + sbtn('Approve<span class="sr"> ' + esc(o.name) + '’s offer</span>', 'data-mact="offer" data-v="' + esc(o.cid) + '|approve"') + '</span></li>';
+    }), '<p class="psec__p muted">No offers wait for you.</p>'), offers.length ? api.badge(String(offers.length), 'plain') : '');
+    if (team || sc.length) out += plate(api, 'cards', 'Interview scorecards', list(sc.map(function (x) {
+      return row(esc(x.name) + ' · ' + esc(x.round), esc(x.job) + ' · interviewed ' + esc(day(x.date)) + ' · ' + (x.late ? esc(plural(x.late, 'working day')) + ' late' : 'due ' + esc(day(x.due))), '<span class="me-end">' + (x.late ? api.badge('Late', 'danger') : '') + sbtn('Write scorecard<span class="sr"> for ' + esc(x.name) + '</span>', 'data-mact="score" data-v="' + esc(x.iv) + '"') + '</span>');
+    }), '<p class="psec__p muted">You owe no scorecards.</p>'), sc.length ? api.badge(String(sc.length), 'plain') : '');
+    if (team) out += plate(api, 'onb', 'New joiners', list(kit.map(function (k) {
+      return row('Naya is waiting on you for ' + esc(k.name), 'Confirm the tools ' + esc(k.name.split(' ')[0]) + ' needs, so Naya can draft the accounts request. Starts ' + esc(day(k.start)) + '.', sbtn('Confirm tools<span class="sr"> for ' + esc(k.name) + '</span>', 'data-mact="kit" data-v="' + esc(k.jid) + '"'));
+    }).concat(tasks.map(function (t) {
+      var late = t.task.due < D.today;
+      return row(esc(t.task.text), esc(t.joiner) + ' · starts ' + esc(day(t.start)) + ' · due ' + esc(day(t.task.due)), '<span class="me-end">' + (late ? api.badge('Overdue', 'danger') : '') + sbtn('Mark done<span class="sr">: ' + esc(t.task.text) + ' for ' + esc(t.joiner) + '</span>', 'data-mact="obtask" data-v="' + esc(t.jid) + '|' + esc(t.task.id) + '"') + '</span>');
+    })), '<p class="psec__p muted">No onboarding tasks for you.</p>'), (tasks.length + kit.length) ? api.badge(String(tasks.length + kit.length), 'plain') : '');
+    return out;
   }
 
   /* ---------- dialogs ---------- */
   function dialogFor(api) {
     var ms = api.ms, d = ms.dlg || {}, e = d.err || {};
-    if (ms.dialog === 'sign') { var doc = X.byId(d.id); if (!doc) return gone(api, 'This letter was withdrawn. There is nothing to sign.');
-      return api.dialog('Sign ' + lc(doc.title), '<form data-mform="sign" novalidate><div class="n-dialog__body"><p>Signing records your name, today’s date and that you read the letter. HR sees it straight away. A signature can’t be undone; ask HR if something is wrong.</p>' +
-        '<label class="n-check"><input type="checkbox" name="attest"' + (d.attest ? ' checked' : '') + (e.attest ? ' aria-invalid="true" aria-describedby="me-at-e-' + api.uid + '"' : '') + '><span>I have read the ' + esc(lc(doc.title)) + '<small>Signed as ' + esc(viewer().name) + '</small></span></label>' + (e.attest ? '<p class="n-error" id="me-at-e-' + api.uid + '">' + esc(e.attest) + '</p>' : '') + errText(e._) + '</div>' + api.formFoot('Sign') + '</form>'); }
     if (ms.dialog === 'goal') { var g = P.goal(d.id), last = g.checkins[g.checkins.length - 1], val = d.value != null ? d.value : g.progress;
       return api.dialog('Check in', '<form data-mform="goal" novalidate><div class="n-dialog__body"><p><b>' + esc(g.title) + '</b></p><div class="n-form-grid"><div class="n-slider" data-me-slider><label class="n-label" for="me-sl-' + api.uid + '">Progress</label><div class="n-slider__track"><span class="n-slider__bubble" aria-hidden="true"></span><input type="range" id="me-sl-' + api.uid + '" name="value" min="0" max="100" step="5" value="' + (+val) + '" aria-describedby="me-sl-h-' + api.uid + '"></div><div class="n-slider__ends" aria-hidden="true"><span>0%</span><span>100%</span></div><span class="n-hint" id="me-sl-h-' + api.uid + '">Last check-in ' + (last ? last.value + '% on ' + esc(day(last.date)) : 'none yet') + '. Steps of 5%.</span></div>' +
         api.field('note', 'What changed', 'textarea', d.note || '', { required: true, error: e.note, rows: 3 }) + '</div>' + errText(e._) + '</div>' + api.formFoot('Save check-in') + '</form>'); }
+    if (ms.dialog === 'offer') { var o = S.offersForMe().filter(function (x) { return x.cid === d.cid; })[0]; if (!o) return gone(api, 'This offer isn’t waiting for you any more.'); var bk = d.action === 'back';
+      return api.dialog((bk ? 'Send back ' : 'Approve ') + o.name.split(' ')[0] + '’s offer?', '<form data-mform="offer" novalidate><div class="n-dialog__body">' + kv([['Candidate', esc(o.name)], ['Role', esc(o.designation)], ['Joins', esc(day(o.joinDate))], ['Annual pay (CTC)', '<span class="n-mono">₹ •• •••••</span> <span class="muted">' + (o.inBand ? 'Inside' : 'Outside') + ' the job’s approved band. HR and Finance see the amount.</span>']]) +
+        '<p>' + esc(bk ? 'The offer goes back to ' + o.madeBy + ' as a draft with your note. Nothing reaches ' + o.name + '.' : o.next ? 'You approve as ' + lc(o.role) + '. The offer goes to ' + o.next + ' next. Nothing reaches ' + o.name + ' yet.' : 'You approve as ' + lc(o.role) + '. The offer is fully approved and HR can send the letter.') + ' You can undo it right after.</p>' +
+        (bk ? api.field('note', 'Note for ' + o.madeBy, 'textarea', d.note || '', { required: true, error: e.note, rows: 3 }) : '') + errText(e._) + '</div>' + api.formFoot(bk ? 'Send back' : 'Approve offer') + '</form>'); }
+    if (ms.dialog === 'score') { var x = S.scorecardsOwed().filter(function (y) { return y.iv === d.id; })[0]; if (!x) return gone(api, 'This scorecard is no longer owed.'); var sv = d.vals || {};
+      var opts = [['', 'Choose a score']].concat(D.hiring.scale.map(function (k) { return [String(k[0]), k[0] + ' · ' + k[1]]; }), [['na', 'Not applicable']]);
+      return api.dialog('Scorecard for ' + x.name, '<form data-mform="score" novalidate><div class="n-dialog__body"><p>' + esc(x.round) + ' interview, ' + esc(day(x.date)) + ' · ' + esc(x.job) + '. HR and the hiring team see it as yours.</p><div class="n-form-grid">' +
+        x.comps.map(function (k) { return api.field('c_' + k[0], k[1], 'select', sv['c_' + k[0]] || '', { options: opts, error: e[k[0]] }); }).join('') +
+        api.field('rec', 'Recommendation', 'select', sv.rec || '', { options: [['', 'Choose']].concat(D.hiring.recs.map(function (r) { return [r[0], r[1]]; })), error: e.rec }) +
+        api.field('note', 'Notes (optional)', 'textarea', sv.note || '', { rows: 3 }) + '</div>' + errText(e._) + '</div>' + api.formFoot('Submit scorecard') + '</form>', '', 'n-dialog--wide'); }
+    if (ms.dialog === 'kit') { var k = S.kitWaits().filter(function (y) { return y.jid === d.id; })[0]; if (!k) return gone(api, 'Naya isn’t waiting on you for this any more.');
+      return api.dialog('Confirm the tools for ' + k.name + '?', '<form data-mform="kit" novalidate><div class="n-dialog__body"><p>Naya drafts the accounts request for the IT desk with the standard tools for the role. ' + esc(k.name.split(' ')[0]) + ' starts ' + esc(day(k.start)) + '. Nothing is sent until HR reviews the drafts.</p>' + errText(e._) + '</div>' + api.formFoot('Confirm tools') + '</form>'); }
     if (ms.dialog === 'decide') { var isLeave = d.kind === 'leave', r = isLeave ? D.timeoff.requests.filter(function (x) { return x.id === d.id; })[0] : A.requestById(d.id); if (!r) return gone(api, 'This request is no longer here.'); var p = person(r.person), back = d.action === 'back';
       var what = isLeave ? typeName(r.type) + ', ' + day(r.start) + (r.end > r.start ? ' to ' + day(r.end) : '') + ', ' + plural(r.days, 'day') : 'Attendance fix for ' + A.fmtDay(r.date) + ': ' + A.changeText(r);
       var cons = back ? p.first + ' sees your note and can send a new request.' : isLeave ? 'The days come off ' + p.first + '’s balance and show on the team calendar.' : p.first + '’s ' + A.fmtDay(r.date) + ' changes in the timesheet HR uses for payroll.';
       return api.dialog((back ? 'Send back ' : 'Approve ') + p.first + '’s ' + (isLeave ? 'time off' : 'fix'), '<form data-mform="decide" novalidate><div class="n-dialog__body"><p><b>' + esc(p.name) + '</b><br>' + esc(what) + '</p><p>' + esc(cons) + ' You can undo it right after.</p>' +
         api.field('note', back ? 'Note for ' + p.first : 'Note (optional)', 'textarea', d.note || '', { required: back, error: e.note, rows: 2 }) + errText(e._) + '</div>' + api.formFoot(back ? 'Send back' : 'Approve') + '</form>'); }
-    if (ms.dialog === 'review') { var rr = P.reviewOf(d.id); if (!rr) return gone(api, 'This review is no longer here.'); var pp = person(rr.person), m = d.vals || { ratings: rr.mgr.ratings || {}, na: rr.mgr.na || {}, answers: rr.mgr.answers || {}, overall: rr.mgr.overall };
-      var opts = [['', 'Choose']].concat(P.RATINGS.map(function (x) { return [String(x[0]), x[0] + ' · ' + x[1]]; }), [['na', 'Not applicable']]);
-      return api.dialog('Review for ' + pp.name, '<form data-mform="review" novalidate><div class="n-dialog__body"><p class="muted">' + esc(P.cycle.name) + ' · due ' + esc(day(P.cycle.managerDue)) + '. ' + esc(pp.first) + ' sees the final rating on ' + esc(day(P.cycle.shareOn)) + '.</p><div class="n-form-grid">' +
-        P.COMPETENCIES.map(function (c) { return api.field('c_' + c.id, c.name, 'select', m.na && m.na[c.id] ? 'na' : String(m.ratings && m.ratings[c.id] || ''), { options: opts, error: e[c.id] }); }).join('') +
-        P.QUESTIONS.filter(function (q) { return q.required; }).map(function (q) { return api.field(q.id, q.q.replace('you', pp.first).replace('your', pp.first + '’s'), 'textarea', strip(m.answers && m.answers[q.id]), { required: true, error: e[q.id], rows: 3 }); }).join('') +
-        api.field('overall', 'Overall rating', 'select', String(m.overall || ''), { options: [['', 'Choose']].concat(P.RATINGS.map(function (x) { return [String(x[0]), x[0] + ' · ' + x[1]]; })), error: e.overall }) + '</div>' + errText(e._) + '</div>' +
-        '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="rvdraft">Save draft</button><button type="submit" class="n-btn n-btn--primary">Submit review</button></div></form>', '', 'n-dialog--wide'); }
     return '';
   }
   function gone(api, msg) { var ms = api.ms; ms.dialog = null; ms.dlg = null; setTimeout(function () { api.rerender(ms.from || '.title'); api.toast(msg); }, 0); return ''; }
-  function reviewData(f) {
-    var o = vals(f), data = { ratings: {}, na: {}, answers: {}, overall: o.overall ? +o.overall : null };
-    P.COMPETENCIES.forEach(function (c) { var x = o['c_' + c.id]; if (x === 'na') data.na[c.id] = true; else if (x) data.ratings[c.id] = +x; });
-    P.QUESTIONS.forEach(function (q) { if (o[q.id] != null) data.answers[q.id] = o[q.id].trim() ? '<p>' + esc(o[q.id].trim()) + '</p>' : ''; });
-    return data;
+
+  /* ---------- a direct report's review: the same page HR uses (window.NayaPerfReview), written as the manager ---------- */
+  var REV = { base: 'me-review-' };
+  function revId(api, arg) { var a = arg != null ? String(arg) : api.st.route.split('-').slice(1).join('-'); return a.indexOf('review-') === 0 ? a.slice(7) : null; }
+  function reviewScreen(api, id) {
+    var ok = P.canOpen(id), R = window.NayaPerfReview;
+    if (ok.error || !R) return '<section class="screen me" aria-label="Review">' + api.head('Review', null, { back: true }) + plate(api, 'norev', 'You can’t open this review', alert('danger', esc(ok.error || 'Reviews are not available.'), 'alert', api) +
+      '<div class="me-actions">' + (D.can('me.team') ? sbtn('Open your team', 'data-go="me-team"') : sbtn('Back to Home', 'data-go="me-home"')) + '</div>') + '</section>';
+    return R.page(api, id, REV);
   }
 
   /* ---------- module ---------- */
   var PANELS = { home: homeTab, pay: payTab, timeoff: timeoffTab, attendance: attendanceTab, growth: growthTab, documents: docsTab, profile: profileTab, team: teamTab };
   var fresh = function () { return { type: 'casual', start: '2026-12-07', end: '2026-12-07', halfStart: false, halfEnd: false, note: '' }; };
   /* a refusal as a sentence: the data layer's message, else its error when that is a sentence, else a plain line for the code */
-  var CODE_MSG = { locked: 'November attendance is closed because the run is locked.', changed: 'It changed since, so nothing was undone.', task: 'HR handles this one in payroll.', decided: 'Someone already decided this.', unknown: 'This is no longer here.' };
-  function why(r, fb) { if (!r) return fb || ''; if (r.message) return r.message; var e = r.error; return typeof e === 'string' && / /.test(e) ? e : CODE_MSG[e] || fb || 'That didn’t work. Nothing was changed.'; }
+  var CODE_MSG = { locked: S.LOCKED, changed: 'It changed since, so nothing was undone.', task: 'HR handles this one in payroll.', decided: 'Someone already decided this.', unknown: 'This is no longer here.' };
+  function why(r, fb) { if (!r) return fb || ''; if (r.error === 'locked') return S.LOCKED; if (r.message) return r.message; var e = r.error; return typeof e === 'string' && / /.test(e) ? e : CODE_MSG[e] || fb || 'That didn’t work. Nothing was changed.'; }
   function undoToast(api, msg, undo, after, sel) {
     api.toast(msg, 'Undo', function () { var u = undo(); if (u && u.error) { api.toast(why(u, CODE_MSG.changed)); return; } if (after) after(); api.rerender(sel); api.toast('Undone.'); });
   }
@@ -250,26 +309,32 @@
     id: 'me', label: 'My space', icon: 'home',
     keywords: 'me my self service home payslip pay balance leave time off attendance check in check out goals review documents sign profile address team approvals',
     state: function () { return { tab: 'home', slip: null, lv: fresh(), lvErr: null, fx: { date: '', fin: '', fout: '', reason: '' }, fxErr: null, ct: null, ctErr: null, sr: {}, srErr: null, dialog: null, dlg: null, from: null }; },
-    title: function (api, arg) { var t = String(arg || '').split('-')[0], x = S.tabs().filter(function (y) { return y[0] === t; })[0], base = D.persona === 'hr' ? 'My space' : 'Home'; return x && t !== 'home' ? x[1] : base; },
+    title: function (api, arg) { var rid = revId(api, arg || ''); if (rid) { var rp = person(rid); return rp ? rp.name + ', review' : 'Review'; } var did = docId(api, arg || ''), dd = did && X.byId(did); if (did) return dd ? dd.title : 'Document'; var t = String(arg || '').split('-')[0], x = S.tabs().filter(function (y) { return y[0] === t; })[0], base = D.persona === 'hr' ? 'My space' : 'Home'; return x && t !== 'home' ? x[1] : base; },
     palette: function () { return S.tabs().filter(function (t) { return t[0] !== 'home'; }).map(function (t) { return { label: (D.persona === 'hr' ? 'My ' : 'My ') + t[1].toLowerCase(), kind: 'Page', icon: { pay: 'pay', timeoff: 'leave', attendance: 'clock', growth: 'target', documents: 'file', profile: 'user', team: 'people' }[t[0]] || 'home', group: 'My space', keywords: 'me my self ' + t[1], go: 'me-' + t[0] }; }); },
     render: function (api, arg) {
+      var rid = revId(api, arg || ''); if (rid) return reviewScreen(api, rid);
+      var did = docId(api, arg || ''); if (did) { api.ms.tab = 'documents'; if (api.ms.signFor !== did) { api.ms.signFor = did; api.ms.signErr = null; api.ms.signTick = false; } return docPage(api, did); }
       var ms = api.ms, t = String(arg || '').split('-')[0], tabs = S.tabs(), ids = tabs.map(function (x) { return x[0]; });
-      if (ids.indexOf(t) > -1) ms.tab = t; else if (!t) ms.tab = 'home';
-      if (ids.indexOf(ms.tab) < 0) ms.tab = 'home';
+      if (ids.indexOf(t) > -1) { ms.tab = t; if (String(arg) !== t) api.route('me-' + t); }
+      else { ms.tab = 'home'; if (t) api.route('me'); } /* an unknown sub-route (#me-xyz) shows Home, and the address says so */
       var v = viewer(), hr = D.persona === 'hr';
       var title = ms.tab === 'home' ? (hr ? 'My space' : 'Hi, ' + (v.first || v.name.split(' ')[0])) : tabs.filter(function (x) { return x[0] === ms.tab; })[0][1];
       var sub = ms.tab === 'home' ? v.position + ' · ' + v.department + ' · ' + day(D.today) : v.name + ' · ' + v.position;
       return '<section class="screen me" aria-label="' + esc(hr ? 'My space' : 'Home') + '">' + api.head(title, sub) + api.tabs('tab', tabs, ms.tab, (hr ? 'My space' : 'Home') + ' sections', 'me-tabs') + api.tabpanel('tab', ms.tab, PANELS[ms.tab](api)) + '</section>';
     },
-    overlay: function (api) { return dialogFor(api); },
+    overlay: function (api) { var rid = revId(api); if (rid && window.NayaPerfReview && P.canOpen(rid).ok) { var o = NayaPerfReview.overlay(api, rid); if (o) return o; } return dialogFor(api); },
+    closed: function (api) { if (window.NayaPerfReview) NayaPerfReview.closed(api); },
     after: function (api) {
-      var ms = api.ms, v = viewer();
+      var ms = api.ms, v = viewer(), rid = revId(api);
+      if (rid) { if (window.NayaPerfReview && P.canOpen(rid).ok) NayaPerfReview.after(api, rid, REV); return; }
+      if (window.NayaViewer) api.root.querySelectorAll('.n-viewer').forEach(function (el) { NayaViewer(el); });
       if (ms.tab === 'attendance' && window.NayaChart) { var fig = api.root.querySelector('.me-heat'); if (fig) NayaChart.heat(fig, { values: heatValues(v.id), firstWeekday: 6 }); }
       var sl = api.root.querySelector('[data-me-slider]');
       if (sl) { var inp = sl.querySelector('input'), bub = sl.querySelector('.n-slider__bubble'), up = function () { bub.textContent = inp.value + '%'; sl.style.setProperty('--v', inp.value + '%'); }; up(); inp.addEventListener('input', up); }
     },
     act: function (api, name, v, el) {
-      var ms = api.ms, me = viewer();
+      var ms = api.ms, me = viewer(), rid = revId(api);
+      if (rid && window.NayaPerfReview && P.canOpen(rid).ok && NayaPerfReview.act(api, name, v, el, rid)) return;
       if (name === 'tab') { ms.tab = v; api.route('me-' + v); api.focusNext(); api.rerender('[data-mact="tab"][role="tab"][data-v="' + v + '"]'); return; }
       if (name === 'slip') { ms.slip = v; api.rerender('[data-mact="slip"][data-v="' + v + '"]'); return; }
       if (name === 'askhr') { api.st.chatDraft = v; api.go('chat'); var i = api.root.querySelector('.n-composer input'); if (i) { i.value = v; i.focus(); } return; }
@@ -282,15 +347,15 @@
         var c = S.cancelLeave(me.id, v); if (c.error) { api.toast(why(c)); return; }
         api.rerender('[data-me-sum]'); undoToast(api, 'Cancelled your ' + typeName(c.request.type).toLowerCase() + ' request.', c.undo, null, '[data-mact="cancelleave"][data-v="' + v + '"]'); return;
       }
-      if (name === 'sign') { ms.dialog = 'sign'; ms.dlg = { id: v, attest: false, err: {} }; ms.from = '[data-mact="sign"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
+      if (name === 'offer') { var op = v.split('|'); ms.dialog = 'offer'; ms.dlg = { cid: op[0], action: op[1], note: '', err: {} }; ms.from = '[data-mact="offer"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
+      if (name === 'score') { ms.dialog = 'score'; ms.dlg = { id: v, err: {} }; ms.from = '[data-mact="score"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
+      if (name === 'kit') { ms.dialog = 'kit'; ms.dlg = { id: v, err: {} }; ms.from = '[data-mact="kit"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
+      if (name === 'obtask') {
+        var tp = v.split('|'), tk = S.setOnboardTask(tp[0], tp[1], true); if (tk.error) { api.toast(why(tk)); return; }
+        api.rerender('[aria-labelledby^="me-onb"] h2, [data-mact="tab"][data-v="team"]'); undoToast(api, 'Done: ' + tk.task.text + ' for ' + tk.joiner.name + '. HR sees it ticked.', tk.undo, null, '[data-mact="obtask"][data-v="' + v + '"]'); return;
+      }
       if (name === 'goal') { ms.dialog = 'goal'; ms.dlg = { id: v, err: {} }; ms.from = '[data-mact="goal"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
       if (name === 'decide') { var p = v.split('|'); ms.dialog = 'decide'; ms.dlg = { kind: p[0], id: p[1], action: p[2], note: '', err: {} }; ms.from = '[data-mact="tab"][data-v="team"]'; api.focusNext(); api.render(); return; }
-      if (name === 'review') { ms.dialog = 'review'; ms.dlg = { id: v, err: {} }; ms.from = '[data-mact="review"][data-v="' + v + '"]'; api.focusNext(); api.render(); return; }
-      if (name === 'rvdraft') {
-        var f = el.closest('form'), data = reviewData(f), s = P.saveDraft(ms.dlg.id, data, me.name), pn = person(P.reviewOf(ms.dlg.id).person).name;
-        if (s.error || s.errors) { ms.dlg.err = s.errors || { _: why(s) }; ms.dlg.vals = data; api.rerender('[aria-invalid="true"], .n-dialog h2'); return; }
-        ms.dialog = null; ms.dlg = null; api.rerender(ms.from); api.toast('Draft saved for ' + pn + '.'); return;
-      }
       if (name === 'upload') {
         var u = S.recordUpload(me.id, v); if (u.error) { api.toast(why(u)); return; }
         api.rerender('[data-mact="tab"][data-v="documents"]'); undoToast(api, 'Recorded your ' + lc(u.request.typeLabel) + '. HR checks it next.', u.undo, null, '[data-mact="upload"][data-v="' + v + '"]'); return;
@@ -301,7 +366,8 @@
       }
     },
     submit: function (api, name, f) {
-      var ms = api.ms, me = viewer(), o = vals(f);
+      var ms = api.ms, me = viewer(), o = vals(f), rid = revId(api);
+      if (rid && window.NayaPerfReview && P.canOpen(rid).ok && NayaPerfReview.submit(api, name, f, rid)) return;
       if (name === 'leave') {
         ms.lv = { type: o.type, start: o.start, end: o.end, halfStart: !!o.halfStart, halfEnd: o.end && o.end !== o.start ? !!o.halfEnd : false, note: o.note || '' };
         var r = S.requestLeave(me.id, ms.lv);
@@ -335,15 +401,34 @@
         undoToast(api, 'Saved: ' + c.changed.join(', ').toLowerCase() + '. HR sees the change.', c.undo, null, '[data-mform="contact"] [type="submit"]'); return;
       }
       if (name === 'sign') {
-        var d = ms.dlg; d.attest = !!o.attest;
-        if (!d.attest) { d.err = { attest: 'Tick the box to confirm you read the letter.' }; api.rerender('[name="attest"]'); return; }
-        var g = S.sign(me.id, d.id, true); if (g.error) { d.err = { _: why(g) }; api.rerender('.n-dialog h2'); return; }
-        ms.dialog = null; ms.dlg = null; api.rerender('[data-mact="tab"][data-v="documents"]'); api.toast('Signed. HR sees the signed ' + lc(g.doc.title) + ' now.'); return;
+        var sid = docId(api); ms.signTick = !!o.attest;
+        if (!o.attest) { ms.signErr = { attest: 'Tick the box to confirm you read the letter.' }; api.rerender('[name="attest"]'); return; }
+        var g = S.sign(me.id, sid, true); if (g.error) { ms.signErr = { _: why(g) }; api.rerender('[data-mform="sign"] [type="submit"]'); return; }
+        ms.signErr = null; ms.signTick = false; api.rerender('.title'); api.toast('Signed. HR sees the signed ' + lc(g.doc.title) + ' now.'); return;
       }
       if (name === 'goal') {
         var gd = ms.dlg, k = P.checkIn(gd.id, o.value, o.note, me.name);
         if (k.errors || k.error) { gd.value = o.value; gd.note = o.note; gd.err = k.errors || { _: why(k) }; api.rerender('[aria-invalid="true"], .n-dialog h2'); return; }
         var from = ms.from; ms.dialog = null; ms.dlg = null; api.rerender(from); undoToast(api, 'Check-in saved at ' + o.value + '%.', k.undo, null, from); return;
+      }
+      if (name === 'offer') {
+        var od = ms.dlg, oname = (D.hiring.cand[od.cid] || {}).name, ores = od.action === 'back' ? S.sendBackOffer(od.cid, o.note) : S.approveOffer(od.cid);
+        if (ores.errors || ores.error) { od.note = o.note; od.err = ores.errors || { _: why(ores) }; api.rerender('[aria-invalid="true"], .n-dialog .n-error, .n-dialog h2'); return; }
+        ms.dialog = null; ms.dlg = null; api.rerender('[aria-labelledby^="me-offers"] h2');
+        undoToast(api, od.action === 'back' ? 'Sent ' + oname + '’s offer back with your note.' : ores.done ? 'Approved ' + oname + '’s offer. HR can send the letter.' : 'Approved ' + oname + '’s offer. It goes to the next approver.', ores.undo, null, '[aria-labelledby^="me-offers"] h2'); return;
+      }
+      if (name === 'score') {
+        var sd = ms.dlg, sx = S.scorecardsOwed().filter(function (y) { return y.iv === sd.id; })[0]; if (!sx) { ms.dialog = null; api.rerender('.title'); api.toast('This scorecard is no longer owed.'); return; }
+        var rt = {}; sx.comps.forEach(function (k) { var val = o['c_' + k[0]]; if (val === 'na') rt[k[0]] = null; else if (val) rt[k[0]] = +val; });
+        var sres = S.submitScorecard(sd.id, { ratings: rt, rec: o.rec, note: o.note });
+        if (sres.error) { sd.vals = o; sd.err = sres.errors ? Object.assign({ _: sres.error }, sres.errors) : { _: why(sres) }; api.rerender('[aria-invalid="true"], .n-dialog .n-error, .n-dialog h2'); return; }
+        ms.dialog = null; ms.dlg = null; api.rerender('[aria-labelledby^="me-cards"] h2');
+        undoToast(api, 'Scorecard for ' + sx.name + ' submitted. The hiring team sees it now.', sres.undo, null, '[aria-labelledby^="me-cards"] h2'); return;
+      }
+      if (name === 'kit') {
+        var kd = ms.dlg, kres = S.answerKit(kd.id);
+        if (kres.error) { kd.err = { _: why(kres) }; api.rerender('.n-dialog .n-error, .n-dialog h2'); return; }
+        ms.dialog = null; ms.dlg = null; api.rerender('[aria-labelledby^="me-onb"] h2'); api.toast('Confirmed. Naya goes on with ' + kres.joiner.name.split(' ')[0] + '’s welcome kit; HR reviews the drafts.'); return;
       }
       if (name === 'decide') {
         var dd = ms.dlg, res = dd.kind === 'leave' ? S.decideLeave(dd.id, dd.action, o.note, me.name) : A.decide(dd.id, dd.action, o.note, me.name);
@@ -351,11 +436,6 @@
         var pn2 = person(res.request.person).first; ms.dialog = null; ms.dlg = null; api.rerender('[data-mact="tab"][data-v="team"]');
         var un = dd.kind === 'leave' ? res.undo : function () { return A.undoDecide(res.snap); };
         undoToast(api, (dd.action === 'approve' ? 'Approved ' : 'Sent back ') + pn2 + '’s ' + (dd.kind === 'leave' ? 'time off.' : 'attendance fix.'), un, null, '[data-mact="tab"][data-v="team"]'); return;
-      }
-      if (name === 'review') {
-        var rd = reviewData(f), rs = P.submit(ms.dlg.id, rd, me.name), who2 = person(P.reviewOf(ms.dlg.id).person).name;
-        if (rs.errors || rs.error) { ms.dlg.vals = rd; ms.dlg.err = rs.errors || { _: why(rs) }; api.rerender('[aria-invalid="true"], .n-dialog h2'); return; }
-        ms.dialog = null; ms.dlg = null; api.rerender('[data-mact="tab"][data-v="team"]'); api.toast('Review for ' + who2 + ' submitted to calibration.'); return;
       }
     },
     change: function (api, name, el) { if (name === 'leave') live(api, el.closest ? el.closest('form') || el : el); },

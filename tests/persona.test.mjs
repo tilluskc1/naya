@@ -137,3 +137,19 @@ test('Naya refuses other people’s pay outside HR and says who to ask', () => {
   assert.equal(D.chat.reply('What is Pooja Nair leave balance?').intent, 'balance', 'but does see a report’s leave');
   assert.ok(D.chat.starters('me').prompts.every(s => !/run|lock|approve|salar/i.test(s)));
 });
+
+test('reviews by persona: Rahul opens and writes only his reports’ reviews, as himself; Pooja opens none (F22)', () => {
+  const D = load(), P = D.perf;
+  D.setPersona('manager');
+  assert.ok(P.canOpen('irfan-das').ok);
+  assert.match(P.canOpen('ishita').error, /only for people who report to you/);
+  const r = P.reviewOf('irfan-das'), d = { ratings: r.mgr.ratings, na: r.mgr.na, answers: { q1: '<p>Kept exports on time</p>' }, overall: null };
+  assert.ok(P.saveDraft('irfan-das', d, D.me.name).ok);
+  assert.equal(r.mgr.history[r.mgr.history.length - 1].by, 'Rahul Iyer');
+  assert.ok(P.saveDraft('ishita', d, D.me.name).error, 'another manager’s report is refused in data');
+  assert.equal(P.selfView('irfan-das', 'rahul').visible, false, 'Irfan’s unsubmitted self review stays hidden from Rahul');
+  D.setPersona('employee');
+  assert.ok(P.canOpen('riya-bhat').error);
+  D.setPersona('hr');
+  assert.ok(P.canOpen('ishita').ok);
+});

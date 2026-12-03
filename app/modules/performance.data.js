@@ -204,7 +204,7 @@
   }
   var guard = function (r) { if (!inCycle(r)) return 'This person is not in the H2 2026 review.'; if (calClosed(r)) return deptOf(r) + ' calibration is closed. Reopen it to change this review.'; return null; };
   function saveDraft(id, data, by) {
-    var r = reviews[id], g = guard(r); if (g) return { error: g };
+    var r = reviews[id], g = guard(r) || writeGuard(r); if (g) return { error: g };
     if (r.mgr.state === 'submitted') return { error: 'This review is submitted. Reopen it to change it.' };
     var before = stamp(r.mgr); apply(r, data); if (r.mgr.state === 'notstarted' || r.mgr.state === 'sentback') r.mgr.state = 'draft';
     var hx = { what: 'Draft saved', by: by || D.me.name, at: day(D.today) }; r.mgr.history.push(hx);
@@ -215,7 +215,7 @@
     } };
   }
   function submit(id, data, by) {
-    var r = reviews[id], g = guard(r); if (g) return { error: g };
+    var r = reviews[id], g = guard(r) || writeGuard(r); if (g) return { error: g };
     if (r.mgr.state === 'submitted') return { error: 'This review is already submitted.' };
     var merged = copy(r.mgr); ['ratings', 'na', 'answers'].forEach(function (k) { if (data && data[k]) merged[k] = data[k]; }); if (data && data.overall !== undefined) merged.overall = data.overall;
     var errs = errorsOf(merged); if (Object.keys(errs).length) return { errors: errs };
@@ -226,7 +226,7 @@
     return { ok: true, undo: function () { if (r.mgr.state !== 'submitted' || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
   function reopen(id, reason, by) {
-    var r = reviews[id], g = guard(r); if (g) return { error: g };
+    var r = reviews[id], g = guard(r) || hrGuard('reopen a submitted review'); if (g) return { error: g };
     if (r.mgr.state !== 'submitted') return { error: 'Only a submitted review can be reopened.' };
     if (!String(reason || '').trim()) return { errors: { reason: 'Say why you are reopening it. The manager sees this reason.' } };
     var before = stamp(r.mgr), hx = { what: 'Reopened', by: by || D.me.name, at: day(D.today), note: reason.trim() }; r.mgr.state = 'draft'; r.mgr.history.push(hx);
@@ -234,7 +234,7 @@
     return { ok: true, undo: function () { if (r.mgr.state !== 'draft' || r.mgr.history[r.mgr.history.length - 1] !== hx || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
   function sendBack(id, noteText, by) {
-    var r = reviews[id], g = guard(r); if (g) return { error: g };
+    var r = reviews[id], g = guard(r) || hrGuard('send a review back'); if (g) return { error: g };
     if (r.mgr.state !== 'submitted') return { error: 'Only a submitted review can be sent back.' };
     if (!String(noteText || '').trim()) return { errors: { note: 'Write what ' + person(r.managerId).name.split(' ')[0] + ' needs to change. A note is required.' } };
     var before = stamp(r.mgr); r.mgr.state = 'sentback'; r.mgr.backNote = noteText.trim(); r.mgr.history.push({ what: 'Sent back', by: by || D.me.name, at: day(D.today), note: noteText.trim() });
@@ -242,22 +242,49 @@
     return { ok: true, undo: function () { if (r.mgr.state !== 'sentback' || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
 
+  /* ---------- the self review as someone else may read it ----------
+     An unsubmitted self review belongs to its author: anyone else (HR, the manager) gets its status and due date, never
+     its draft answers or scores. Every screen and Naya read the self review through this, not through r.self. */
+  function selfView(id, viewerId) {
+    var r = reviews[id]; if (!inCycle(r)) return null;
+    var s = r.self, mine = viewerId != null && viewerId === r.person;
+    if (s.state === 'submitted' || mine) return { state: s.state, at: s.at, due: cycle.selfDue, visible: true, ratings: copy(s.ratings || {}), na: copy(s.na || {}), answers: copy(s.answers || {}), overall: s.overall || null };
+    return { state: s.state, at: null, due: cycle.selfDue, visible: false, ratings: {}, na: {}, answers: { q1: '', q2: '', q3: '' }, overall: null };
+  }
+
+  /* ---------- who may write: the review's own manager, or HR (as a stand-in) ---------- */
+  var isHr = function () { return !D.persona || D.persona === 'hr'; };
+  var viewerId = function () { return D.viewer ? D.viewer().id : (D.me && D.me.id); };
+  function writeGuard(r) { if (isHr() || (r && r.managerId === viewerId())) return null; return 'Only ' + (r && person(r.managerId) ? person(r.managerId).name : 'the manager') + ' or HR can change this review.'; }
+  var hrGuard = function (what) { return isHr() ? null : 'Only HR can ' + what + '.'; };
+  /* can the signed-in person open this review page? HR: anyone. A manager: their own direct reports in the cycle. */
+  function canOpen(id) {
+    var r = reviews[id], p = person(id);
+    if (!r || !p) return { error: 'There is no review for this person.' };
+    if (isHr()) return { ok: true };
+    if (r.managerId !== viewerId()) return { error: 'You can open reviews only for people who report to you.' };
+    if (!inCycle(r)) return { error: p.name + ' is not in the ' + cycle.name + ': ' + lcFirst(r.reason) + '.' };
+    return { ok: true };
+  }
+  var lcFirst = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
+
   /* ---------- Naya's draft summary: read from the written answers, never a rating ---------- */
   var strip = function (s) { return String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); };
   function draftSummary(id) {
     var r = reviews[id]; if (!inCycle(r)) return null;
-    var p = person(id), s1 = strip(r.self.answers.q1), m1 = strip(r.mgr.answers.q1), m2 = strip(r.mgr.answers.q2) || strip(r.self.answers.q2);
+    var sv = selfView(id, null); /* the summary goes into the manager review: only a submitted self review may be quoted */
+    var p = person(id), s1 = strip(sv.answers.q1), m1 = strip(r.mgr.answers.q1), m2 = strip(r.mgr.answers.q2) || strip(sv.answers.q2);
     if (!s1 && !m1) return null;
     var lead = (m1 || s1).replace(/^I /, first(p) + ' '), sentence = lead.split('. ')[0].replace(/\.$/, '') + '.';
     var nx = m2.replace(/^Agree on /i, '').replace(/^Agree\.\s*/i, '').replace(/^Next half I want to own /i, '');
     var text = 'Delivered: ' + sentence + (nx ? ' Focus for next half: ' + nx.charAt(0).toLowerCase() + nx.slice(1) : '') + (s1 && m1 ? ' The self review and the manager review agree on what was delivered.' : '');
     var src = [];
-    if (s1) src.push({ label: 'Self review, ' + (r.self.at ? day(r.self.at) : 'draft') });
+    if (s1) src.push({ label: 'Self review, ' + day(r.self.at) });
     if (m1) src.push({ label: 'Manager review, ' + (r.mgr.state === 'submitted' ? day(r.mgr.at) : 'draft') });
     return { text: text.replace(/\s+/g, ' ').trim(), sources: src };
   }
   function setSummary(id, text, by) {
-    var r = reviews[id], g = guard(r); if (g) return { error: g };
+    var r = reviews[id], g = guard(r) || writeGuard(r); if (g) return { error: g };
     if (r.mgr.state === 'submitted') return { error: 'This review is submitted. Reopen it to change the summary.' };
     var was = r.mgr.summary, wasState = r.mgr.state; r.mgr.summary = text; if (r.mgr.state === 'notstarted') r.mgr.state = 'draft';
     var e = note(r, 'added Naya’s draft summary to the review for ' + person(id).name, by, { naya: true });
@@ -288,7 +315,8 @@
   /* ---------- calibration actions ---------- */
   var BOX = { '1-1': 'Needs support', '2-1': 'Steady contributor', '3-1': 'Trusted expert', '1-2': 'Inconsistent', '2-2': 'Core contributor', '3-2': 'High performer', '1-3': 'Untapped potential', '2-3': 'Growing', '3-3': 'Future leader' };
   function move(id, perf, pot, reason, by) {
-    var r = reviews[id]; if (!inCycle(r)) return { error: 'This person is not in the H2 2026 review.' };
+    var r = reviews[id], hg = hrGuard('move people in calibration'); if (hg) return { error: hg };
+    if (!inCycle(r)) return { error: 'This person is not in the H2 2026 review.' };
     if (!ready(r)) return { error: person(id).name + '’s manager review is not in yet, so they are not in calibration.' };
     if (calClosed(r)) return { error: deptOf(r) + ' calibration is closed. Reopen it to move people.' };
     perf = +perf; pot = +pot; if (!(perf >= 1 && perf <= 3 && pot >= 1 && pot <= 3)) return { error: 'Pick a box in the grid.' };
@@ -310,6 +338,7 @@
     return { ok: true, count: list.length };
   }
   function closeCal(dept, by) {
+    var hg = hrGuard('close calibration'); if (hg) return { error: hg };
     var c = canClose(dept); if (!c.ok) return { error: c.reason };
     var d = depts[dept], prev = { closedBy: d.closedBy, closedAt: d.closedAt }; d.closed = true; d.closedBy = by || D.me.name; d.closedAt = day(D.today);
     var hx = { closed: true, by: d.closedBy, at: d.closedAt }; d.history.unshift(hx);
@@ -321,6 +350,7 @@
     } };
   }
   function reopenCal(dept, reason, by) {
+    var hg = hrGuard('reopen calibration'); if (hg) return { error: hg };
     var d = depts[dept]; if (!d || !d.closed) return { error: dept + ' calibration is open.' };
     if (D.today >= cycle.shareOn) return { error: 'Results were shared on ' + day(cycle.shareOn) + '. Calibration can’t reopen.' };
     if (!String(reason || '').trim()) return { errors: { reason: 'Say why you are reopening it.' } };
@@ -485,6 +515,9 @@
     reviewOf: function (id) { return reviews[id] || null; },
     list: function () { return D.people.map(function (p) { return reviews[p.id]; }); },
     inCycle: inCycle, ready: ready, overdue: overdue, dueOf: dueOf, selfStatus: selfStatus, mgrStatus: mgrStatus, errorsOf: errorsOf,
+    selfView: selfView, canOpen: canOpen, canWrite: function (id) { return !writeGuard(reviews[id]); },
+    /* has this department's calibration session started? (closing early is allowed once every review is in) */
+    calStarted: function () { return D.today >= cycle.calStart; },
     saveDraft: saveDraft, submit: submit, reopen: reopen, sendBack: sendBack, draftSummary: draftSummary, setSummary: setSummary,
     toRemind: toRemind, remind: remind, remindSelf: remindSelf,
     perfOf: perfOf, boxOf: boxOf, finalRating: finalRating, move: move, inDept: inDept, calDepts: function () { return Object.keys(depts).filter(function (d) { return inDept(d).length; }).sort(); }, canClose: canClose, closeCal: closeCal, reopenCal: reopenCal, calClosed: calClosed,
