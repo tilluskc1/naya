@@ -320,7 +320,7 @@
       var kids = g.children || [], p = roll(g), st = GSTATUS[g.status] || GSTATUS.not, id = (el.id || 'goals') + '-' + g.id;
       var sub = esc(g.owner) + (g.kind ? ' · ' + esc(g.kind) : '') + (kids.length ? ' · rolled up from ' + kids.length + (kids.length === 1 ? ' goal' : ' goals') : '');
       return '<li role="treeitem" id="' + id + '" data-g="' + esc(g.id) + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + g.open + '"' : '') +
-        ' aria-label="' + esc(g.title + ', ' + g.owner + ', ' + st[0] + ', ' + p + '% done' + (kids.length ? ', rolled up from ' + kids.length + ' goals' : '')) + '">' +
+        ' aria-label="' + esc(g.title + ', ' + sub + ', ' + st[0] + ', ' + pl + ' ' + p + '%') + '">' +
         '<div class="n-goal" style="--lvl:' + (level - 1) + '" aria-hidden="true">' +
           '<span class="n-goal__toggle">' + (kids.length ? icon('chev-d', 'ic--sm') : '') + '</span>' +
           '<span class="n-goal__main"><span class="n-avatar"' + (level > 1 ? ' data-tint="' + ((level % 3) + 1) + '"' : '') + '>' + esc(initials(g.owner)) + '</span><span><b>' + esc(g.title) + '</b><small>' + sub + '</small></span></span>' +

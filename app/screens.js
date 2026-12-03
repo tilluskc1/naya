@@ -30,7 +30,6 @@
   var MORE = [['reports', 'Reports', 'report'], ['settings', 'Settings', 'settings']];
   var AREAS = [['payroll', 'Payroll', 'pay'], ['timeoff', 'Time off', 'leave']].concat(MORE);
   var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat', reports: 'reports', settings: 'settings' };
-  var BLOCKERS = { kavya: ['kavya'], pooja: ['pooja'], checkouts: ['arjun', 'sneha'] };
 
   function mount(root, start, opts) {
     opts = opts || {};
@@ -42,11 +41,12 @@
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
+    st.resolved = D.resolved; st.attest = [false, false]; /* task decisions and the run live in NayaData (data.js), so every route agrees */
 
     /* ---------- derived numbers (one source of truth) ---------- */
-    function notReady() { var out = []; Object.keys(BLOCKERS).forEach(function (t) { if (!st.resolved[t]) out = out.concat(BLOCKERS[t]); }); return out; }
+    function notReady() { return D.notReadyIds(); }
     function ready() { return D.company.people - notReady().length; }
-    function todo() { return D.tasks.filter(function (t) { return t.state === 'todo' && !st.resolved[t.id]; }); }
+    function todo() { return D.tasks.filter(function (t) { return t.state === 'todo' && D.isOpen(t.id); }); }
     function statusOf(p) { return notReady().indexOf(p.id) > -1 ? 'decision' : 'ready'; }
 
     /* ---------- shared pieces ---------- */
@@ -57,7 +57,7 @@
         '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button></header>';
     }
     function greet() { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + D.me.name.split(' ')[0]; }
-    function updates() { var n = todo().length; return n ? n + (n === 1 ? ' thing needs' : ' things need') + ' you before payday' : 'Nothing needs you. Payroll goes out ' + D.run.paydayShort; }
+    function updates() { var c = D.counts(), R = D.run; return c.blocking ? c.blocking + (c.blocking === 1 ? ' person needs' : ' people need') + ' a decision before payday' : R.stage === 'inputs' ? 'Nothing blocks the run. Lock it next' : !R.approvals[0].done ? 'Run locked. Sign it off next' : 'Waiting on Rohit Sen to approve'; }
     function ring() {
       var r = 28, C = 2 * Math.PI * r, left = notReady().length / D.company.people;
       return '<svg class="ring" viewBox="0 0 64 64" role="img" aria-label="' + ready() + ' of ' + D.company.people + ' people ready, ' + notReady().length + ' left"><circle class="ring__ok" cx="32" cy="32" r="' + r + '"/>' +
@@ -87,15 +87,16 @@
     var S = {};
     S.today = function () {
       var list = todo(), t = list[0], next = list[1];
-      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
-        : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
+      var hd = t && D.decisionOf(t.id);
+      var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + (hd ? ' · ' + esc(hd.status) : '') + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + (t.why ? '<p class="lede">' + esc(t.why) + '</p>' : '') + (t.risk ? '<p class="hero__risk">' + icon('alert', 'ic--sm') + '<span>' + esc(t.risk) + '</span></p>' : '') + cta(esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
+        : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">' + esc(runNext()) + '</p>' + cta('Open the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
         head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="n-btn n-btn--icon n-btn--glass me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
           (next ? '<button type="button" class="peek" data-go="task-' + next.id + '"><span>Next up · ' + esc(next.title) + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
-        '</div></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
+        '</div><button type="button" class="n-btn n-btn--secondary n-btn--lg ask-phone" data-go="chat"><span class="n-mark" aria-hidden="true">N</span>Ask Naya</button></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
         webToday(list) +
       '</section>';
     };
@@ -109,10 +110,10 @@
         if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(a.title) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(a.title) + '</b>') + '</li>'; }
       }
       var focus = t ? '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? avatar(D.person[t.person], 'tw-avatar') : '') + '</div>' +
-          '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + ' Fix it by ' + esc(t.due) + ' to keep it in the ' + esc(D.run.paydayLabel.split(' ')[0]) + ' run.</p>' +
+          '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + (t.risk ? ' ' + esc(t.risk) : '') + '</p>' +
           '<dl class="n-compare">' + t.records.map(function (r) { return '<div><dt>' + esc(r.label) + '</dt><dd>' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>'; }).join('') + '</dl>' +
           '<div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span></button><span class="n-muted">Due ' + esc(t.due) + '</span></div></article>'
-        : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>Every decision is made. Approve the run next.</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Review the run</button></div></article>';
+        : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>' + esc(runNext()) + '</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Open the run</button></div></article>';
       return '<div class="tw">' +
         '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(D.run.netShort) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
           '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
@@ -126,14 +127,14 @@
           '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><ul class="tw-ev">' + ev + '</ul></section>' +
           '<section class="tw-appr" aria-labelledby="tw-a-' + uid + '"><div class="tw-sh"><h2 id="tw-a-' + uid + '">Approvals</h2>' + icon('lock', 'ic--sm') + '</div>' +
             '<p class="tw-appr__n"><b>' + D.run.approvalsDone + ' of ' + D.run.approvals.length + '</b>before pay is released</p><ol class="n-timeline">' + D.run.approvals.map(function (a, i) {
-              return '<li' + (i === D.run.approvalsDone ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (i + 1) + '</span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="n-r"><b>' + esc(i === 0 && left.length ? 'After fixes' : a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';
+              return '<li' + (a.done ? ' class="is-done"' : i === D.run.approvalsDone && D.run.stage === 'locked' ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (a.done ? icon('check', 'ic--sm') : i + 1) + '</span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="n-r"><b>' + esc(a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';
             }).join('') + '</ol>' +
             '<button type="button" class="tw-open" data-go="payroll">Open the run' + icon('next', 'ic--sm') + '</button>' +
             '<p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never releases pay on its own.</b> It drafts, checks and reminds. People approve.</span></p></section>' +
         '</div></div></div>';
     }
     S.tasks = function () {
-      var tab = st.taskTab, rows = D.tasks.filter(function (t) { return tab === 'done' ? (t.state === 'done' || st.resolved[t.id]) : tab === 'todo' ? (t.state === 'todo' && !st.resolved[t.id]) : t.state === tab; });
+      var tab = st.taskTab, blk = D.blockingTasks(), rows = D.tasks.filter(function (t) { return tab === 'done' ? (t.state === 'done' || st.resolved[t.id]) : tab === 'todo' ? (t.state === 'todo' && D.isOpen(t.id)) : tab === 'blocking' ? blk.indexOf(t) > -1 : t.state === tab; });
       var hero = tab === 'todo' ? rows[0] : null; if (hero) rows = rows.slice(1);
       var groups = [['today', 'Today'], ['week', 'This week'], ['later', 'Later']], shown = 0;
       var counts = { todo: todo().length, waiting: D.tasks.filter(function (t) { return t.state === 'waiting'; }).length, done: D.tasks.filter(function (t) { return t.state === 'done' || st.resolved[t.id]; }).length };
@@ -141,31 +142,102 @@
         var gr = rows.filter(function (t) { return t.group === g[0]; }).slice(0, Math.max(0, 6 - shown)); shown += gr.length;
         if (!gr.length) return '';
         return '<section class="group" aria-label="' + g[1] + '"><h2 class="group__h">' + g[1] + '</h2><ul class="n-entries">' + gr.map(function (t) {
-          var state = st.resolved[t.id] ? 'done' : t.state, sr = { todo: 'To do', waiting: 'Waiting', done: 'Done' }[state];
+          var state = st.resolved[t.id] ? 'done' : t.state, sr = D.taskStatus(t).word + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ', blocks the run' : '');
           var inner = '<span class="dot dot--' + state + '" aria-hidden="true"></span><span class="n-entry__t">' + esc(t.title) + '</span><span class="n-entry__d">' + esc(t.due) + '</span><span class="sr">, ' + sr + '</span>';
-          return '<li>' + (t.state === 'todo' && !st.resolved[t.id] ? '<button type="button" class="n-entry" data-go="task-' + t.id + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
+          return '<li>' + (t.records ? '<button type="button" class="n-entry" data-go="task-' + t.id + '">' + inner + '</button>' : '<div class="n-entry n-entry--static">' + inner + '</div>') + '</li>';
         }).join('') + '</ul></section>';
       }).join('');
-      if (WEB()) return '<section class="screen" aria-label="Tasks">' + head('Tasks', counts.todo + ' to do') + taskStats() + tasksTable() + '</section>';
-      return '<section class="screen" aria-label="Tasks">' + head('Tasks', counts.todo + ' to do') + taskStats() +
-        '<div class="cols"><div class="col-main">' + '<div class="n-seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      var tsub = counts.todo + ' to do, ' + blk.length + (blk.length === 1 ? ' blocks' : ' block') + ' the run';
+      if (WEB()) return '<section class="screen" aria-label="Tasks">' + head('Tasks', tsub) + taskStats() + tasksTable() + '</section>';
+      return '<section class="screen" aria-label="Tasks">' + head('Tasks', tsub) + taskStats() +
+        '<div class="cols"><div class="col-main">' + '<div class="n-seg" role="group" aria-label="Show tasks">' + [['todo', 'To do'], ['blocking', 'Blocking'], ['waiting', 'Waiting'], ['done', 'Done']].map(function (x) { return '<button type="button" data-act="tasktab" data-v="' + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         (hero ? '<article class="hero hero--compact" aria-labelledby="t-now-' + uid + '"><p class="eyebrow">Do now</p><h2 id="t-now-' + uid + '">' + esc(hero.hero || hero.title) + '</h2>' + cta(esc(hero.cta), 'task-' + hero.id) + '</article>' : '') +
         '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="n-empty">Nothing here yet.</p>') + '</div></div></section>';
     };
     S.task = function (id) {
       var t = D.task[id]; if (!t) return S.tasks();
-      var done = !!st.resolved[id];
+      var dec = D.decisionOf(id), open = D.isOpen(id), stt = D.taskStatus(t), locked = t.blocks && D.run.stage !== 'inputs', p = t.person && D.person[t.person];
+      var choosing = t.state === 'todo' && !locked && (open || st.rechoose === id), opts = D.optionsOf(id).filter(function (o) { return !dec || o.id !== dec.choice || !open; });
       var recs = '<dl class="n-compare" aria-label="Records compared">' + t.records.map(function (r) {
         var plain = r.parts.map(function (p) { return p[0]; }).join('');
         return '<div><dt>' + esc(r.label) + '</dt><dd aria-label="' + esc(plain) + '">' + r.parts.map(function (p) { return p[1] ? '<mark>' + esc(p[0]) + '</mark>' : esc(p[0]); }).join('') + '</dd></div>';
       }).join('') + '</dl>';
+      var srcs = '<div class="n-sources evi__src" role="group" aria-label="Sources"><button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="' + (p ? 'person-' + p.id : 'payroll') + '">' + icon('file', 'ic--sm') + esc(t.source) + '</button>' +
+        (id === 'kavya' ? '<button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="person-kavya">' + icon('file', 'ic--sm') + 'PAN card, 16 Nov</button>' : '') + '</div>';
+      var done = dec ? '<div class="evi__done"><p>' + badge(dec.status, dec.tone) + ' <span>Decided by ' + esc(dec.by) + ', ' + esc(dec.at) + '</span></p>' + (dec.note ? '<p class="evi__note">' + esc(dec.note) + '</p>' : '') +
+        (open && t.blocks ? '<p class="evi__note">Still blocks the run until you choose.</p>' : '') +
+        (locked ? '<p class="evi__note">' + icon('lock', 'ic--sm') + ' The run is locked. Unlock it on Payroll to change this.</p>' : !open && st.rechoose !== id ? '<button type="button" class="n-btn n-btn--secondary" data-act="rechoose" data-id="' + id + '">Change decision</button>' : '') + '</div>' : '';
+      var choose = choosing ? '<div class="n-evidence__act evi__act">' + opts.map(function (o, i) {
+          var cls = 'n-btn n-btn--lg ' + (i ? 'n-btn--secondary' : 'n-btn--primary');
+          return o.pay || o.reason ? '<button type="button" class="' + cls + '" data-act="dialog" data-v="decide-' + o.id + '" data-t="' + id + '" aria-haspopup="dialog">' + esc(o.label) + '</button>'
+            : '<button type="button" class="' + cls + '" data-act="decide" data-id="' + id + '" data-o="' + o.id + '">' + esc(o.label) + '</button>';
+        }).join('') + (st.rechoose === id ? '<button type="button" class="n-btn n-btn--ghost n-btn--lg" data-act="rechoose" data-id="">Keep ' + esc(dec.status.toLowerCase()) + '</button>' : '') + '</div>' : '';
       return '<section class="screen" aria-label="Task">' + head(t.title, null, { back: true }) +
-        '<div class="cols"><div class="col-main">' + '<article class="hero" aria-labelledby="t-issue-' + uid + '"><p class="eyebrow">' + (done ? 'Done' : 'Due ' + esc(t.due)) + '</p><h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + recs +
-          '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is ' + (t.person && D.person[t.person] ? 'she' : 'this') + ' flagged?</button>' +
-          '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p><button type="button" class="source" data-go="' + (t.person ? 'person-' + t.person : 'payroll') + '">' + icon('file', 'ic--sm') + esc(t.source) + '</button></div>' +
-        '</article></div><div class="col-side">' +
-        '<div class="actions">' + (done ? '<p class="n-note">' + icon('lock', 'ic--sm') + '<span>Decision logged. Finance sees it on the run.</span></p>' : cta(esc(t.cta), null, ' data-act="resolve" data-id="' + id + '"') + '<button type="button" class="quiet" data-act="resolve" data-id="' + id + '" data-alt="1">' + esc(t.alt) + '</button>') + '</div></div></div></section>';
+        '<div class="cols"><div class="col-main"><article class="n-evidence evi" aria-labelledby="t-issue-' + uid + '"><div class="n-evidence__top"><span>' + (t.blocks ? 'Blocks the run · ' : '') + 'Due ' + esc(t.due) + '</span>' + badge(stt.word, stt.tone) + '</div>' +
+          '<h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + (t.risk ? '<p>' + esc(t.risk) + '</p>' : '') + recs + srcs +
+          '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is this flagged?</button>' +
+          '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p></div>' + done + choose +
+        '</article></div><div class="col-side"><p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never changes pay on its own.</b> Your decision is logged with your name for Finance on run v' + D.run.version + '. Anything that changes or holds pay asks you to confirm first.</span></p></div></div></section>';
     };
+    /* ---------- decisions, the run and its sign-off (state and rules in data.js) ---------- */
+    function runNext() { var R = D.run; return R.stage === 'inputs' ? 'Every decision is made. Lock the run next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You approved the run. Rohit Sen approves next.'; }
+    function first(sel) { sel.split(', ').some(function (s) { var el = root.querySelector(s); if (el) el.focus(); return !!el; }); } /* the first selector that matches, in the order given */
+    function undoToast(msg, fn) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg, 'Undo', fn); }
+    function decided(id, r, msg) {
+      st.rechoose = null; st.dialog = null; render(); first('.evi__done [data-act="rechoose"], .evi__act button, .title');
+      undoToast(msg, function () { var u = D.undoDecision(id, r.prev); if (u.error) { toast('The run is locked. Unlock it to change this.'); return; } render(); first(st.route === 'tasks' ? '[data-act="markdone"][data-id="' + id + '"], .title' : '.evi__act button, .title'); toast('Undone. ' + D.task[id].title + ' is open again.'); });
+    }
+    function runClick(a, act, v) {
+      var id = a.getAttribute('data-id'), r, o;
+      if (act === 'decide' || act === 'markdone') {
+        o = act === 'markdone' ? 'done' : a.getAttribute('data-o'); r = D.decide(id, o);
+        if (r.error) { toast(r.error === 'locked' ? 'The run is locked. Unlock it to change this.' : 'That choice isn’t available.'); return true; }
+        if (act === 'markdone') { render(); first('.title'); undoToast('Marked done: ' + D.task[id].title + '.', function () { D.undoDecision(id, r.prev); render(); first('[data-act="markdone"][data-id="' + id + '"], .title'); toast('Undone.'); }); return true; }
+        decided(id, r, D.decisionOf(id).status + ': ' + D.task[id].title + '. Logged for Finance.'); return true;
+      }
+      if (act === 'rechoose') { var was = st.rechoose; st.rechoose = id || null; rerender(id ? '.evi__act button' : '[data-act="rechoose"][data-id="' + was + '"]'); return true; }
+      if (act === 'toblocking') { st.taskTab = 'blocking'; st.taskView = 'blocking'; go('tasks'); return true; }
+      if (act === 'signoff') {
+        r = D.signOff({ attest: st.attest });
+        if (r.error) { toast(r.error === 'attest' ? 'Tick both checks to approve.' : 'Lock the run before you sign off.'); return true; }
+        st.attest = [false, false]; render(); first('[data-act="dialog"][data-v="withdraw"], .title'); toast('You approved run v' + D.run.version + '. Rohit Sen in Finance is told and approves next.'); return true;
+      }
+      return false;
+    }
+    function runSubmit(f, kind, val) {
+      var e = {};
+      if (kind === 'decide') {
+        var id = f.getAttribute('data-id'), o = f.getAttribute('data-o'), op = D.optionOf(id, o), r = D.decide(id, o, { note: val('note') });
+        if (r.error === 'reason') { st.dlgErr = { note: 'Enter a reason. Finance sees it with the hold.' }; render(); refocus('[aria-invalid="true"]'); return; }
+        if (r.error) { st.dialog = null; render(); toast('The run is locked. Unlock it to change this.'); return; }
+        decided(id, r, op.status + ': ' + D.task[id].title + '. Logged for Finance.'); return;
+      }
+      var k = f.getAttribute('data-k'), R = D.run, res, msg, to;
+      if (k === 'sendback') { res = D.sendBack(val('note')); if (res.error === 'note') { st.dlgErr = { note: 'Write what needs to change.' }; render(); refocus('[aria-invalid="true"]'); return; } msg = 'Sent back with your note. Run v' + R.version + ' takes changes.'; to = '[data-act="dialog"][data-v="lock"], .title'; }
+      else if (k === 'lock') { res = D.lockRun(); msg = 'Run v' + R.version + ' locked. Sign it off next.'; to = '.signoff h2'; }
+      else if (k === 'unlock') { res = D.unlockRun(); msg = 'Run unlocked. Changes go into run v' + R.version + '.'; to = '[data-act="dialog"][data-v="lock"], .title'; }
+      else if (k === 'withdraw') { res = D.withdrawApproval(); msg = 'Approval withdrawn. Run v' + R.version + ' is locked and waits on you.'; to = '.signoff h2'; }
+      st.dialog = null; st.dlgErr = null; st.attest = [false, false]; render();
+      if (res && res.error) { toast(res.error === 'blocked' ? 'Resolve the items that block the run first.' : 'That isn’t possible at this stage.'); return; }
+      first(to); toast(msg); return e;
+    }
+    function runDialog(d, e) {
+      var R = D.run, v = 'run v' + R.version, note = function (label, hint) { var fid = 'f-note-' + uid;
+        return '<div class="n-field"><label class="n-label" for="' + fid + '">' + esc(label) + ' <span aria-hidden="true">*</span></label><textarea class="n-input n-textarea" id="' + fid + '" name="note" rows="3" required aria-required="true"' + (e.note ? ' aria-invalid="true" aria-describedby="' + fid + '-e ' + fid + '-h"' : ' aria-describedby="' + fid + '-h"') + '></textarea>' +
+          '<p class="n-hint" id="' + fid + '-h">' + esc(hint) + '</p>' + (e.note ? '<p class="n-error" id="' + fid + '-e">' + esc(e.note) + '</p>' : '') + '</div>'; };
+      var foot = function (label) { return '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-act="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">' + esc(label) + '</button></div>'; };
+      if (d.indexOf('decide-') === 0) {
+        var t = D.task[st.dialogT], op = t && D.optionOf(t.id, d.slice(7)); if (!op) return '';
+        return dialog(op.verb + '?', '<form data-form="decide" data-id="' + t.id + '" data-o="' + op.id + '" novalidate><div class="n-dialog__body"><div class="n-alert n-alert--warning">' + icon('alert', 'ic--sm') + '<div><b>' + esc(op.effect) + '</b></div></div>' +
+          (op.reason ? note('Reason', 'Finance sees this with the hold. You can undo it or change the decision until the run is locked.') : '<p class="dlg-p">This is logged with your name for Finance. You can undo it or change the decision until the run is locked.</p>') + '</div>' + foot(op.verb) + '</form>');
+      }
+      if (d === 'lock') return dialog('Lock ' + v + '?', '<form data-form="runact" data-k="lock" novalidate><div class="n-dialog__body"><p class="dlg-p">Locking freezes pay for ' + R.people + ' people at ' + esc(R.netFull) + ' and opens your sign-off. Decisions on tasks can’t change while the run is locked.</p>' +
+        '<p class="dlg-p">When you approve, Rohit Sen in Finance is told and approves next. You can unlock the run until you approve; changes then go into run v' + (R.version + 1) + '.</p></div>' + foot('Lock ' + v) + '</form>');
+      if (d === 'unlock') return dialog('Unlock ' + v + '?', '<form data-form="runact" data-k="unlock" novalidate><div class="n-dialog__body"><p class="dlg-p">The run goes back to inputs as run v' + (R.version + 1) + '. Decisions can change again, and you lock and sign off again before Tue 6 pm.</p></div>' + foot('Unlock run') + '</form>');
+      if (d === 'withdraw') return dialog('Withdraw your approval?', '<form data-form="runact" data-k="withdraw" novalidate><div class="n-dialog__body"><p class="dlg-p">Run v' + R.version + ' stays locked and waits on you again. Rohit Sen is told and can’t approve until you sign off again.</p></div>' + foot('Withdraw approval') + '</form>');
+      if (d === 'sendback') return dialog('Send back ' + v, '<form data-form="runact" data-k="sendback" novalidate><div class="n-dialog__body">' + note('What needs to change', 'The run goes back to inputs as run v' + (R.version + 1) + ' with your note.') + '</div>' + foot('Send back') + '</form>');
+      return '';
+    }
     function thread() { return st.threads.filter(function (t) { return t.id === st.chatId; })[0]; }
     function chatList() {
       var q = st.chatQ.toLowerCase(), list = st.threads.filter(function (t) { var last = t.msgs[t.msgs.length - 1]; return (st.chatTag === 'all' || t.tag === st.chatTag) && (!q || (t.title + ' ' + (last ? last.text : '')).toLowerCase().indexOf(q) > -1); });
@@ -197,18 +269,24 @@
       var R = D.run, change = R.net - R.prevNet, pct = R.prevNet ? Math.round(Math.abs(change) / R.prevNet * 1000) / 10 : 0;
       var by = R.approveBy, hr = +by.slice(11, 13), mm = by.slice(14, 16), left = Math.round((toD(by.slice(0, 10)) - toD(D.today)) / 864e5);
       var due = 'Approval due ' + dayLabel(by.slice(0, 10)) + ', ' + (hr % 12 || 12) + (mm === '00' ? '' : ':' + mm) + (hr < 12 ? ' am' : ' pm') + ' · ' + (left > 1 ? left + ' days left' : left === 1 ? '1 day left' : left === 0 ? 'today' : 'past due');
-      var STAGES = ['Inputs', 'Locked', 'Approved', 'Released', 'Paid', 'Published'], cur = 0; /* provisional run: still taking inputs */
+      var STAGES = ['Inputs', 'Locked', 'Approved', 'Released', 'Paid', 'Published'], cur = R.stages.indexOf(R.stage), a0 = R.approvals[0], ver = 'run v' + R.version;
       var pl = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
       var hero = '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + pl(R.people, 'person', 'people') + ' · ' + esc(R.paydayLabel) + '</p><p class="total">' + esc(R.netFull) + '</p>' +
         '<p class="runline">' + (change ? (change > 0 ? 'Up ' : 'Down ') + inr(Math.abs(change)) + ' (' + pct + '%) from October' : 'Same as October') + '</p>' +
         '<p class="runline">Gross ' + inr(R.gross) + '</p><p class="runline runline--due">' + esc(due) + '</p>' +
         '<ol class="n-stepper runsteps" style="--n:6" aria-label="Run stages">' + STAGES.map(function (x, i) { return '<li' + (i < cur ? ' class="is-done"' : i === cur ? ' class="is-current" aria-current="step"' : '') + '><b>' + x + '</b>' + (i < cur ? 'Done' : i === cur ? 'Now' : '') + '</li>'; }).join('') + '</ol>' +
-        '<ul class="runfacts"><li><button type="button" class="linkbtn" data-go="tasks">' + pl(n, 'person needs a decision', 'people need a decision') + '</button></li><li>' + pl(R.joiners, 'joiner on payroll', 'joiners on payroll') + '</li><li>' + R.leaving + ' leaving soon</li><li>' + pl(R.people, 'person paid', 'people paid') + (R.notInRun ? ' · ' + R.notInRun + ' not in this run' : '') + '</li></ul></article>';
+        '<ul class="runfacts"><li>' + (n ? '<button type="button" class="linkbtn" data-act="toblocking">' + pl(n, 'person needs a decision', 'people need a decision') + '</button>' : 'No one needs a decision') + '</li><li>' + pl(R.joiners, 'joiner on payroll', 'joiners on payroll') + '</li><li>' + R.leaving + ' leaving soon</li><li>' + pl(R.people, 'person', 'people') + ' in this run' + (R.notInRun ? ' · ' + R.notInRun + ' not in this run' : '') + '</li></ul></article>';
       var appr = '<section class="n-plate" aria-labelledby="t-appr-' + uid + '"><h2 id="t-appr-' + uid + '" class="n-section-title">' + R.approvalsDone + ' of ' + R.approvals.length + ' approved</h2><ol class="n-timeline">' + R.approvals.map(function (a, i) {
-          return '<li' + (i === R.approvalsDone ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (i + 1) + '</span><span><b>' + esc(a.name) + '</b><small>' + esc(a.name === 'You' ? 'Payroll admin' : a.role) + '</small></span><span class="n-r">' + esc(i === 0 && !ok ? 'After fixes' : a.state) + '</span></li>';
-        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own.</p></section>' +
-        '<div class="actions"><button type="button" class="n-btn n-btn--primary n-btn--lg n-btn--block" data-act="approve"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Approve run</button>' +
-        (ok ? '' : '<p class="reason" id="why-approve">Resolve ' + n + ' open ' + (n === 1 ? 'item' : 'items') + ' first. <button type="button" class="linkbtn" data-go="tasks">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div>';
+          return '<li' + (a.done ? ' class="is-done"' : i === R.approvalsDone && R.stage === 'locked' ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (a.done ? icon('check', 'ic--sm') : i + 1) + '</span><span><b>' + esc(a.name) + '</b><small>' + esc(a.name === 'You' ? 'Payroll admin' : a.role) + '</small></span><span class="n-r">' + esc(a.state) + '</span></li>';
+        }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own. Rohit Sen in Finance approves second and releases pay.</p></section>' +
+        (R.stage === 'inputs' ? '<div class="actions"><button type="button" class="n-btn n-btn--primary n-btn--lg n-btn--block" data-act="dialog" data-v="lock" aria-haspopup="dialog"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Lock ' + ver + '</button>' +
+          (ok ? '<p class="reason">Locking freezes pay and opens your sign-off.</p>' : '<p class="reason" id="why-approve">Resolve ' + n + ' ' + (n === 1 ? 'item that blocks' : 'items that block') + ' the run. <button type="button" class="linkbtn" data-act="toblocking">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div>'
+        : !a0.done ? '<section class="n-plate signoff" aria-labelledby="so-' + uid + '"><h2 class="n-section-title" id="so-' + uid + '" tabindex="-1">Sign off ' + ver + '</h2><div class="n-sign"><dl class="n-dl"><div><dt>Run</dt><dd>PAY-NOV-2026 · v' + R.version + '</dd></div><div><dt>People</dt><dd>' + R.people + '</dd></div><div class="n-total"><dt>Net payable</dt><dd>' + esc(R.netFull) + '</dd></div></dl>' +
+          '<p class="n-sign__who">' + icon('user', 'ic--sm') + '<span>Signing as <b>' + esc(D.me.name) + '</b>, payroll admin. Naya prepared this run; you didn’t.</span></p>' +
+          [['I’ve reviewed the decisions on ' + Object.keys(D.decisions).length + ' items and the change from October.', 'If the run changes after you approve, you approve again.'], ['I’ve checked joiners, leavers and pay on hold.', '']].map(function (x, i) { return '<label class="n-check"><input type="checkbox" data-attest="' + i + '"' + (st.attest[i] ? ' checked' : '') + '><span>' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</span></label>'; }).join('') +
+          '<div class="n-btn-group"><button type="button" class="n-btn n-btn--primary" data-act="signoff"' + (st.attest[0] && st.attest[1] ? '' : ' disabled') + ' aria-describedby="so-why-' + uid + '">Approve ' + ver + '</button><button type="button" class="n-btn n-btn--secondary" data-act="dialog" data-v="sendback" aria-haspopup="dialog">Send back with a note</button><button type="button" class="n-btn n-btn--ghost" data-act="dialog" data-v="unlock" aria-haspopup="dialog">Unlock run</button></div>' +
+          '<p class="n-hint" id="so-why-' + uid + '">Tick both checks to approve. You approve as payroll admin only; you can’t approve as Finance or release pay.</p></div></section>'
+        : '<div class="actions"><p class="reason"><b>You approved ' + ver + ', ' + esc(a0.at) + '.</b> Waiting on Rohit Sen, Finance.</p><button type="button" class="n-btn n-btn--secondary n-btn--lg n-btn--block" data-act="dialog" data-v="withdraw" aria-haspopup="dialog">Withdraw my approval</button></div>');
       var diffs = D.payDiffs('2026-10', '2026-11');
       var changes = '<section class="n-plate psec" aria-labelledby="pc-' + uid + '"><h2 class="psec__h" id="pc-' + uid + '">Biggest changes since October</h2>' +
         (diffs.length ? '<ul class="paychg">' + diffs.slice(0, 5).map(function (d) {
@@ -222,7 +300,7 @@
       var last = '<section class="n-plate psec" aria-labelledby="lr-' + uid + '"><h2 class="psec__h" id="lr-' + uid + '">October run</h2><ol class="n-timeline">' + D.lastRun.map(function (x) {
           return '<li class="is-done"><span class="n-tl-dot">' + icon('check', 'ic--sm') + '</span><div><b>' + esc(x.title) + '</b><small>Done</small></div><span class="n-r">' + esc(dayLabel(x.date)) + '</span></li>';
         }).join('') + '</ol></section>';
-      return '<section class="screen" aria-label="Payroll">' + head(R.name, 'Provisional', { back: !WEB() }) + ptabsHtml +
+      return '<section class="screen" aria-label="Payroll">' + head(R.name, R.stage === 'inputs' ? 'Provisional, taking inputs' : 'Locked, ' + ver, { back: !WEB() }) + ptabsHtml +
         tabpanel('paytab', pt, '<div class="cols"><div class="col-main">' + hero + appr + changes + '</div><div class="col-side">' + dates + last + '</div></div>') + '</section>';
     };
 
@@ -586,14 +664,17 @@
     }
     function taskStats() { var c = taskCounts(); return '<dl class="n-kpis"><div class="n-kpi"><dt class="n-kpi__label">Incomplete</dt><dd class="n-kpi__value">' + c.incomplete + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Past due</dt><dd class="n-kpi__value">' + c.past + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Due soon</dt><dd class="n-kpi__value">' + c.soon + '</dd></div><div class="n-kpi"><dt class="n-kpi__label">Approvals</dt><dd class="n-kpi__value">' + c.approvals + '</dd></div></dl>'; }
     function tasksTable() {
-      return table('tasks', { label: 'Tasks', sort: 'due', rows: D.tasks, views: [['open', 'Open tasks', function (t) { return taskState(t) !== 'done'; }], ['mine', 'Assigned to me', function (t) { return t.assignee === 'You'; }], ['all', 'All tasks', function () { return true; }]],
+      var cfg = { label: 'Tasks', sort: 'due', rows: D.tasks, views: [['open', 'Open tasks', function (t) { return taskState(t) !== 'done'; }], ['blocking', 'Blocking the run', function (t) { return D.blockingTasks().indexOf(t) > -1; }], ['mine', 'Assigned to me', function (t) { return t.assignee === 'You'; }], ['all', 'All tasks', function () { return true; }]],
         cols: [
-          { k: 'status', label: 'Status', filter: true, get: function (t) { var s = taskState(t); return s === 'todo' && t.dueISO && t.dueISO < NOW ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s]; }, fmt: function (t) { var s = taskState(t), late = s === 'todo' && t.dueISO && t.dueISO < NOW; return badge(late ? 'Past due' : { todo: 'To do', waiting: 'Waiting', done: 'Done' }[s], late ? 'danger' : s === 'done' ? 'success' : s === 'waiting' ? 'info' : ''); } },
-          { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return taskState(t) === 'todo' ? '<button type="button" class="linkbtn" data-go="task-' + t.id + '">' + esc(t.title) + '</button>' : esc(t.title); } },
+          { k: 'status', label: 'Status', filter: true, get: function (t) { return D.taskStatus(t).word; }, fmt: function (t) { var s = D.taskStatus(t); return badge(s.word, s.tone); } },
+          { k: 'title', label: 'Title', fixed: true, fmt: function (t) { return (t.records ? '<button type="button" class="linkbtn" data-go="task-' + t.id + '">' + esc(t.title) + '</button>' : esc(t.title)) + (t.blocks && D.isOpen(t.id) && t.state === 'todo' ? ' ' + badge('Blocks the run', 'warning') : ''); } },
           { k: 'app', label: 'App', filter: true }, { k: 'assignee', label: 'Assignee', filter: true }, { k: 'related', label: 'Related to' },
           { k: 'due', label: 'Due date', get: function (t) { return t.dueISO || 'No set date'; } /* sorts after every ISO date */, csv: function (t) { return t.dueISO || t.due; }, find: function (t) { return (t.dueISO ? t.dueISO + ' ' : '') + t.due; }, fmt: function (t) { return esc(t.due); } },
-          { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { return taskState(t) === 'todo' && t.records ? btn('Mark done', 'data-act="resolve" data-id="' + t.id + '"', 'sm') : ''; } }
-        ] });
+          { k: 'act', label: 'Actions', nosort: true, sr: true, fmt: function (t) { var o = D.optionsOf(t.id); if (!t.records || taskState(t) !== 'todo') return ''; /* anything that blocks the run or can change pay opens for review; simple tasks keep Mark done with Undo */
+            return t.blocks || o.length !== 1 || o[0].pay ? btn('Review', 'data-go="task-' + t.id + '"', 'sm') : btn('Mark done', 'data-act="markdone" data-id="' + t.id + '"', 'sm'); } }
+        ] };
+      if (st.taskView) { if (!st.tb.tasks) st.tb.tasks = NayaTable.state(cfg); st.tb.tasks.view = st.taskView; st.tb.tasks.page = 0; st.taskView = null; }
+      return table('tasks', cfg);
     }
 
     /* ---------- Payroll tabs ---------- */
@@ -773,6 +854,7 @@
     function curPerson() { return person(st.drawer || (st.route.indexOf('person-') === 0 ? st.route.slice(7) : '')); }
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
+      if (/^(decide-|lock$|unlock$|withdraw$|sendback$)/.test(d)) return runDialog(d, e);
       if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
       if (d === 'calfilt') return dialog('Filters', '<div class="n-dialog__body">' + calSearch() + '<fieldset class="calfilt"><legend class="group__h">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset></div>', '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--primary" data-act="dclose">Show events</button></div>', 'areas-sheet');
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
@@ -880,8 +962,7 @@
       else if (act === 'person') { lastFocus = v; st.drawer = v; focusNext = true; render(); }
       else if (act === 'close') { guard(closeDrawer); }
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
-      else if (act === 'resolve') { var id = a.getAttribute('data-id'), tk = D.task[id]; st.resolved[id] = true; render(); toast(a.hasAttribute('data-alt') ? tk.alt + ': logged for Finance.' : tk.cta + ': done. Logged for Finance.'); refocus('.title'); }
-      else if (act === 'approve') { toast('Run approved. Rohit Sen can approve next.'); }
+      else if (runClick(a, act, v)) { /* decisions, run lock and sign-off */ }
       else if (act === 'newchat') { var nt = { id: 't' + Date.now(), title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; rerender('.n-composer input'); }
       else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
       else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
@@ -933,6 +1014,7 @@
       var p = curPerson(), err = {};
       var need = function (names) { names.forEach(function (n) { if (!val(n)) err[n] = 'Enter ' + (f.querySelector('label[for="f-' + n + '-' + uid + '"]') || { textContent: n }).textContent.replace(' *', '').toLowerCase() + '.'; }); return Object.keys(err).length === 0; };
       var bad = function () { st.dlgErr = err; render(); refocus('[aria-invalid="true"]'); };
+      if (kind === 'decide' || kind === 'runact') { runSubmit(f, kind, val); return; }
       if (kind === 'section' && f.getAttribute('data-k') === 'job') {
         var jv = { effective: val('effective') }; SECTIONS.job.forEach(function (d) { if (d[2] !== 'derived' && d[0] !== 'empNo' && f.elements[d[0]]) jv[d[0]] = val(d[0]); });
         err = D.jobProblems(jv);
@@ -980,6 +1062,7 @@
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
+      if (t.hasAttribute('data-attest')) { st.attest[+t.getAttribute('data-attest')] = t.checked; var sb = root.querySelector('[data-act="signoff"]'); if (sb) sb.disabled = !(st.attest[0] && st.attest[1]); return; }
       if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
       else if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
       else if (t.getAttribute('data-act') === 'repmonth') { st.repMonth = t.value; rerender('[data-act="repmonth"]'); }

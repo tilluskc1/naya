@@ -431,6 +431,28 @@ a.linkbtn{display:inline-flex;align-items:center}
 @media (max-width:1023.98px){.runsteps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .runfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:var(--s-1) var(--s-4);align-items:center;margin-top:var(--s-4);font-size:var(--fs-sm);color:var(--text-strong)}
 .runfacts .linkbtn{margin-top:0}
+/* decisions: task evidence card, Today focus consequence, run sign-off */
+.hero__risk{display:flex;gap:var(--s-2);align-items:flex-start;margin-top:var(--s-3);font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-strong)}
+.hero__risk .ic{flex:none;margin-top:2px;color:var(--warning-ink)}
+.ask-phone{margin:var(--s-4) var(--s-5) 0;gap:var(--s-3)}
+.evi > h2{margin-top:var(--s-4);color:var(--text-strong);font:var(--fw-semibold) var(--fs-h3)/var(--lh-h3) var(--font-display)}
+.evi > p{margin-top:var(--s-2);font-size:var(--fs-md)}
+.evi .n-evidence__top .n-badge{flex:none}
+.evi__src{margin-top:var(--s-4)}
+.evi .linkbtn{margin-top:var(--s-2)}
+.evi__done{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2);margin-top:var(--s-5);padding-top:var(--s-4);border-top:1px solid var(--line);font-size:var(--fs-sm);color:var(--text)}
+.evi__done p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.evi__note{display:flex;gap:var(--s-2);align-items:center}
+.evi__act{margin-top:var(--s-5);gap:var(--s-3)}
+.dlg-p{font-size:var(--fs-md);color:var(--text)}
+.dlg-p + .dlg-p,.n-dialog__body .n-alert + .n-field,.n-dialog__body .n-alert + .dlg-p{margin-top:var(--s-4)}
+.signoff .n-check{min-height:2.75rem;align-items:center}
+.signoff .n-hint{font-size:var(--fs-xs);color:var(--text-muted)}
+.n-toasts .n-toast button{min-height:2.75rem;min-width:2.75rem;padding:0 var(--s-2)} /* Undo is a real target; move into components.css with the library's toast */
+.n-toasts{width:min(calc(100vw - 2rem),34rem)}
+.n-toasts .n-toast{max-width:100%;border-radius:var(--r-lg)}
+@media (max-width:1023.98px){.n-toasts{bottom:6rem}}
+@media (max-width:1023.98px){.evi__act .n-btn{width:100%}}
 .paychg li{display:flex;flex-direction:column;align-items:flex-start;padding:var(--s-2) 0}
 .paychg li+li{border-top:1px solid var(--line)}
 .paychg__amt{font-size:var(--fs-sm);color:var(--text-strong);font-variant-numeric:tabular-nums}
