@@ -254,6 +254,10 @@ Do:
 - Check every change across 2 looks × 2 modes × 4 themes × (1440, 390) + reduced transparency. axe must stay clean.
 - Keep one primary action per view, and say what it does ("Review bank name", "Lock run v1", "Approve run v1"). A record is fixed, a person never is.
 - Anything that changes or holds pay: ask the person to confirm, say what happens to whom and when, take a reason where Finance needs one, log who decided, and offer Undo or "Change decision" until the run is locked.
+- No decision changes while the run is locked (`D.decide` refuses outside the inputs stage), and pay-affecting profile edits are refused until the run is unlocked. Leaving a pay decision (lifting a hold) is itself a pay change: confirm, reason, earlier decision kept in the task's history.
+- An Undo only reverses the decision it was offered for; if that changed, it says so and does nothing.
+- Pay on hold comes off the net payable wherever the run total is shown (`D.runPayable`).
+- Links built from data go through `NayaUI.safeHref`. `NayaUI.init` can run again after a re-render without wiring anything twice.
 - Use one count vocabulary everywhere: Today, Tasks and Payroll read the same numbers from `NayaData` (`D.counts`).
 - Give every route its own `document.title`, keep the skip link, and keep navigation before content in the DOM on web.
 - Explain a disabled action next to it ("Resolve 4 open items first. See them").

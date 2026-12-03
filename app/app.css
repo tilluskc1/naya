@@ -219,6 +219,7 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
   .composer-wrap{bottom:var(--s-4)}
   body:has(.composer-wrap) .n-toasts{bottom:8.5rem}
   .chatgrid > .chatlist{position:sticky;top:var(--s-6)}
+  .chatgrid > .chatmain{align-self:stretch} /* a short thread keeps the composer at the bottom of the page */
   html:has(.app--chat){scroll-padding-bottom:8rem}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
   .searchpill{max-width:28rem}
@@ -372,6 +373,7 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 .tocard{display:flex;flex-direction:column;gap:var(--s-2)}
 .psec .n-dl--grid > div{padding-top:0;padding-bottom:0}
 .n-static{display:flex;align-items:center;min-height:2.75rem;color:var(--text-strong);font-size:var(--fs-sm)}
+.reqhalf{display:contents}.reqhalf[hidden]{display:none}
 .reqsum{grid-column:1/-1;display:grid;gap:var(--s-2);padding:var(--s-4);border-radius:var(--r-md);background:var(--note-bg);font-size:var(--fs-sm)}
 .reqsum__kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:var(--s-3)}
 .reqsum__kv dt{color:var(--text)}

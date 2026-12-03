@@ -36,7 +36,7 @@
     ensureSprite();
     var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: '2026-11-24', filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
-      ptab: 'job', repTab: 'overview', report: null, edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
+      ptab: 'job', repTab: 'overview', report: null, edit: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
@@ -118,7 +118,7 @@
         '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
           '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
         '<div class="tw-cols"><div class="tw-l">' +
-          '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>' + esc(D.run.netShort) + ' ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">You approve, then ' + esc(D.run.approvals[1].name) + ', ' + esc(D.run.approvals[1].role) + '</span></div>' +
+          '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">You approve, then ' + esc(D.run.approvals[1].name) + ', ' + esc(D.run.approvals[1].role) + '</span></div>' +
             focus +
             (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="task-' + x.id + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">by ' + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
           '</section>' +
@@ -155,8 +155,9 @@
         '</div><div class="col-side">' + (list ? '<div class="listcard">' + list + '</div>' : '<p class="n-empty">Nothing here yet.</p>') + '</div></div></section>';
     };
     S.task = function (id) {
-      var t = D.task[id]; if (!t) return S.tasks();
-      var dec = D.decisionOf(id), open = D.isOpen(id), stt = D.taskStatus(t), locked = t.blocks && D.run.stage !== 'inputs', p = t.person && D.person[t.person];
+      var t = D.task[id]; if (!t || !t.records) return S.tasks();
+      var dec = D.decisionOf(id), open = D.isOpen(id), stt = D.taskStatus(t), locked = D.run.stage !== 'inputs', p = t.person && D.person[t.person];
+      var lockNote = '<p class="evi__note">' + icon('lock', 'ic--sm') + ' The run is locked. Unlock it on Payroll to change this.</p>';
       var choosing = t.state === 'todo' && !locked && (open || st.rechoose === id), opts = D.optionsOf(id).filter(function (o) { return !dec || o.id !== dec.choice || !open; });
       var recs = '<dl class="n-compare" aria-label="Records compared">' + t.records.map(function (r) {
         var plain = r.parts.map(function (p) { return p[0]; }).join('');
@@ -165,11 +166,13 @@
       var srcs = '<div class="n-sources evi__src" role="group" aria-label="Sources"><button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="' + (p ? 'person-' + p.id : 'payroll') + '">' + icon('file', 'ic--sm') + esc(t.source) + '</button>' +
         (id === 'kavya' ? '<button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="person-kavya">' + icon('file', 'ic--sm') + 'PAN card, 16 Nov</button>' : '') + '</div>';
       var done = dec ? '<div class="evi__done"><p>' + badge(dec.status, dec.tone) + ' <span>Decided by ' + esc(dec.by) + ', ' + esc(dec.at) + '</span></p>' + (dec.note ? '<p class="evi__note">' + esc(dec.note) + '</p>' : '') +
+        ((dec.earlier || []).map(function (x) { return '<p class="evi__note">Earlier: ' + esc(x.status) + ', by ' + esc(x.by) + ', ' + esc(x.at) + (x.note ? '. ' + esc(x.note) : '') + '</p>'; }).join('')) +
         (open && t.blocks ? '<p class="evi__note">Still blocks the run until you choose.</p>' : '') +
-        (locked ? '<p class="evi__note">' + icon('lock', 'ic--sm') + ' The run is locked. Unlock it on Payroll to change this.</p>' : !open && st.rechoose !== id ? '<button type="button" class="n-btn n-btn--secondary" data-act="rechoose" data-id="' + id + '">Change decision</button>' : '') + '</div>' : '';
+        (locked && t.state === 'todo' ? lockNote : !open && st.rechoose !== id ? '<button type="button" class="n-btn n-btn--secondary" data-act="rechoose" data-id="' + id + '">Change decision</button>' : '') + '</div>'
+        : locked && t.state === 'todo' ? '<div class="evi__done">' + lockNote + '</div>' : '';
       var choose = choosing ? '<div class="n-evidence__act evi__act">' + opts.map(function (o, i) {
           var cls = 'n-btn n-btn--lg ' + (i ? 'n-btn--secondary' : 'n-btn--primary');
-          return o.pay || o.reason ? '<button type="button" class="' + cls + '" data-act="dialog" data-v="decide-' + o.id + '" data-t="' + id + '" aria-haspopup="dialog">' + esc(o.label) + '</button>'
+          return o.pay || o.reason || D.liftOf(id, o.id) ? '<button type="button" class="' + cls + '" data-act="dialog" data-v="decide-' + o.id + '" data-t="' + id + '" aria-haspopup="dialog">' + esc(o.label) + '</button>'
             : '<button type="button" class="' + cls + '" data-act="decide" data-id="' + id + '" data-o="' + o.id + '">' + esc(o.label) + '</button>';
         }).join('') + (st.rechoose === id ? '<button type="button" class="n-btn n-btn--ghost n-btn--lg" data-act="rechoose" data-id="">Keep ' + esc(dec.status.toLowerCase()) + '</button>' : '') + '</div>' : '';
       return '<section class="screen" aria-label="Task">' + head(t.title, null, { back: true }) +
@@ -183,16 +186,18 @@
     function runNext() { var R = D.run; return R.stage === 'inputs' ? 'Every decision is made. Lock the run next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You approved the run. Rohit Sen approves next.'; }
     function first(sel) { sel.split(', ').some(function (s) { var el = root.querySelector(s); if (el) el.focus(); return !!el; }); } /* the first selector that matches, in the order given */
     function undoToast(msg, fn) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg, 'Undo', fn); }
+    /* an undo toast only undoes the decision it was made for */
+    function undoRefused(u) { return u.error === 'changed' ? 'This was changed since. Nothing undone.' : 'The run is locked. Unlock it to change this.'; }
     function decided(id, r, msg) {
       st.rechoose = null; st.dialog = null; render(); first('.evi__done [data-act="rechoose"], .evi__act button, .title');
-      undoToast(msg, function () { var u = D.undoDecision(id, r.prev); if (u.error) { toast('The run is locked. Unlock it to change this.'); return; } render(); first(st.route === 'tasks' ? '[data-act="markdone"][data-id="' + id + '"], .title' : '.evi__act button, .title'); toast('Undone. ' + D.task[id].title + ' is open again.'); });
+      undoToast(msg, function () { var u = D.undoDecision(id, r.prev, r.decision); if (u.error) { toast(undoRefused(u)); return; } render(); first(st.route === 'tasks' ? '[data-act="markdone"][data-id="' + id + '"], .title' : '.evi__act button, .title'); toast('Undone. ' + D.task[id].title + ' is open again.'); });
     }
     function runClick(a, act, v) {
       var id = a.getAttribute('data-id'), r, o;
       if (act === 'decide' || act === 'markdone') {
         o = act === 'markdone' ? 'done' : a.getAttribute('data-o'); r = D.decide(id, o);
         if (r.error) { toast(r.error === 'locked' ? 'The run is locked. Unlock it to change this.' : 'That choice isn’t available.'); return true; }
-        if (act === 'markdone') { render(); first('.title'); undoToast('Marked done: ' + D.task[id].title + '.', function () { D.undoDecision(id, r.prev); render(); first('[data-act="markdone"][data-id="' + id + '"], .title'); toast('Undone.'); }); return true; }
+        if (act === 'markdone') { render(); first('.title'); undoToast('Marked done: ' + D.task[id].title + '.', function () { var u = D.undoDecision(id, r.prev, r.decision); if (u.error) { toast(undoRefused(u)); return; } render(); first('[data-act="markdone"][data-id="' + id + '"], .title'); toast('Undone.'); }); return true; }
         decided(id, r, D.decisionOf(id).status + ': ' + D.task[id].title + '. Logged for Finance.'); return true;
       }
       if (act === 'rechoose') { var was = st.rechoose; st.rechoose = id || null; rerender(id ? '.evi__act button' : '[data-act="rechoose"][data-id="' + was + '"]'); return true; }
@@ -208,8 +213,8 @@
       var e = {};
       if (kind === 'decide') {
         var id = f.getAttribute('data-id'), o = f.getAttribute('data-o'), op = D.optionOf(id, o), r = D.decide(id, o, { note: val('note') });
-        if (r.error === 'reason') { st.dlgErr = { note: 'Enter a reason. Finance sees it with the hold.' }; render(); refocus('[aria-invalid="true"]'); return; }
-        if (r.error) { st.dialog = null; render(); toast('The run is locked. Unlock it to change this.'); return; }
+        if (r.error === 'reason') { st.dlgErr = { note: 'Enter a reason. Finance sees it with the decision.' }; render(); refocus('[aria-invalid="true"]'); return; }
+        if (r.error) { st.dialog = null; render(); toast(r.error === 'locked' ? 'The run is locked. Unlock it to change this.' : 'That choice isn’t available.'); return; }
         decided(id, r, op.status + ': ' + D.task[id].title + '. Logged for Finance.'); return;
       }
       var k = f.getAttribute('data-k'), R = D.run, res, msg, to;
@@ -235,8 +240,9 @@
       var foot = function (label) { return '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-act="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">' + esc(label) + '</button></div>'; };
       if (d.indexOf('decide-') === 0) {
         var t = D.task[st.dialogT], op = t && D.optionOf(t.id, d.slice(7)); if (!op) return '';
-        return dialog(op.verb + '?', '<form data-form="decide" data-id="' + t.id + '" data-o="' + op.id + '" novalidate><div class="n-dialog__body"><div class="n-alert n-alert--warning">' + icon('alert', 'ic--sm') + '<div><b>' + esc(op.effect) + '</b></div></div>' +
-          (op.reason ? note('Reason', 'Finance sees this with the hold. You can undo it or change the decision until the run is locked.') : '<p class="dlg-p">This is logged with your name for Finance. You can undo it or change the decision until the run is locked.</p>') + '</div>' + foot(op.verb) + '</form>');
+        var lift = D.liftOf(t.id, op.id), verb = op.verb || op.label, what = [lift && lift.text, op.effect].filter(Boolean).join(' ') || op.note || '';
+        return dialog(verb + '?', '<form data-form="decide" data-id="' + t.id + '" data-o="' + op.id + '" novalidate><div class="n-dialog__body"><div class="n-alert n-alert--warning">' + icon('alert', 'ic--sm') + '<div><b>' + esc(what) + '</b></div></div>' +
+          (op.reason || (lift && lift.hold) ? note('Reason', 'Finance sees this with the decision. The earlier decision and its reason stay in the task’s history. You can undo it until the run is locked.') : '<p class="dlg-p">This is logged with your name for Finance' + (lift ? ', and the earlier decision stays in the task’s history' : '') + '. You can undo it or change the decision until the run is locked.</p>') + '</div>' + foot(verb) + '</form>');
       }
       if (d === 'lock') return dialog('Lock ' + v + '?', '<form data-form="runact" data-k="lock" novalidate><div class="n-dialog__body"><p class="dlg-p">Locking freezes pay for ' + R.people + ' people at ' + esc(R.netFull) + ' and opens your sign-off. Decisions on tasks can’t change while the run is locked.</p>' + heldLine('dlg-p') +
         '<p class="dlg-p">When you approve, Rohit Sen in Finance is told and approves next. You can unlock the run until you approve; changes then go into run v' + (R.version + 1) + '.</p></div>' + foot('Lock ' + v) + '</form>');
@@ -339,7 +345,7 @@
       if (c.type === 'action') {
         var d = D.decisionOf(c.task);
         if (c.state === 'done' && !(d && d.choice === c.option)) { c.state = 'draft'; c.prev = null; } /* undone on the task page */
-        var cfg = { pay: c.pay, need: c.need, title: c.title, affects: c.affects, before: c.before, after: c.after, draftLabel: c.draftLabel, draft: c.text != null ? c.text : c.draft,
+        var cfg = { pay: c.pay, need: c.need, title: c.title, affects: c.affects && c.affects.replace('{run}', 'run v' + D.run.version), before: c.before, after: c.after, draftLabel: c.draftLabel, draft: c.text != null ? c.text : c.draft,
           sources: chatSrc(c.sources), consequence: c.consequence, reasonLabel: c.reasonLabel, reasonHint: c.reasonHint, confirm: c.confirm, busy: c.busy, doneVerb: c.doneVerb, undoText: c.undoText,
           state: c.state || 'draft', when: c.when, me: D.me.name, undoFor: 24 * 3600 * 1000,
           onConfirm: function (data, finish) {
@@ -356,6 +362,9 @@
           onUndo: function () { chatUndo(m, true); },
           onDismiss: function () { c.state = 'dismissed'; } };
         var api = NayaAgent.action(slot, cfg);
+        if (cfg.state === 'done' && D.run.stage !== 'inputs') { /* locked: no way back from here, so no Undo (and no false "Undone") */
+          var ub = slot.querySelector('[data-na="undo"]'), dp = slot.querySelector('.n-agent-done p'); if (ub) ub.remove(); if (dp) dp.textContent += ' · Locked with run v' + D.run.version;
+        }
         slot.addEventListener('click', function (e) { /* keep st in step with the card's own controls */
           var b = e.target.closest('[data-na]'); if (!b) return; var k = b.getAttribute('data-na');
           if (k === 'restore') c.state = 'draft';
@@ -372,8 +381,8 @@
     function chatUndo(m, fromCard) {
       var c = m.card, d = D.decisionOf(c.task);
       if (!fromCard && c.state !== 'done') return; /* already undone on the card */
-      if (!(d && d.choice === c.option)) { c.state = 'draft'; toast('Nothing to undo. This decision has changed since.'); if (st.route === 'chat') render(); return; } /* changed elsewhere: never undo someone else's decision */
-      var r = D.chat.undo(c);
+      var r = d && d.choice === c.option ? D.chat.undo(c) : { error: 'changed' };
+      if (r.error === 'changed') { c.state = 'draft'; c.prev = null; toast('This was changed since. Nothing undone.'); if (st.route === 'chat') render(); return; } /* changed elsewhere: never undo someone else's decision */
       if (r.error) { c.state = 'done'; toast('The run is locked. Unlock it on Payroll to change this.'); if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] [data-na-focus], .n-composer input'); } return; }
       c.state = 'draft'; c.when = null;
       if (!fromCard) { if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] .n-agent-title, .n-composer input'); } toast(c.undoText); }
@@ -419,7 +428,7 @@
       if (r === 'payroll') st.payTab = p[1] || 'overview';
       else if (r === 'reports') { st.report = p[1] || null; st.repTab = p[1] ? 'all' : 'overview'; }
       else if (r === 'timeoff') st.toTab = p[1] || 'overview';
-      if (r.indexOf('person-') === 0) { lastFocus = r.slice(7); st.ptab = 'job'; st.edit = null; st.inline = null; }
+      if (r.indexOf('person-') === 0) { lastFocus = r.slice(7); st.ptab = 'job'; st.edit = null; }
       go(r);
     }
     function chatStop() { Object.keys(chatLive).forEach(function (k) { var el = chatLive[k]; if (el && el._na) el._na.stop(); }); }
@@ -589,7 +598,6 @@
       personal: [['first', 'First name'], ['middle', 'Middle name'], ['last', 'Last name'], ['nickname', 'Nickname'], ['email', 'Account email', 'email'], ['phone', 'Phone', 'tel'], ['gender', 'Gender', 'select', ['Female', 'Male', 'Non-binary', 'Prefer not to say']], ['dob', 'Date of birth', 'date'], ['education', 'Education level', 'select', ['Class 12', 'Diploma', 'Bachelor’s degree', 'Master’s degree', 'Doctorate']], ['addr1', 'Address 1'], ['addr2', 'Address 2'], ['city', 'City'], ['state', 'State'], ['pin', 'PIN code'], ['country', 'Country'], ['aadhaar', 'Aadhaar', 'masked'], ['maritalStatus', 'Marital status', 'select', ['Single', 'Married', 'Prefer not to say']], ['bloodGroup', 'Blood group', 'select', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not known']]],
       account: [['email', 'Account email', 'email'], ['secRole', 'Security role', 'select', ['Employee', 'Manager', 'HR User']], ['empStatus', 'Account status', 'select', ['Active', 'On notice', 'Inactive']]]
     };
-    var INLINE = {};
     var PTABS = [['bio', 'Bio'], ['job', 'Job'], ['payroll', 'Payroll'], ['comp', 'Compensation'], ['timeoff', 'Time off'], ['documents', 'Documents'], ['personal', 'Personal'], ['timeline', 'Timeline'], ['account', 'Account'], ['emergency', 'Emergency']];
     function shown(p, k, type) {
       var v = p[k]; if (type === 'date' || k === 'probationEnd') return fmtD(v); if (k === 'managerId') return v ? person(v).name : 'No manager'; return v || '—';
@@ -605,9 +613,6 @@
       return '<section class="psec" aria-labelledby="ps-' + key + '-' + uid + '"><div class="psec__top"><h2 class="psec__h" id="ps-' + key + '-' + uid + '">' + esc(title) + '</h2><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-act="edit" data-v="' + key + '">' + icon('edit', 'ic--sm') + 'Edit<span class="sr"> ' + esc(title.toLowerCase()) + '</span></button></div><dl class="n-dl n-dl--grid">' +
         defs.map(function (d) {
           var k = d[0];
-          if (key === 'job' && st.inline === k) return '<div class="n-dl__inline"><dt><label for="in-' + k + '-' + uid + '">' + esc(d[1]) + '</label></dt><dd><form data-form="inline" data-k="' + k + '" class="inline">' +
-            (d[2] === 'select' ? '<span class="n-select"><select class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '">' + opts4(d[3]).map(function (o) { return '<option' + (o === p[k] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span>' : '<input class="n-input" id="in-' + k + '-' + uid + '" name="' + k + '" type="' + (d[2] || 'text') + '" value="' + esc(p[k]) + '">') +
-            '<button type="submit" class="n-btn n-btn--primary">Save</button><button type="button" class="n-btn n-btn--secondary" data-act="inlinecancel">Cancel</button></form></dd></div>';
           var val = k === 'managerId' && p[k] ? '<button type="button" class="linkbtn" data-go="person-' + p[k] + '">' + esc(person(p[k]).name) + '</button>' : esc(shown(p, k, d[2]));
           return '<div><dt>' + esc(d[1]) + '</dt><dd>' + val + '</dd></div>';
         }).join('') + '</dl>' + (key === 'job' && p.scheduled ? p.scheduled.map(function (sc) { return '<p class="psec__p">Takes effect on ' + esc(fmtD(sc.date)) + ': ' + sc.changes.map(function (c) { return esc(c.field) + ' becomes ' + esc(c.to); }).join(', ') + '.</p>'; }).join('') : '') + '</section>';
@@ -1037,7 +1042,7 @@
         field('start', 'Start date', 'date', '2026-12-01') + field('empType', 'Employment type', 'select', 'Full-Time', { options: ['Full-Time', 'Contract', 'Intern'] }) + field('managerId', 'Manager', 'select', '', { options: opts4('MGR') }) + '</div></div>' + formFoot('Add employee') + '</form>');
       if (d === 'request') { var rv = st.dlgVals || { type: st.dialogT || 'casual', start: '2026-12-07', end: '2026-12-07', halfStart: false, halfEnd: false, note: '' };
         return dialog('Request time off', '<form data-form="request" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('type', 'Time off type', 'select', rv.type, { options: D.timeoff.types.filter(function (t) { return t.unit === 'Days'; }).map(function (t) { return [t.id, t.name]; }), error: e.type }) +
-          field('start', 'Start', 'date', rv.start, { required: true, error: e.start }) + field('end', 'End', 'date', rv.end, { required: true, error: e.end }) + field('halfStart', 'First day is a half day', 'switch', rv.halfStart) + field('halfEnd', 'Last day is a half day', 'switch', rv.halfEnd) +
+          field('start', 'Start', 'date', rv.start, { required: true, error: e.start }) + field('end', 'End', 'date', rv.end, { required: true, error: e.end }) + field('halfStart', reqOneDay(rv) ? 'Half day' : 'First day is a half day', 'switch', rv.halfStart) + '<div class="reqhalf" data-halfend' + (reqOneDay(rv) ? ' hidden' : '') + '>' + field('halfEnd', 'Last day is a half day', 'switch', rv.halfEnd) + '</div>' +
           '<div class="reqsum" data-reqsum role="status" aria-live="polite">' + reqSummary(rv) + '</div>' + field('note', 'Description', 'textarea', rv.note) + '</div></div>' + formFoot('Send request') + '</form>'); }
       if (d === 'contact') { var cv2 = st.dlgVals || { name: '', relation: 'Spouse', phone: '' };
         return dialog('Add emergency contact', '<form data-form="contact" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('name', 'Full name', 'text', cv2.name, { required: true, error: e.name, attrs: ' autocomplete="name"' }) +
@@ -1051,7 +1056,7 @@
     /* ---------- unsaved changes, leaving edit mode, closing the profile ---------- */
     function editForm() { return root.querySelector('.pmain form[data-form]'); }
     function formDirty(f) { return Array.prototype.some.call(f.elements, function (el) { if (!el.name || el.readOnly) return false; if (el.tagName === 'SELECT') return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; }); if (el.type === 'checkbox') return el.checked !== el.defaultChecked; return el.value !== el.defaultValue; }); }
-    function leaveEdit() { st.edit = null; st.inline = null; st.addSkill = false; st.editErr = st.editVals = null; }
+    function leaveEdit() { st.edit = null; st.addSkill = false; st.editErr = st.editVals = null; }
     function askDiscard(then) {
       st.dscThen = then; st.dscPrev = document.activeElement;
       root.insertAdjacentHTML('beforeend', '<div class="n-scrim" data-dsc="keep"></div><section class="n-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dsc-h-' + uid + '" aria-describedby="dsc-p-' + uid + '" data-discard><div class="n-dialog__head"><h2 id="dsc-h-' + uid + '" tabindex="-1">Discard changes?</h2></div><div class="n-dialog__body"><p id="dsc-p-' + uid + '">You have changes that are not saved. If you discard them, the profile keeps what was saved before.</p></div>' +
@@ -1064,7 +1069,9 @@
       var sel = st.drawerOpener; st.drawer = null; leaveEdit(); render();
       var b = (sel && root.querySelector(sel)) || root.querySelector('.title, h1'); if (b) { if (!/^(BUTTON|A)$/.test(b.tagName)) b.setAttribute('tabindex', '-1'); b.focus(); }
     }
-    function reqVals(f) { return { type: f.elements.type.value, start: f.elements.start.value, end: f.elements.end.value, halfStart: f.elements.halfStart.checked, halfEnd: f.elements.halfEnd.checked, note: f.elements.note.value.trim() }; }
+    /* a one-day request has one half-day switch ("Half day"); the last-day switch is hidden and ignored */
+    function reqOneDay(rv) { return !rv.end || rv.end === rv.start; }
+    function reqVals(f) { var v = { type: f.elements.type.value, start: f.elements.start.value, end: f.elements.end.value, halfStart: f.elements.halfStart.checked, halfEnd: f.elements.halfEnd.checked, note: f.elements.note.value.trim() }; if (reqOneDay(v)) v.halfEnd = false; return v; }
     function reqSummary(rv) {
       var c = D.leaveCheck(rv), n = function (x) { return x + (x === 1 ? ' day' : ' days'); }, end = rv.end || rv.start, errs = Object.keys(c.errors).map(function (k) { return '<p class="n-error">' + esc(c.errors[k]) + '</p>'; }).join('');
       var team = D.teamOff(rv.start, end), row = function (a, b) { return '<div><dt>' + a + '</dt><dd>' + b + '</dd></div>'; };
@@ -1100,7 +1107,7 @@
     function go(target, push) {
       if (!target) return;
       var name = target.split('-')[0];
-      st.edit = null; st.inline = null; st.pmenu = false; st.addSkill = false; st.dialog = null; st.setErr = st.setVals = null;
+      st.edit = null; st.pmenu = false; st.addSkill = false; st.dialog = null; st.setErr = st.setVals = null;
       if (name === 'person') { st.drawer = target.slice(7); st.ptab = st.ptab || 'job'; if (st.route.indexOf('person-') === 0) st.route = 'people'; focusNext = true; render(); return; }
       if (push !== false && target !== st.route) st.back.push(st.route);
       st.route = target; st.drawer = null; st.why = false; st.ap = false; focusNext = true;
@@ -1151,10 +1158,8 @@
       else if (act === 'dirlayout') { st.dirLayout = v; rerender('[data-act="dirlayout"][data-v="' + v + '"]'); }
       else if (act === 'dirmore') { st.dirMore = true; rerender('.cards li:nth-child(25) button'); }
       else if (act === 'ptab') { guard(function () { st.ptab = v; leaveEdit(); rerender('[data-act="ptab"][data-v="' + v + '"]'); }); }
-      else if (act === 'edit') { st.edit = v; st.inline = null; st.editErr = st.editVals = null; rerender('form[data-form] .n-input'); }
+      else if (act === 'edit') { st.edit = v; st.editErr = st.editVals = null; rerender('form[data-form] .n-input'); }
       else if (act === 'editcancel') { var ek = st.edit; guard(function () { leaveEdit(); rerender('[data-act="edit"][data-v="' + ek + '"]'); }); }
-      else if (act === 'inline') { st.inline = v; rerender('form[data-form="inline"] .n-input'); }
-      else if (act === 'inlinecancel') { var ik = st.inline; st.inline = null; rerender('[data-act="inline"][data-v="' + ik + '"]'); }
       else if (act === 'addskill') { st.addSkill = true; rerender('form[data-form="skill"] input'); }
       else if (act === 'skillcancel') { st.addSkill = false; rerender('[data-act="addskill"]'); }
       else if (act === 'rmcontact') {
@@ -1172,7 +1177,7 @@
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
       else if (act === 'tocancel') {
         var crq = D.timeoff.requests.filter(function (x) { return x.id === v; })[0], undo = D.cancelRequest(v); if (st.newReq === v) st.newReq = null; render(); refocus('[data-act="totab"][data-v="requests"]');
-        NayaUI.toast('Canceled your ' + typeName(crq.type).toLowerCase() + ' request for ' + crq.days + (crq.days === 1 ? ' day.' : ' days.'), 'Undo', function () { undo(); render(); refocus('[data-act="tocancel"][data-v="' + v + '"]'); toast('Your request is pending again.'); });
+        NayaUI.toast('Canceled your ' + typeName(crq.type).toLowerCase() + ' request for ' + crq.days + (crq.days === 1 ? ' day.' : ' days.'), 'Undo', function () { var u = undo(); if (u.error) { toast(u.error); return; } render(); refocus('[data-act="tocancel"][data-v="' + v + '"]'); toast('Your request is pending again.'); });
       }
       else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days + (rq.days === 1 ? ' day' : ' days'); }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
       else if (act === 'repexport') { repExport(); }
@@ -1198,11 +1203,20 @@
         var jv = { effective: val('effective') }; SECTIONS.job.forEach(function (d) { if (d[2] !== 'derived' && d[0] !== 'empNo' && f.elements[d[0]]) jv[d[0]] = val(d[0]); });
         err = D.jobProblems(jv);
         if (Object.keys(err).length) { err._k = 'job'; st.editErr = err; st.editVals = jv; render(); refocus('[aria-invalid="true"]'); toast('Fix the highlighted fields.'); return; }
+        var pe = D.payEditProblems(p, jv);
+        if (Object.keys(pe).length) { /* the run is locked: other fields save, pay fields stay as they were and say why */
+          var keep = {}; Object.keys(jv).forEach(function (x) { keep[x] = pe[x] ? p[x] : jv[x]; });
+          var r0 = D.applyJob(p, keep, D.me.name); if (r0.changes.length && !r0.later) syncPerson(p);
+          pe._k = 'job'; st.editErr = pe; st.editVals = jv; render(); refocus('[aria-invalid="true"]');
+          toast((r0.changes.length ? 'Saved ' + r0.changes.length + (r0.changes.length === 1 ? ' other change. ' : ' other changes. ') : '') + 'Run v' + D.run.version + ' is locked, so pay fields didn’t change.'); return;
+        }
         var res = D.applyJob(p, jv, D.me.name); if (!res.later) syncPerson(p); leaveEdit(); render();
         toast(!res.changes.length ? 'No changes to save.' : res.later ? 'Job changes scheduled for ' + fmtD(jv.effective) + '. The profile keeps today’s values until then.' : 'Job details saved. ' + res.changes.length + (res.changes.length === 1 ? ' change' : ' changes') + ' added to the history log.'); refocus('[data-act="edit"][data-v="job"]');
       }
-      else if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; } SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && d[2] !== 'derived' && f.elements[d[0]]) p[d[0]] = val(d[0]); }); syncPerson(p); st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
-      else if (kind === 'inline') { var ik = f.getAttribute('data-k'); p[ik] = val(ik); syncPerson(p); st.inline = null; render(); toast('Saved.'); refocus('[data-act="inline"][data-v="' + ik + '"]'); }
+      else if (kind === 'section') { var k = f.getAttribute('data-k'); if (k === 'personal' && !need(['first', 'last', 'email'])) { toast('Fill in the required fields.'); return; }
+        var sv = {}; SECTIONS[k].forEach(function (d) { if (d[2] !== 'masked' && d[2] !== 'derived' && f.elements[d[0]]) sv[d[0]] = val(d[0]); });
+        var spe = D.payEditProblems(p, sv); Object.keys(sv).forEach(function (x) { if (!spe[x]) p[x] = sv[x]; }); syncPerson(p);
+        if (Object.keys(spe).length) { spe._k = k; st.editErr = spe; st.editVals = sv; render(); refocus('[aria-invalid="true"]'); toast('Other fields saved. Run v' + D.run.version + ' is locked, so pay fields didn’t change.'); return; } st.edit = null; render(); toast({ job: 'Job', payroll: 'Payroll', personal: 'Personal', account: 'Account' }[k] + ' details saved.'); refocus('[data-act="edit"][data-v="' + k + '"]'); }
       else if (kind === 'bio') { p.bio.about = val('about'); p.bio.duties = val('duties'); p.bio.links = val('link') ? [{ label: val('link').replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: val('link') }] : []; st.edit = null; render(); toast('Bio saved.'); refocus('[data-act="edit"][data-v="bio"]'); }
       else if (kind === 'skill') { if (val('skill')) p.bio.skills.push(val('skill')); st.addSkill = false; render(); refocus('[data-act="addskill"]'); }
       else if (kind === 'contact') { need(['name', 'phone']); if (!err.phone) { var pp = D.phoneProblem(val('phone')); if (pp) err.phone = pp; } if (Object.keys(err).length) { st.dlgVals = { name: val('name'), relation: val('relation'), phone: val('phone') }; return bad(); } p.emergency.push({ name: val('name'), relation: val('relation'), phone: val('phone') }); st.dialog = null; render(); toast('Contact added.'); refocus('[data-act="dialog"][data-v="contact"]'); }
@@ -1247,7 +1261,11 @@
       else if (t.getAttribute('data-act') === 'repmonth') { st.repMonth = t.value; rerender('[data-act="repmonth"]'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
-    function reqLive(f) { var box = f.querySelector('[data-reqsum]'); if (box) box.innerHTML = reqSummary(reqVals(f)); }
+    function reqLive(f) {
+      var rv = reqVals(f), one = reqOneDay(rv), box = f.querySelector('[data-reqsum]'), he = f.querySelector('[data-halfend]'), hl = f.querySelector('label[for="' + f.elements.halfStart.id + '"]');
+      if (he) he.hidden = one; if (hl) hl.textContent = one ? 'Half day' : 'First day is a half day';
+      if (box) box.innerHTML = reqSummary(rv);
+    }
     root.addEventListener('input', function (e) {
       var t = e.target, k;
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
@@ -1283,7 +1301,7 @@
       if (e.key === 'Escape' && st.dialog) { st.dialog = null; rerender('[data-act="dialog"][data-v="' + st.dlgFrom + '"]'); return; }
       if (e.key === 'Escape' && st.pmenu) { st.pmenu = false; rerender('[data-act="pmenu"]'); return; }
       if (e.key === 'Tab' && st.dialog) { var fd = Array.prototype.slice.call(root.querySelectorAll('.n-dialog button, .n-dialog input, .n-dialog select, .n-dialog textarea')); trap(e, fd); return; }
-      if (e.key === 'Escape' && (st.edit || st.inline || st.addSkill)) { e.preventDefault(); var ek2 = st.edit; guard(function () { leaveEdit(); rerender(ek2 ? '[data-act="edit"][data-v="' + ek2 + '"]' : '.phead__n'); }); return; }
+      if (e.key === 'Escape' && (st.edit || st.addSkill)) { e.preventDefault(); var ek2 = st.edit; guard(function () { leaveEdit(); rerender(ek2 ? '[data-act="edit"][data-v="' + ek2 + '"]' : '.phead__n'); }); return; }
       if (e.key === 'Escape') { if (st.drawer) { closeDrawer(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.n-drawer button, .n-drawer a, .n-drawer input, .n-drawer select, .n-drawer textarea')); trap(e, f); }
     });
@@ -1314,7 +1332,7 @@
         { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat', go: 'chat' },
         { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar meeting schedule', act: 'event' }]
         .concat(DOCK.concat(MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: '', go: d[0] }; }))
-        .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: D.task[t.id] ? 'task-' + t.id : 'tasks' }; }))
+        .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: t.records ? 'task-' + t.id : 'tasks' }; })) /* tasks without records have no detail page */
         .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position, p.empNo].join(' '), go: 'person-' + p.id }; }));
       if (pal._setItems) pal._setItems(items);
       pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); if (ev.detail.act) dlgOpen(ev.detail.act); else go(ev.detail.go); });
