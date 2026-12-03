@@ -1,1 +1,25 @@
 /* Naya module layout: onboarding. Role tokens only; components come from app/components.css. */
+.mod--onboarding{display:contents}
+.ob-block{display:flex;flex-direction:column;gap:var(--s-1);min-width:0}
+.ob-block small{color:var(--text-muted);font-size:var(--fs-xs)}
+.ob-sum{display:flex;flex-direction:column;gap:var(--s-4)}
+.ob-sum__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3) var(--s-4)}
+.ob-sum__who{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+.ob-sum__tags{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
+.ob-groups{display:flex;flex-direction:column;gap:var(--s-4);margin-top:var(--s-3)}
+.ob-cl{min-width:0}
+.ob-job{min-width:0}
+.ob-again{margin-top:var(--s-3)}
+.ob-drafts{display:flex;flex-direction:column;gap:var(--s-4);margin-top:var(--s-3)}
+.ob-draft{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-2)}
+.ob-draft__h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);width:100%}
+.ob-draft__t{white-space:pre-line;color:var(--text);font-size:var(--fs-sm);width:100%}
+.ob-what{display:flex;flex-direction:column;gap:var(--s-2);padding-left:var(--s-5);margin:var(--s-3) 0;list-style:disc}
+.ob-ff__acts{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-4)}
+.ob-ivform{display:flex;flex-direction:column;gap:var(--s-5);margin-top:var(--s-3)}
+.ob-iv{display:flex;flex-direction:column;gap:var(--s-3);margin:var(--s-3) 0}
+.ob-notes{margin:var(--s-3) 0 var(--s-4);color:var(--text)}
+.ob-log{display:flex;flex-direction:column;margin-top:var(--s-3)}
+.ob-sum .n-dl > div{flex-direction:column;align-items:flex-start;gap:var(--s-1)}
+.ob-sum .n-dl dd{text-align:left}
+.ob-sum .n-dl--grid{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
