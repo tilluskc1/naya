@@ -4,3 +4,4 @@ node_modules/
 .impeccable/
 storybook-static/
 tests/visual/out/
+.claude/worktrees/
