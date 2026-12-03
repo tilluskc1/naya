@@ -7,7 +7,7 @@ import { root, parse, usage, lockOf, indexBlock, indexHtml } from '../scripts/to
 
 const tokens = parse(), u = usage(tokens);
 const css = f => fs.readFileSync(path.join(root, 'app', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const SHEETS = ['base.css', 'components.css', 'app.css'];
+const SHEETS = ['base.css', 'components.css', 'app.css'].concat(fs.readdirSync(path.join(root, 'app/modules')).filter(f => f.endsWith('.css')).map(f => 'modules/' + f));
 
 test('tokens.css matches the lock file (a change needs the owner, then npm run tokens:lock)', () => {
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'tests/tokens.lock.json'), 'utf8')), now = lockOf(tokens);

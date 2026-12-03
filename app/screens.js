@@ -7,6 +7,9 @@
    opts: { hash: true } keeps the screen in location.hash (#tasks, #task-kavya)
          { inert: true } renders a non-interactive frame (flow map)
          { chatEmpty: true } starts Chat on its empty state
+   Other HR areas (Performance, Hiring, Onboarding, Documents, Attendance, My space) live in app/modules/<id>.js.
+   Each one calls NayaApp.register({ id, label, icon, state, render, after, overlay, act, submit, change, input, key,
+   title, palette }) before mount and gets the shell's helpers as its first argument (see modApi below).
    ===================================================================== */
 (function () {
   'use strict';
@@ -29,6 +32,9 @@
   /* web-only areas, grouped apart after Chat in the sidebar and listed in the phone's All areas sheet */
   var MORE = [['reports', 'Reports', 'report'], ['settings', 'Settings', 'settings']];
   var AREAS = [['payroll', 'Payroll', 'pay'], ['timeoff', 'Time off', 'leave']].concat(MORE);
+  /* modules registered before mount: [{ id, label, icon, ... }] in sidebar order */
+  var MODS = [];
+  function modOf(name) { for (var i = 0; i < MODS.length; i++) if (MODS[i].id === name) return MODS[i]; return null; }
   var TAB_OF = { today: 'today', payroll: 'payroll', tasks: 'tasks', task: 'tasks', calendar: 'calendar', timeoff: 'timeoff', people: 'people', person: 'people', chat: 'chat', reports: 'reports', settings: 'settings' };
 
   function mount(root, start, opts) {
@@ -41,6 +47,7 @@
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
+    st.mod = st.mod || {}; MODS.forEach(function (m) { if (!st.mod[m.id]) st.mod[m.id] = m.state ? m.state(D) : {}; });
     st.resolved = D.resolved; st.attest = [false, false]; /* task decisions and the run live in NayaData (data.js), so every route agrees */
 
     /* ---------- derived numbers (one source of truth) ---------- */
@@ -74,9 +81,9 @@
       return '<ol class="strip" aria-label="This week">' + html + '</ol>';
     }
     function dock() {
-      var tab = TAB_OF[st.route.split('-')[0]] || 'today';
+      var rn = st.route.split('-')[0], tab = TAB_OF[rn] || (modOf(rn) && modShown(modOf(rn)) ? rn : 'today');
       return '<nav class="dock" aria-label="Main"><p class="dock__brand"><span class="n-mark" aria-hidden="true">N</span><span>Naya<small>' + esc(D.company.name) + '</small></span></p>' +
-        (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') + DOCK.concat(MORE.map(function (d, i) { return d.concat(1, !i); })).map(function (d) {
+        (window.NayaUI ? '<button type="button" class="dock__search" data-palette aria-keyshortcuts="Control+K Meta+K">' + icon('search', 'ic--sm') + '<span>Search</span><kbd class="n-kbd">' + (typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' K</kbd></button>' : '') + DOCK.slice(0, -1).concat(modNav(), DOCK.slice(-1), MORE.map(function (d, i) { return d.concat(1, !i); })).map(function (d) {
         var on = d[0] === tab;
         return '<button type="button" class="dock__item' + (d[3] ? ' dock__item--web' : '') + (d[4] ? ' dock__item--more' : '') + '" data-go="' + d[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(d[2]) + '<span class="dock__lab">' + d[1] + '</span></button>';
       }).join('') + '</nav>';
@@ -1028,7 +1035,7 @@
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
       if (/^(decide-|lock$|unlock$|withdraw$|sendback$)/.test(d)) return runDialog(d, e);
-      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
+      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.slice(0, 2).concat(modNav(), MORE).map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
       if (d === 'calfilt') return dialog('Filters', '<div class="n-dialog__body">' + calSearch() + '<fieldset class="calfilt"><legend class="group__h">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset></div>', '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--primary" data-act="dclose">Show events</button></div>', 'areas-sheet');
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
         return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
@@ -1084,17 +1091,20 @@
     function pageName(name, arg) {
       if (st.drawer && D.person[st.drawer]) return person(st.drawer).name;
       if (name === 'task') return D.task[arg] ? D.task[arg].title : 'Tasks';
+      var M = modOf(name); if (M) return (M.title && M.title(modApi(M), arg)) || M.label;
       var d = DOCK.concat(MORE).filter(function (x) { return x[0] === name; })[0];
       return d ? d[1] : 'Today';
     }
     function render() {
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = 'people'; arg = ''; }
-      var body = name === 'task' ? S.task(arg) : (S[name] || S.today)();
+      var M = modOf(name), mapi = M && modApi(M);
+      var body = M ? '<div class="mod mod--' + M.id + '" data-mod="' + M.id + '">' + M.render(mapi, arg) + '</div>' : name === 'task' ? S.task(arg) : (S[name] || S.today)();
       var nav = dock();
-      root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
+      root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       if (name === 'chat') mountChat();
+      if (M && M.after && !opts.inert) M.after(mapi, arg);
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       if (window.NayaUI && NayaUI.tabsCue) root.querySelectorAll('.ptabs').forEach(function (el) { NayaUI.tabsCue(el); });
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
@@ -1102,12 +1112,13 @@
       if (opts.hash) document.title = 'Naya · ' + pageName(name, arg);
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); /* keep the active profile tab in view inside its strip */
       if (pa) { var r1 = pt.getBoundingClientRect(), r2 = pa.getBoundingClientRect(); pt.scrollLeft += r2.left - r1.left - (r1.width - r2.width) / 2; }
-      if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.n-drawer h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
+      if (focusNext) { focusNext = false; var mo = M && (mapi.ms.dialog || mapi.ms.drawer); var h = root.querySelector(st.dialog || (mo && mapi.ms.dialog) ? '.n-dialog h2' : st.drawer || mo ? '.n-drawer h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
     }
     function go(target, push) {
       if (!target) return;
       var name = target.split('-')[0];
       st.edit = null; st.pmenu = false; st.addSkill = false; st.dialog = null; st.setErr = st.setVals = null;
+      if (name !== 'person') MODS.forEach(function (m) { st.mod[m.id].dialog = null; st.mod[m.id].drawer = null; });
       if (name === 'person') { st.drawer = target.slice(7); st.ptab = st.ptab || 'job'; if (st.route.indexOf('person-') === 0) st.route = 'people'; focusNext = true; render(); return; }
       if (push !== false && target !== st.route) st.back.push(st.route);
       st.route = target; st.drawer = null; st.why = false; st.ap = false; focusNext = true;
@@ -1115,6 +1126,48 @@
       render(); window.scrollTo(0, 0);
     }
     function toast(msg) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg); } /* library n-toasts: lives in <body>, so it survives re-renders */
+    /* ---------- modules (app/modules/<id>.js) ----------
+       A module owns one sidebar area. It renders HTML strings like the screens above and uses its own attributes, so nothing
+       collides with the shell: data-mact + data-v (click), form[data-mform] (submit), [data-mchange], [data-minput].
+       Its state is ms (st.mod[id]); ms.dialog and ms.drawer are reserved for its open dialog and drawer: the shell closes them
+       on Esc, on the scrim and on a route change, and keeps Tab inside. render(api, arg) returns the page, overlay(api, arg) the
+       open dialog or drawer, after(api, arg) mounts library widgets once the HTML is in the page. */
+    function modShown(m) { return !m.shown || m.shown(D, st); }
+    function modNav() { return MODS.filter(modShown).filter(function (m) { return m.nav !== false; }).map(function (m) { return [m.id, m.label, m.icon || 'grid', 1]; }); }
+    var m2 = function (html) { return html.replace(/ data-act="/g, ' data-mact="'); };
+    var MAPI = null;
+    function modApi(M) {
+      if (!MAPI) MAPI = { D: D, st: st, root: root, uid: uid, esc: esc, icon: icon, initials: initials, toD: toD, iso: iso, dayLabel: dayLabel, money: money, WEB: WEB,
+        head: head, badge: badge, avatar: avatar, nEmpty: nEmpty, field: field, statField: statField, table: table, panelAttrs: panelAttrs,
+        btn: function (label, attrs, kind, ic) { return btn(label, attrs, kind, ic); },
+        seg: function (act, items, cur, label) { return m2(seg(act, items, cur, label)); },
+        tabs: function (act, items, cur, label, cls) { return m2(tabs(act, items, cur, label, cls)); },
+        tabpanel: tabpanel,
+        dialog: function (title, body, foot, cls) { return m2(dialog(title, body, foot, cls)); },
+        formFoot: function (saveLabel) { return m2(formFoot(saveLabel)); },
+        go: go, render: render, rerender: rerender, refocus: refocus,
+        toast: function (msg, actionLabel, fn) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn); else toast(msg); },
+        focusNext: function () { focusNext = true; } };
+      var api = Object.create(MAPI); api.ms = st.mod[M.id]; api.mod = M; return api;
+    }
+    function curMod() { return st.drawer || st.dialog ? null : modOf(st.route.split('-')[0]); }
+    function modClose(api, from) { var sel = from || api.ms.from; api.ms.dialog = null; api.ms.drawer = null; api.ms.from = null; if (api.mod.closed) api.mod.closed(api); rerender(sel); }
+    function modEvent(kind, el, e) {
+      var M = modOf(st.route.split('-')[0]); if (!M) return;
+      var api = modApi(M), name = el.getAttribute(kind === 'act' ? 'data-mact' : kind === 'submit' ? 'data-mform' : kind === 'change' ? 'data-mchange' : 'data-minput'), v = el.getAttribute('data-v');
+      if (kind === 'act' && name === 'dclose') { modClose(api); return; }
+      if (M[kind]) M[kind](api, name, kind === 'act' ? v : el, kind === 'act' ? el : e, e);
+    }
+    function modKey(e) {
+      var M = curMod(); if (!M) return false;
+      var api = modApi(M), ms = api.ms;
+      if (M.key && M.key(api, e)) return true;
+      if (e.key === 'Escape' && (ms.dialog || ms.drawer)) { e.preventDefault(); modClose(api); return true; }
+      if (e.key === 'Tab' && (ms.dialog || (ms.drawer && !root.querySelector('.n-drawer--docked')))) {
+        trap(e, Array.prototype.slice.call(root.querySelectorAll((ms.dialog ? '.n-dialog' : '.n-drawer') + ' :is(button, a[href], input, select, textarea, [tabindex="0"]):not([disabled]):not([hidden])'))); return true;
+      }
+      return false;
+    }
     function answer(q) {
       q = String(q || '').trim(); if (!q) return;
       var th = thread();
@@ -1136,6 +1189,7 @@
     root.addEventListener('click', function (e) {
       var t = e.target;
       var g = t.closest('[data-go]'); if (g) { e.preventDefault(); if (g.hasAttribute('data-close')) st.drawer = null; var tg = g.getAttribute('data-go'); if (tg.indexOf('person-') === 0) { lastFocus = tg.slice(7); st.ptab = (st.drawer === lastFocus) ? st.ptab : 'job'; st.edit = null; st.inline = null; } go(tg); return; }
+      var ma = t.closest('[data-mact]'); if (ma) { modEvent('act', ma, e); return; }
       if (tableEvent(e)) return;
       var a = t.closest('[data-act]'); if (!a) return;
       var act = a.getAttribute('data-act'), v = a.getAttribute('data-v');
@@ -1193,7 +1247,8 @@
     });
     root.addEventListener('click', function (e) { var d = e.target.closest('[data-day]'); if (!d) return; var k = d.getAttribute('data-day'); if (st.route === 'calendar') { st.calSel = k; render(); var b = root.querySelector('[data-day="' + k + '"]'); if (b) b.focus(); } else { st.calSel = k; go('calendar'); } });
     root.addEventListener('submit', function (e) {
-      e.preventDefault(); var f = e.target, kind = f.getAttribute('data-form'), val = function (n) { var el = f.elements[n]; return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
+      e.preventDefault(); if (e.target.hasAttribute('data-mform')) { modEvent('submit', e.target, e); return; }
+      var f = e.target, kind = f.getAttribute('data-form'), val = function (n) { var el = f.elements[n]; return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
       if (!kind) { var q = val('q'); if (q) answer(q); return; }
       var p = curPerson(), err = {};
       var need = function (names) { names.forEach(function (n) { if (!val(n)) err[n] = 'Enter ' + (f.querySelector('label[for="f-' + n + '-' + uid + '"]') || { textContent: n }).textContent.replace(' *', '').toLowerCase() + '.'; }); return Object.keys(err).length === 0; };
@@ -1252,6 +1307,7 @@
     });
     root.addEventListener('change', function (e) {
       var t = e.target, k;
+      if (t.closest('[data-mchange]')) { modEvent('change', t.closest('[data-mchange]'), e); return; }
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
@@ -1268,6 +1324,7 @@
     }
     root.addEventListener('input', function (e) {
       var t = e.target, k;
+      if (t.closest('[data-minput]')) { modEvent('input', t.closest('[data-minput]'), e); return; }
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
@@ -1292,7 +1349,8 @@
         if (e.key === 'Tab') { trap(e, Array.prototype.slice.call(root.querySelectorAll('[data-discard] button'))); return; }
         return;
       }
-      var tb = e.target.closest && e.target.closest('[role="tab"][data-act]');
+      if (modKey(e)) return;
+      var tb = e.target.closest && e.target.closest('[role="tab"][data-act], [role="tab"][data-mact]');
       if (tb && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) { /* tabs: arrows move and select, like the library's n-tabs */
         var all = Array.prototype.slice.call(tb.parentNode.querySelectorAll('[role="tab"]')), i = all.indexOf(tb);
         var n = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
@@ -1331,7 +1389,8 @@
         { label: 'Open the November run', kind: 'Action', icon: 'pay', group: 'Actions', keywords: 'payroll pay approve salary', go: 'payroll' },
         { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat', go: 'chat' },
         { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar meeting schedule', act: 'event' }]
-        .concat(DOCK.concat(MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: '', go: d[0] }; }))
+        .concat(DOCK.concat(modNav(), MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: (modOf(d[0]) || {}).keywords || '', go: d[0] }; }))
+        .concat(MODS.reduce(function (a, m) { return m.palette && modShown(m) ? a.concat(m.palette(modApi(m)) || []) : a; }, []))
         .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: t.records ? 'task-' + t.id : 'tasks' }; })) /* tasks without records have no detail page */
         .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position, p.empNo].join(' '), go: 'person-' + p.id }; }));
       if (pal._setItems) pal._setItems(items);
@@ -1341,5 +1400,5 @@
     return { go: go, state: st };
   }
 
-  window.NayaApp = { mount: mount };
+  window.NayaApp = { mount: mount, register: function (m) { if (m && m.id && !modOf(m.id)) MODS.push(m); }, modules: function () { return MODS.slice(); } };
 })();

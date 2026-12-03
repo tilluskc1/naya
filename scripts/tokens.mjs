@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(root, 'app');
-export const CONSUMERS = ['base.css', 'components.css', 'app.css', 'components.js', 'screens.js', 'appearance.js', 'library.html', 'index.html', 'flow.html', 'data.js', 'icons.js'];
+export const CONSUMERS = ['base.css', 'components.css', 'app.css', 'components.js', 'screens.js', 'appearance.js', 'library.html', 'index.html', 'flow.html', 'data.js', 'icons.js']
+  .concat(fs.readdirSync(path.join(APP, 'modules')).map(f => 'modules/' + f));
 /* names built at run time: NayaChart reads --chart-1..8, the 9-box reads --nbox-PERF-POT */
 export const DYNAMIC = [/^--chart-[1-8]$/, /^--nbox-[1-3]-[1-3]$/];
 const read = f => fs.readFileSync(path.join(APP, f), 'utf8');

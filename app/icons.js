@@ -51,6 +51,24 @@
     '<symbol id="ni-bold" viewBox="0 0 24 24"><path d="M7.5 5h5.25a3.5 3.5 0 0 1 0 7H7.5zM7.5 12h6.25a3.5 3.5 0 0 1 0 7H7.5z"/></symbol>' +
     '<symbol id="ni-italic" viewBox="0 0 24 24"><path d="M10.5 5H18M6 19h7.5M14.25 5l-4.5 14"/></symbol>' +
     '<symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1"/></symbol>' +
+    '<symbol id="ni-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></symbol>' +
+    '<symbol id="ni-briefcase" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 13h17"/></symbol>' +
+    '<symbol id="ni-clipboard" viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="16" rx="2.5"/><path d="M9.5 5v-.5A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5V5M9 11.5l1.8 1.8 3.7-3.8M9 17h6"/></symbol>' +
+    '<symbol id="ni-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>' +
+    '<symbol id="ni-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.100 2.700 1-5.700-4.100-4 5.700-.800z"/></symbol>' +
+    '<symbol id="ni-sign" viewBox="0 0 24 24"><path d="M3.5 17c2.500-6 4.500-9 6-9 2 0-1.500 8.500.500 8.500 1.500 0 2-3 3.500-3s1 2.500 2.500 2.500c1 0 2-.700 4.500-1.500M3.500 20.500h17"/></symbol>' +
+    '<symbol id="ni-exit" viewBox="0 0 24 24"><path d="M10 4.500H6.500a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.500"/></symbol>' +
+    '<symbol id="ni-video" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="2.5"/><path d="m15.500 10.500 5-2.500v8l-5-2.500"/></symbol>' +
+    '<symbol id="ni-pin" viewBox="0 0 24 24"><path d="M12 21s6.500-5.600 6.500-10.500a6.500 6.500 0 0 0-13 0C5.500 15.400 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></symbol>' +
+    '<symbol id="ni-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>' +
+    '<symbol id="ni-trash" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6.500 7l.800 11.200a2 2 0 0 0 2 1.800h5.400a2 2 0 0 0 2-1.800L17.500 7M10 11v5M14 11v5"/></symbol>' +
+    '<symbol id="ni-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="12" rx="2.5"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H7A2.500 2.500 0 0 0 4.500 6v7A2.500 2.500 0 0 0 7 15.500h1.500"/></symbol>' +
+    '<symbol id="ni-refresh" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 0 1-13.200 4.900M4.500 12a7.500 7.500 0 0 1 13.200-4.900M17.700 3.500v3.600h-3.600M6.300 20.500v-3.600h3.600"/></symbol>' +
+    '<symbol id="ni-flag" viewBox="0 0 24 24"><path d="M5.500 21V4.500M5.500 5h11l-2 4 2 4h-11"/></symbol>' +
+    '<symbol id="ni-shield" viewBox="0 0 24 24"><path d="M12 3.500 5 6v5.500c0 4.200 2.900 7.400 7 9 4.100-1.600 7-4.800 7-9V6z"/></symbol>' +
+    '<symbol id="ni-laptop" viewBox="0 0 24 24"><rect x="5" y="5.5" width="14" height="10" rx="2"/><path d="M3 19h18"/></symbol>' +
+    '<symbol id="ni-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="3.5"/><path d="m10.500 13 8.500-8.500M16 7.500l2.500 2.500M13.500 10l2 2"/></symbol>' +
+    '<symbol id="ni-home" viewBox="0 0 24 24"><path d="M4 11 12 4.500 20 11v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19zM9.500 20.500v-6h5v6"/></symbol>' +
     '<symbol id="ni-list-ol" viewBox="0 0 24 24"><path d="M10 6.5h10M10 12h10M10 17.5h10M4 5l1.5-.75V9M3.75 14.25a1.35 1.35 0 0 1 2.5.6c0 1.1-2.5 2-2.5 3.4h2.75"/></symbol>' +
     '</svg>';
   window.NayaIcons = { names: ["alert", "back", "bell", "bold", "calendar", "card", "chat", "check", "chev", "chev-d", "chev-l", "chev-r", "columns", "down", "download", "edit", "file", "filter", "grid", "grip", "info", "italic", "leave", "link", "list", "list-ol", "lock", "mail", "mic", "minus", "more", "next", "ok", "pause", "pay", "people", "phone", "play", "plus", "search", "send", "settings", "stop", "tasks", "today", "up", "upload", "user", "x"], mount: function () { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', S); } };
