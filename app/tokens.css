@@ -110,7 +110,7 @@
 :root{
   color-scheme:light;
   /* page canvas and the ink that sits directly on it (page header) */
-  --canvas:var(--n-50);
+  --canvas:var(--c-100);                   /* Flat takes its tint from the theme ramp, so a theme shows on every page */
   --canvas-ink:var(--n-950);--canvas-ink-soft:var(--n-600);--canvas-accent:var(--c-600);
   --ring-ok:var(--c-600);--ring-left:#c2620a;
   /* header chips */
@@ -118,13 +118,13 @@
   /* solid plates: tables, drawers, menus, inputs, payslips, charts. Solid in every look. */
   --surface:var(--n-0);--surface-2:var(--n-50);--surface-3:var(--n-100);
   /* container: a panel that holds cards (run panel) */
-  --container-bg:var(--n-100);--container-edge:var(--n-200);--container-ink:var(--n-950);--container-ink-soft:var(--n-600);
+  --container-bg:var(--c-200);--container-edge:var(--c-200);--container-ink:var(--n-950);--container-ink-soft:var(--n-600);
   /* frost: a card on top (focus card); frost-strong: a quiet side card (approvals) */
   --frost-bg:var(--n-0);--frost-edge:var(--n-200);--frost-sheen:0 0 0 transparent;
   --frost-strong-bg:var(--n-0);
   /* feature: the one coloured card on a page (week strip) */
   --feature-bg:var(--c-600);--feature-edge:transparent;--feature-ink:#ffffff;--feature-ink-soft:rgba(255,255,255,.84);
-  --feature-pill-bg:#ffffff;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.6);--feature-accent:#e3e8ff;
+  --feature-pill-bg:#ffffff;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.6);--feature-accent:var(--c-100);
   /* fields inside cards, the Ask bar, note boxes */
   --field-bg:var(--n-50);
   --ask-bg:var(--n-0);--ask-edge:var(--n-200);
@@ -161,22 +161,22 @@
 /* Flat · Dark */
 [data-mode="dark"]{
   color-scheme:dark;
-  --canvas:var(--n-950);
+  --canvas:var(--c-950);
   --canvas-ink:#eef1f8;--canvas-ink-soft:#a9b0c8;--canvas-accent:var(--c-300);
   --ring-ok:var(--c-300);--ring-left:var(--signal);
   --chip-bg:var(--n-900);--chip-ink:#eef1f8;--chip-edge:rgba(255,255,255,.10);
-  --surface:var(--n-900);--surface-2:#1d2236;--surface-3:#12162a;
-  --container-bg:#12162a;--container-edge:rgba(255,255,255,.06);--container-ink:#eef1f8;--container-ink-soft:#a9b0c8;
-  --frost-bg:#1d2236;--frost-edge:rgba(255,255,255,.08);
-  --frost-strong-bg:var(--n-900);
+  --surface:color-mix(in srgb,var(--c-900) 35%,var(--n-900));--surface-2:color-mix(in srgb,var(--c-800) 30%,#1d2236);--surface-3:color-mix(in srgb,var(--c-900) 30%,#12162a);
+  --container-bg:color-mix(in srgb,var(--c-900) 30%,#12162a);--container-edge:rgba(255,255,255,.06);--container-ink:#eef1f8;--container-ink-soft:#a9b0c8;
+  --frost-bg:color-mix(in srgb,var(--c-800) 30%,#1d2236);--frost-edge:rgba(255,255,255,.08);
+  --frost-strong-bg:color-mix(in srgb,var(--c-900) 35%,var(--n-900));
   --feature-bg:var(--c-800);--feature-ink:#eef1f8;--feature-ink-soft:#c4cae0;--feature-pill-bg:#eef1f8;--feature-pill-ink:var(--n-950);--feature-ring:rgba(255,255,255,.4);--feature-accent:var(--c-300);
-  --field-bg:#12162a;
-  --ask-bg:#1d2236;--ask-edge:rgba(255,255,255,.10);
-  --note-bg:#1a2140;
+  --field-bg:color-mix(in srgb,var(--c-900) 30%,#12162a);
+  --ask-bg:color-mix(in srgb,var(--c-800) 30%,#1d2236);--ask-edge:rgba(255,255,255,.10);
+  --note-bg:color-mix(in srgb,var(--c-800) 50%,var(--n-900));
   --text-strong:#eef1f8;--text:#d3d8e6;--text-muted:#a9b0c8;--text-faint:#8b93ad;
   --line:rgba(255,255,255,.10);--line-strong:rgba(255,255,255,.16);
   --action:#eef1f8;--action-hover:#d3d8e6;--on-action:var(--n-950);
-  --accent:var(--c-300);--accent-text:var(--c-300);--accent-tint:#1a2140;--on-accent:var(--n-950);--mark:var(--c-600);
+  --accent:var(--c-300);--accent-text:var(--c-300);--accent-tint:color-mix(in srgb,var(--c-800) 50%,var(--n-900));--on-accent:var(--n-950);--mark:var(--c-600);
   --focus:var(--c-300);
   --success-ink:var(--success-d-ink);--success-bg:var(--success-d-bg);--success-mark:var(--success-d-mark);
   --warning-ink:var(--warning-d-ink);--warning-bg:var(--warning-d-bg);--warning-mark:var(--warning-d-mark);
@@ -187,8 +187,8 @@
   --chart-1:var(--cat-d-1);--chart-2:var(--cat-d-2);--chart-3:var(--cat-d-3);--chart-4:var(--cat-d-4);
   --chart-5:var(--cat-d-5);--chart-6:var(--cat-d-6);--chart-7:var(--cat-d-7);--chart-8:var(--cat-d-8);
   --chart-grid:#262b40;--chart-axis:#3a4058;--chart-ink:#eef1f8;--chart-ink-soft:#a9b0c8;
-  --input-edge:#6b7390;--input-edge-hover:#a9b0c8;--input-disabled:#12162a;
-  --row-hover:#1b2034;--row-selected:#1a2140;--scrim:rgba(0,0,0,.6);
+  --input-edge:#6b7390;--input-edge-hover:#a9b0c8;--input-disabled:color-mix(in srgb,var(--c-900) 30%,#12162a);
+  --row-hover:color-mix(in srgb,var(--c-800) 30%,#1b2034);--row-selected:color-mix(in srgb,var(--c-800) 50%,var(--n-900));--scrim:rgba(0,0,0,.6);
   --tooltip-bg:#eef1f8;--tooltip-ink:var(--n-950);--skeleton:#1d2236;--skeleton-shine:#262b42;
   --panel-shadow:none;--card-shadow:none;
 }

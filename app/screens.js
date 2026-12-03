@@ -69,7 +69,7 @@
     function goOf(t) { return t.go || 'task-' + t.id; }
     /* nothing blocks pay and the run waits on you (lock it, sign it off): that step is Today's focus, ahead of other areas' items */
     function runStep() { return !D.blockingTasks().length && ['inputs', 'locked'].indexOf(D.runPhase()) > -1; }
-    function lateTag(t) { return D.isLate(t) || t.late ? badge('Overdue', 'danger') + ' ' : ''; }
+    function lateTag(t) { return D.isLate(t) || t.late ? '<b class="late">Overdue</b> · ' : ''; } /* a word in the danger ink, not a pill: it sits inside a sentence */
     function statusOf(p) { return notReady().indexOf(p.id) > -1 ? 'decision' : 'ready'; }
 
     /* ---------- shared pieces ---------- */
@@ -160,8 +160,8 @@
       var start = toD('2026-11-23'), days = '', ev = '';
       for (var i = 0; i < 7; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i); var k = iso(d), isT = k === D.today, isP = k === D.run.payday;
-        days += '<li class="' + (isT ? 'is-today' : '') + (isP ? ' is-pay' : '') + '"' + (isT ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b><span class="sr">' + DAYS[i] + ' </span>' + d.getDate() + '</b>' + (isT ? '<em>Today</em>' : isP ? '<em>Payday</em>' : '') + '</li>';
-        if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '">' + esc(D.runWords().agenda(a)) + ' · ' + esc(a.time) + '</button>' : '<b>' + esc(D.runWords().agenda(a)) + '</b>') + '</li>'; }
+        days += '<li class="' + (isT ? 'is-today' : '') + (isP ? ' is-pay' : '') + '"' + (isT ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b><span class="sr">' + DAYS[i] + ' </span>' + d.getDate() + '</b>' + (isT || isP ? '<span class="sr">, ' + (isT ? 'today' : '') + (isT && isP ? ', ' : '') + (isP ? 'payday' : '') + '</span>' : '') + '</li>';
+        if (i > 0 && i < 4 && (D.agenda[k] || []).length) { var a = D.agenda[k][D.agenda[k].length - 1]; ev += '<li><span>' + esc(dayLabel(k).split(' ').slice(0, 2).join(' ')) + '</span>' + (a.go ? '<button type="button" class="tw-evb" data-go="' + a.go + '"><b>' + esc(D.runWords().agenda(a)) + '</b><small>' + esc(a.time) + '</small></button>' : '<b>' + esc(D.runWords().agenda(a)) + '</b>') + '</li>'; }
       }
       var focus = t ? '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus · 1 of ' + list.length + '</span>' + (t.person ? avatar(D.person[t.person], 'tw-avatar') : '') + '</div>' +
           '<h3 id="tw-f-' + uid + '">' + esc(t.hero || t.title) + '</h3><p>' + esc(t.why) + (t.risk ? ' ' + esc(t.risk) : '') + '</p>' +
@@ -178,7 +178,7 @@
           '</section>' +
           '<button type="button" class="tw-ask" data-act="asknaya" data-v="today"><span class="n-mark" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya about November payroll</span><span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
         '</div><div class="tw-side">' +
-          '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><ul class="tw-ev">' + ev + '</ul></section>' +
+          '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><p class="tw-key" aria-hidden="true"><i></i>Payday</p><ul class="tw-ev">' + ev + '</ul></section>' +
           '<section class="tw-appr" aria-labelledby="tw-a-' + uid + '"><div class="tw-sh"><h2 id="tw-a-' + uid + '">Approvals</h2>' + icon('lock', 'ic--sm') + '</div>' +
             '<p class="tw-appr__n"><b>' + D.run.approvalsDone + ' of ' + D.run.approvals.length + '</b>before pay is released</p><ol class="n-timeline">' + D.run.approvals.map(function (a, i) {
               return '<li' + (a.done ? ' class="is-done"' : i === D.run.approvalsDone && D.run.stage === 'locked' ? ' class="is-current" aria-current="step"' : '') + '><span class="n-tl-dot" aria-hidden="true">' + (a.done ? icon('check', 'ic--sm') : i + 1) + '</span><div><b>' + esc(a.name) + '</b><small>' + esc(a.role) + '</small></div><div class="n-r"><b>' + esc(a.state) + '</b><small>Due ' + esc(a.due) + '</small></div></li>';

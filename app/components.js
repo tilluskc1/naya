@@ -716,8 +716,10 @@
     function shown(e) { if (st.off[e.type]) return false; var q = st.q.trim().toLowerCase(); return !q || (e.title + ' ' + (e.note || '') + ' ' + tName(e.type)).toLowerCase().indexOf(q) > -1; }
     function on(k) { return calOn(events.filter(shown), k); }
     function evClass(e, tag) { return 'n-ev n-ev--' + esc(e.type) + (tag ? ' n-ev--tag' : '') + (e.state ? ' n-ev--' + esc(e.state) : ''); }
-    function chip(k) { return function (e) { var t = calTimed(e), multi = e.end && e.end > e.date;
-      return '<span class="' + evClass(e) + '"' + tStyle(e.type) + '><span>' + (t ? '<b class="n-ev__t">' + calClock(t) + '</b> ' : '') + (multi && k > e.date ? '‹ ' : '') + esc(e.title) + (multi && k < e.end ? ' ›' : '') + '</span></span>'; }; }
+    function canOpen(e) { return !!cfg.onOpen && (!cfg.canOpen || cfg.canOpen(e)); }
+    /* a chip sits inside its day's button; a pointer click on a chip that can open selects the day and opens the event (keyboard: the list under the grid) */
+    function chip(k) { return function (e) { var t = calTimed(e), multi = e.end && e.end > e.date, go = canOpen(e);
+      return '<span class="' + evClass(e) + (go ? ' n-ev--go' : '') + '"' + (go ? ' data-cal-chip="' + events.indexOf(e) + '"' : '') + tStyle(e.type) + '><span>' + (t ? '<b class="n-ev__t">' + calClock(t) + '</b> ' : '') + (multi && k > e.date ? '‹ ' : '') + esc(e.title) + (multi && k < e.end ? ' ›' : '') + '</span></span>'; }; }
     function evText(k) { return function (e) { var t = calTimed(e), multi = e.end && e.end > e.date;
       return (t ? calClock(t) + ' ' : '') + e.title + ' (' + tName(e.type) + (e.state ? ', ' + e.state : '') + (multi && k > e.date ? ', continued' : '') + (multi && k < e.end ? ', continues' : '') + ')'; }; }
     function dayName(k, ev) {
@@ -840,7 +842,8 @@
     }
     bind(el, 'click', function (e) {
       var dayB = e.target.closest('[data-cal-day]'), evB = e.target.closest('[data-cal-ev]'), b = e.target.closest('[data-cal]');
-      if (dayB) { moveTo(dayB.getAttribute('data-cal-day'), true); return; }
+      if (dayB) { var chipB = e.target.closest('[data-cal-chip]'), dk = dayB.getAttribute('data-cal-day'), cx = chipB && events[+chipB.getAttribute('data-cal-chip')];
+        moveTo(dk, true); if (cx) fire('onOpen', 'n-cal-open', [cx, dk], { event: cx, date: dk }); return; }
       if (evB) { var x = events[+evB.getAttribute('data-cal-ev')], on2 = evB.getAttribute('data-cal-on'); if (x) fire('onOpen', 'n-cal-open', [x, on2], { event: x, date: on2 }); return; }
       if (!b) return;
       var a = b.getAttribute('data-cal');

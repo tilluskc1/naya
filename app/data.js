@@ -15,7 +15,7 @@
 
   var tasks = [
     { id: 'kavya', state: 'todo', group: 'today', title: 'Fix Kavya’s bank name', hero: 'Kavya Menon’s pay is blocked', why: 'The name on her bank account doesn’t match her PAN.', cta: 'Review bank name', mins: 2, due: 'Tue 6 pm', dueISO: '2026-11-24T18:00', person: 'kavya', owner: 'You', blocks: true, risk: 'Kavya is not paid on Wed 25 Nov unless you decide by Tue 6 pm.',
-      records: [{ label: 'Bank account holder', parts: [['K', true], [' MENON', false]] }, { label: 'Name on PAN', parts: [['KAVYA', false], [' R', true], [' MENON', false]] }],
+      records: [{ label: 'Bank account holder', parts: [['K', true], [' MENON', false]] }, { label: 'Name on PAN', parts: [['KAVYA R', true], [' MENON', false]] }],
       reason: 'Bank names must match PAN for the bank file. Only the first name and middle initial differ, so this may be the same person.', source: 'Bank proof uploaded 17 Nov', alt: 'Hold payment' },
     { id: 'pooja', state: 'todo', group: 'today', title: 'Get Pooja’s travel claim approved', why: 'Pooja’s travel claim of ₹4,210 is waiting for Rohit’s approval.', cta: 'Review claim', mins: 1, due: 'Tue 6 pm', dueISO: '2026-11-24T18:00', person: 'pooja', owner: 'You', blocks: true, risk: 'If Rohit hasn’t approved by Tue 6 pm, decide whether the claim moves to December.',
       records: [{ label: 'Claim', parts: [['EXP-221 · ₹4,210', false]] }, { label: 'Waiting on', parts: [['Rohit Sen', false]] }],

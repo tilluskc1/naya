@@ -1,8 +1,8 @@
 {
  "version": "v1.6",
  "files": {
-  "app/components.css": "b35249a63f8d7115ca1c8ecb7ec3045e4f654585a25671fbccc065e7a30b7c9d",
-  "app/components.js": "aa5c954833fe46b76411cf13a65cc391b5ac0e982ef41f24ec0aeda762cc8b74"
+  "app/components.css": "5cbf891cea14255bd5894cc5771e3ff0ccdfa68301c33a181cec9de30e5bdfd3",
+  "app/components.js": "a0ad78cfaa552c6f1b9d0e478f33db83f73cb22d9e92a3b5bcc9d76bcaf33086"
  },
  "classes": [
   ".n-action",
@@ -235,9 +235,9 @@
   ".n-error",
   ".n-ev",
   ".n-ev--anniversary",
-  ".n-ev--approved",
   ".n-ev--birthday",
   ".n-ev--event",
+  ".n-ev--go",
   ".n-ev--holiday",
   ".n-ev--payroll",
   ".n-ev--pending",
