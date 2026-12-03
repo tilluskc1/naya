@@ -81,6 +81,9 @@
   /* motion */
   --dur-fast:120ms;--dur:200ms;--dur-slow:320ms;--ease:cubic-bezier(.2,.8,.2,1);
 
+  /* stacking layers (added 3 Dec 2026, additive): use these, never raw z-index numbers */
+  --z-base:0;--z-raised:1;--z-sticky:5;--z-dock:30;--z-dropdown:40;--z-popover:45;--z-scrim:60;--z-modal:61;--z-toast:70;
+
   /* glass material */
   --blur:blur(28px) saturate(150%);
 

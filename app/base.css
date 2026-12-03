@@ -16,13 +16,13 @@ a{color:var(--accent-text)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation-duration:1ms!important}}
 
 /* appearance controls (Settings → Appearance) */
-.ap-row{display:grid;gap:var(--s-2);padding:var(--s-2) 0}
+.ap-row{display:grid;gap:var(--s-2);padding:var(--s-2) 0;max-width:100%}
 .ap-label{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-muted)}
 .ap-seg{display:flex;flex-wrap:wrap;gap:var(--s-1);padding:3px;border-radius:var(--r-pill);background:var(--surface-3);width:max-content;max-width:100%}
-.ap-seg button{height:2rem;padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm)}
+.ap-seg button{min-height:2.75rem;min-width:2.75rem;padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm)}
 .ap-seg button[aria-pressed="true"]{background:var(--surface);color:var(--text-strong);font-weight:var(--fw-semibold);box-shadow:var(--e-1)}
 .ap-note{margin-top:var(--s-2);font-size:var(--fs-2xs);color:var(--text-muted);max-width:32ch}
 
 /* popover: solid plate in every look */
-.pop{position:fixed;z-index:50;background:var(--surface);color:var(--text);border-radius:var(--r-lg);box-shadow:var(--e-pop);padding:var(--s-4) var(--s-5) var(--s-3);border:1px solid var(--line);min-width:18rem;max-width:calc(100vw - 2rem)}
+.pop{position:fixed;z-index:var(--z-popover);background:var(--surface);color:var(--text);border-radius:var(--r-lg);box-shadow:var(--e-pop);padding:var(--s-4) var(--s-5) var(--s-3);border:1px solid var(--line);min-width:18rem;max-width:calc(100vw - 2rem)}
 .pop h2{font-size:var(--fs-h3);font-weight:var(--fw-semibold);color:var(--text-strong);margin-bottom:var(--s-1)}

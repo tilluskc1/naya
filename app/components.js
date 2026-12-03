@@ -1,8 +1,8 @@
 /* =====================================================================
-   NAYA COMPONENT BEHAVIOURS · v1.0
+   NAYA COMPONENT BEHAVIOURS · v1.4 · release candidate · 3 Dec 2026
    NayaUI.init(root)  wires menus, tabs, segmented controls, dialogs, drawers,
                       toasts, tags, file drop, combobox, command palette,
-                      date presets and approval sign-off.
+                      date presets and approval sign-off. NayaUI.tabsCue(el) adds n-tabs--more-start/-end when a tab strip overflows.
    NayaGrid(el, cfg)  data grid: search, filter chips, sort, select, bulk bar,
                       column visibility, density, paging, pay masking, totals.
    NayaChart.bar/line/hbar/heat(el, cfg)  SVG charts with tooltips,
@@ -92,16 +92,38 @@
   }
 
   /* ---------- command palette ---------- */
+  /* items: { label, kind, icon, group, keywords }. Search matches label + keywords. Groups show as headings in this order:
+     Actions, Pages, Tasks, People (other groups after). At most 50 options show; a last row says how many more. */
+  var PAL_MAX = 50, PAL_ORDER = ['Actions', 'Pages', 'Tasks', 'People'];
   function palette() {
     var el = $('#n-palette'); if (!el) return;
     var input = $('input', el), list = $('ul', el);
     var items = JSON.parse(el.getAttribute('data-items') || '[]'), sel = 0, shown = items;
+    function groupsOf(rows) {
+      var names = PAL_ORDER.slice(); rows.forEach(function (it) { var g = it.group || ''; if (names.indexOf(g) < 0) names.push(g); });
+      return names.map(function (g) { return { name: g, rows: rows.filter(function (it) { return (it.group || '') === g; }) }; }).filter(function (g) { return g.rows.length; });
+    }
     function render() {
-      var q = input.value.toLowerCase();
-      shown = items.filter(function (it) { return it.label.toLowerCase().indexOf(q) > -1; });
+      var q = input.value.trim().toLowerCase();
+      var hits = items.filter(function (it) { return !q || (it.label + ' ' + (it.keywords || '')).toLowerCase().indexOf(q) > -1; });
+      var groups = groupsOf(hits), room = PAL_MAX;
+      /* every group shows in order; the later groups (people) get what is left of the 50, earlier ones keep their place */
+      groups.forEach(function (g, gi) {
+        var later = groups.length - gi - 1, take = Math.max(0, Math.min(g.rows.length, room - later * (q ? 0 : 3)));
+        g.show = g.rows.slice(0, take); room -= take;
+      });
+      shown = []; groups.forEach(function (g) { g.show.forEach(function (it) { shown.push(it); }); });
       sel = Math.min(sel, Math.max(shown.length - 1, 0));
-      list.innerHTML = shown.map(function (it, i) { return '<li role="option" id="pal-' + i + '" aria-selected="' + (i === sel) + '" data-i="' + i + '">' + icon(it.icon || 'search', 'ic--sm') + '<span>' + esc(it.label) + '</span><small>' + esc(it.kind) + '</small></li>'; }).join('') || '<li role="option" aria-selected="false" aria-disabled="true">No results. Try a person, a check or a page.</li>';
+      var html = '', i = 0;
+      groups.forEach(function (g) {
+        if (!g.show.length) return;
+        if (g.name) html += '<li role="presentation" class="n-pal__h">' + esc(g.name) + '</li>';
+        g.show.forEach(function (it) { html += '<li role="option" id="pal-' + i + '" aria-selected="' + (i === sel) + '" data-i="' + i + '">' + icon(it.icon || 'search', 'ic--sm') + '<span>' + esc(it.label) + '</span><small>' + esc(it.kind || '') + '</small></li>'; i++; });
+      });
+      if (hits.length > shown.length) html += '<li role="presentation" class="n-pal__more">' + (hits.length - shown.length) + ' more. Keep typing to narrow.</li>';
+      list.innerHTML = html || '<li role="option" aria-selected="false" aria-disabled="true">No results. Try a person, a check or a page.</li>';
       input.setAttribute('aria-activedescendant', shown.length ? 'pal-' + sel : '');
+      var cur = list.querySelector('[aria-selected="true"]'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
     }
     function go(i) { var it = shown[i]; if (!it) return; closeOverlay();
       /* hosts can take the pick (e.g. navigate) by cancelling n-palette-pick; otherwise the demo toast runs */
@@ -122,6 +144,7 @@
     root = root || document;
     $$('.n-combo', root).forEach(combo);
     palette();
+    $$('.n-tabs', root).forEach(tabsCue);
     document.addEventListener('click', function (ev) {
       var t = ev.target;
       var opener = t.closest('[data-open]');
@@ -171,6 +194,21 @@
       btn.addEventListener('click', function () { toast('Approved run v1. Rohit Sen can now review it.'); });
     });
   }
+  /* tabsCue(el): toggles n-tabs--more-start / n-tabs--more-end while an n-tabs strip has more tabs to scroll to (for an edge fade in CSS).
+     Wired once per strip; call it for strips the app renders later. */
+  function tabsCue(el) {
+    if (!el) return;
+    var set = function () {
+      var max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft);
+      el.classList.toggle('n-tabs--more-start', max > 1 && x > 1);
+      el.classList.toggle('n-tabs--more-end', max > 1 && x < max - 1);
+    };
+    if (!el._cue) {
+      el._cue = true; el.addEventListener('scroll', set, { passive: true }); window.addEventListener('resize', set);
+      if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+    }
+    set();
+  }
   function selectTab(tab) {
     var list = tab.closest('[role="tablist"]');
     $$('[role="tab"]', list).forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; var p = $('#' + t.getAttribute('aria-controls')); if (p) p.hidden = !on; });
@@ -184,7 +222,13 @@
        NayaTable.csv(cfg, state) -> { name, text, rows, selected, omitted }  what Export downloads
      cfg: label, rows, cols [{ k, label, get(r), fmt(r), csv(r) export value, find(r) search text if not the export value, filter, hidden, fixed, num, money, total, nosort, sr }],
           views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
-          status 'loading' | 'error', empty. */
+          status 'loading' | 'error', empty.
+          col.edit { type: 'select' | 'text' | 'number', options: ['A', ...] or [{ value, label }] }: the cell becomes a button (Enter or click opens the editor
+          in place, Enter saves, Esc or leaving cancels, focus returns to the cell). The table fires a bubbling CustomEvent 'n-table-edit' on the cell:
+          detail { key (table key), rowId, col (col.k), value, previous }. NayaTable.mount writes the value back to cfg.rows when the col has no get();
+          other hosts update their data in a listener and re-render.
+          The empty state has a "Clear search and filters" button (search, column filters and view back to default; focus returns to search).
+          Below 640px the first data column is sticky (see part CSS: .n-tb__first). */
   function tState(cfg) { return { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 0, hide: {}, f: {}, filters: false, cols: false, view: cfg.views ? cfg.views[0][0] : null, dense: false, sel: {}, pay: false }; }
   var tVal = function (c, r) { return c.get ? c.get(r) : r[c.k]; };
   var tRid = function (cfg) { return cfg.rowId || function (r) { return r.id; }; };
@@ -228,7 +272,13 @@
     var vis = tVis(cfg, t);
     var id = key + '-' + uid, money = cfg.cols.some(function (c) { return c.money; }), status = cfg.status;
     var mask = '<span class="n-masked" aria-label="Hidden. Needs payroll access.">••••••</span>';
-    var cell = function (c, r) { return c.money && !t.pay ? mask : c.fmt ? c.fmt(r) : c.money ? inr(val(c, r)) : esc(val(c, r)); };
+    var cell0 = function (c, r) { return c.money && !t.pay ? mask : c.fmt ? c.fmt(r) : c.money ? inr(val(c, r)) : esc(val(c, r)); };
+    var cell = function (c, r) {
+      if (!c.edit || (c.money && !t.pay)) return cell0(c, r);
+      var o = (c.edit.options || []).map(function (x) { return typeof x === 'object' ? x : { value: x, label: x }; });
+      return '<button type="button" class="n-tb__edit" data-tedit="' + key + '" data-id="' + esc(rid(r)) + '" data-c="' + esc(c.k) + '" data-type="' + esc(c.edit.type || 'text') + '" data-l="' + esc(c.label) + '" data-val="' + esc(val(c, r)) + '" data-opts="' + esc(JSON.stringify(o)) + '"><span>' + cell0(c, r) + '</span>' + icon('edit', 'ic--sm n-tb__pen') + '<span class="sr">Edit ' + esc(c.label) + '</span></button>';
+    };
+    var fc = function (j) { return j === 0 ? ' n-tb__first' : ''; };
     var b = function (label, attrs, ic, cls) { return '<button type="button" class="n-btn ' + (cls || 'n-btn--secondary') + '" ' + attrs + '>' + (ic ? icon(ic, 'ic--sm') : '') + label + '</button>'; };
     var nsel = tSel(t);
     var tools = '<div class="n-tb__tools">' +
@@ -246,17 +296,18 @@
     }).join('') + '</div>' : '';
     var bulk = cfg.select && nsel ? '<div class="n-tb__bulk" role="region" aria-label="Bulk actions"><b>' + nsel + ' selected</b>' + (cfg.bulk || []).map(function (x) { return b(esc(x), 'data-act="tbulk" data-v="' + key + '" data-b="' + esc(x) + '"', null, 'n-btn--secondary n-btn--sm'); }).join('') + b('Clear', 'data-act="tclear" data-v="' + key + '"', null, 'n-btn--ghost n-btn--sm') + '</div>' : '';
     var allOn = view.length && view.every(function (r) { return t.sel[rid(r)]; });
-    var head = '<tr>' + (cfg.select ? '<th scope="col" class="n-tb__cb"><input type="checkbox" data-tall="' + key + '" aria-label="Select all on this page"' + (allOn ? ' checked' : '') + '></th>' : '') + vis.map(function (c) { var s = t.sort === c.k ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; return '<th scope="col" aria-sort="' + s + '"' + (c.num || c.money ? ' class="n-r"' : '') + '>' + (c.nosort ? (c.sr ? '<span class="sr">' + esc(c.label) + '</span>' : esc(c.label)) : '<button type="button" data-act="tsort" data-v="' + key + '" data-c="' + c.k + '">' + esc(c.label) + icon(s === 'descending' ? 'up' : 'down', 'ic--sm n-tb__si') + '</button>') + '</th>'; }).join('') + '</tr>';
+    var head = '<tr>' + (cfg.select ? '<th scope="col" class="n-tb__cb"><input type="checkbox" data-tall="' + key + '" aria-label="Select all on this page"' + (allOn ? ' checked' : '') + '></th>' : '') + vis.map(function (c) { var s = t.sort === c.k ? (t.dir > 0 ? 'ascending' : 'descending') : 'none'; return '<th scope="col" aria-sort="' + s + '" class="' + (c.num || c.money ? 'n-r' : '') + fc(vis.indexOf(c)) + '">' + (c.nosort ? (c.sr ? '<span class="sr">' + esc(c.label) + '</span>' : esc(c.label)) : '<button type="button" data-act="tsort" data-v="' + key + '" data-c="' + c.k + '">' + esc(c.label) + icon(s === 'descending' ? 'up' : 'down', 'ic--sm n-tb__si') + '</button>') + '</th>'; }).join('') + '</tr>';
     var span = vis.length + (cfg.select ? 1 : 0), body;
+    var filtered = !!t.q || Object.keys(t.f).some(function (x) { return t.f[x]; }) || (cfg.views && t.view !== cfg.views[0][0]);
     if (status === 'loading') { body = ''; for (var i = 0; i < 6; i++) body += '<tr>' + (cfg.select ? '<td></td>' : '') + vis.map(function (c, j) { return '<td><span class="n-skel" style="width:' + (40 + (i * 7 + j * 13) % 45) + '%"></span></td>'; }).join('') + '</tr>'; }
     else if (status === 'error') body = '<tr><td colspan="' + span + '"><div class="n-tb__state" role="alert"><p><b>Couldn’t load ' + esc(cfg.label.charAt(0).toLowerCase() + cfg.label.slice(1)) + '.</b> Check your connection, then try again.</p>' + b('Try again', 'data-act="tretry" data-v="' + key + '"') + '</div></td></tr>';
-    else body = view.length ? view.map(function (r) { var k = rid(r); return '<tr' + (cfg.select ? ' aria-selected="' + !!t.sel[k] + '"' : '') + '>' + (cfg.select ? '<td class="n-tb__cb"><input type="checkbox" data-trow="' + key + '" data-id="' + esc(k) + '" aria-label="Select row ' + esc(val(vis[0], r)) + '"' + (t.sel[k] ? ' checked' : '') + '></td>' : '') + vis.map(function (c, j) { return j === 0 && cfg.rowHeader ? '<th scope="row">' + cell(c, r) + '</th>' : '<td' + (c.num || c.money ? ' class="n-r"' : '') + '>' + cell(c, r) + '</td>'; }).join('') + '</tr>'; }).join('')
-      : '<tr><td colspan="' + span + '"><p class="n-tb__state">' + esc(cfg.empty || 'Nothing matches. Clear the search or filters.') + '</p></td></tr>';
-    var totals = status ? '' : cfg.cols.some(function (c) { return c.total; }) ? '<tfoot><tr>' + (cfg.select ? '<td></td>' : '') + vis.map(function (c, j) { if (j === 0) return '<th scope="row">Total · ' + rows.length + '</th>'; if (!c.total) return '<td></td>'; var sum = rows.reduce(function (a, r) { return a + (+val(c, r) || 0); }, 0); return '<td class="n-r">' + (c.money && !t.pay ? mask : inr(sum)) + '</td>'; }).join('') + '</tr></tfoot>' : '';
+    else body = view.length ? view.map(function (r) { var k = rid(r); return '<tr' + (cfg.select ? ' aria-selected="' + !!t.sel[k] + '"' : '') + '>' + (cfg.select ? '<td class="n-tb__cb"><input type="checkbox" data-trow="' + key + '" data-id="' + esc(k) + '" aria-label="Select row ' + esc(val(vis[0], r)) + '"' + (t.sel[k] ? ' checked' : '') + '></td>' : '') + vis.map(function (c, j) { return j === 0 && cfg.rowHeader ? '<th scope="row" class="n-tb__first">' + cell(c, r) + '</th>' : '<td class="' + (c.num || c.money ? 'n-r' : '') + fc(j) + '">' + cell(c, r) + '</td>'; }).join('') + '</tr>'; }).join('')
+      : '<tr><td colspan="' + span + '"><div class="n-tb__state"><p>' + esc(cfg.empty || 'Nothing matches. Clear the search or filters.') + '</p>' + (filtered ? b('Clear search and filters', 'data-act="tclearf" data-v="' + key + '"') : '') + '</div></td></tr>';
+    var totals = status ? '' : cfg.cols.some(function (c) { return c.total; }) ? '<tfoot><tr>' + (cfg.select ? '<td></td>' : '') + vis.map(function (c, j) { if (j === 0) return '<th scope="row" class="n-tb__first">Total · ' + rows.length + '</th>'; if (!c.total) return '<td class="' + fc(j).trim() + '"></td>'; var sum = rows.reduce(function (a, r) { return a + (+val(c, r) || 0); }, 0); return '<td class="n-r">' + (c.money && !t.pay ? mask : inr(sum)) + '</td>'; }).join('') + '</tr></tfoot>' : '';
     var foot = '<div class="n-tb__foot"><p aria-live="polite">' + (status === 'loading' ? 'Loading…' : status === 'error' ? 'Not loaded' : rows.length ? (from + 1) + '–' + (from + view.length) + ' of ' + rows.length : '0 results') + '</p>' + (pages > 1 && !status ? '<span class="n-tb__pager">' +
       '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="tpage" data-v="' + key + '" data-d="-1" aria-label="Previous page"' + (t.page === 0 ? ' disabled' : '') + '>' + icon('back') + '</button>' +
       '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-act="tpage" data-v="' + key + '" data-d="1" aria-label="Next page"' + (t.page >= pages - 1 ? ' disabled' : '') + '>' + icon('next') + '</button></span>' : '') + '</div>';
-    return '<div class="n-tb' + (t.dense ? ' n-tb--dense' : '') + '">' + tools + filters + bulk +
+    return '<div class="n-tb' + (t.dense ? ' n-tb--dense' : '') + (cfg.select ? ' n-tb--sel' : '') + '">' + tools + filters + bulk +
       '<div class="n-tb__scroll" tabindex="0" role="region" aria-label="' + esc(cfg.label) + ' table, scrolls sideways"><table class="n-table"' + (status === 'loading' ? ' aria-busy="true"' : '') + '><caption class="sr">' + esc(cfg.label) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody>' + totals + '</table></div>' + foot + '</div>';
   }
   function tHandle(e, S) {
@@ -273,7 +324,7 @@
     }
     var a = t.closest && t.closest('[data-act]'); if (!a) return null;
     var act = a.getAttribute('data-act'); k = a.getAttribute('data-v'); s = S[k];
-    if (!s || act.charAt(0) !== 't' || ['tsort', 'tpage', 'tfilters', 'tcols', 'texport', 'tbulk', 'tclear', 'tretry'].indexOf(act) < 0) return null;
+    if (!s || act.charAt(0) !== 't' || ['tsort', 'tpage', 'tfilters', 'tcols', 'texport', 'tbulk', 'tclear', 'tclearf', 'tretry'].indexOf(act) < 0) return null;
     if (act === 'tsort') { var c = a.getAttribute('data-c'); s.dir = s.sort === c ? -s.dir : 1; s.sort = c; return { focus: '[data-act="tsort"][data-v="' + k + '"][data-c="' + c + '"]' }; }
     if (act === 'tpage') { s.page += +a.getAttribute('data-d'); return { focus: '[data-act="tpage"][data-v="' + k + '"][data-d="' + a.getAttribute('data-d') + '"]:not([disabled]), [data-tq="' + k + '"]' }; }
     if (act === 'tfilters') { s.filters = !s.filters; return { focus: '[data-act="tfilters"][data-v="' + k + '"]' }; }
@@ -285,6 +336,7 @@
     }
     var n = Object.keys(s.sel).filter(function (x) { return s.sel[x]; }).length;
     if (act === 'tbulk') return { toast: a.getAttribute('data-b') + ': drafted for ' + n + (n === 1 ? ' row.' : ' rows.'), stay: true };
+    if (act === 'tclearf') { s.q = ''; s.f = {}; s.page = 0; if (s.cfg && s.cfg.views) s.view = s.cfg.views[0][0]; return { focus: '[data-tq="' + k + '"]' }; }
     if (act === 'tclear') { s.sel = {}; return { focus: '[data-tq="' + k + '"]' }; }
     if (act === 'tretry') return { retry: k, focus: '[data-tq="' + k + '"]' };
     return null;
@@ -294,7 +346,50 @@
     function draw(sel) { el.innerHTML = tRender(key, cfg, S[key], key); if (sel) { var f = el.querySelector(sel); if (f) f.focus(); } }
     function on(e) { var r = tHandle(e, S); if (!r) return; if (r.retry) cfg.status = null; if (r.toast && window.NayaUI) toast(r.toast); if (!r.stay) draw(r.focus); }
     ['click', 'change', 'input'].forEach(function (ev) { el.addEventListener(ev, on); });
+    el.addEventListener('n-table-edit', function (e) {
+      var d = e.detail; if (d.key !== key) return;
+      var col = cfg.cols.filter(function (c) { return c.k === d.col; })[0], rid = tRid(cfg);
+      if (col && !col.get) cfg.rows.forEach(function (r) { if (String(rid(r)) === String(d.rowId)) r[col.k] = d.value; });
+      draw('[data-tedit="' + key + '"][data-id="' + d.rowId + '"][data-c="' + d.col + '"]');
+    });
     draw(); return { state: S[key], redraw: draw };
+  }
+  /* inline cell edit: DOM only, wired once. The table host keeps the data (listen for n-table-edit). */
+  function tEditOpen(btn) {
+    var td = btn.closest('td,th'); if (!td || td._tedit) return;
+    var type = btn.getAttribute('data-type'), val = btn.getAttribute('data-val'), label = btn.getAttribute('data-l'), ed;
+    if (type === 'select') ed = '<select class="n-input" aria-label="' + esc(label) + '">' + JSON.parse(btn.getAttribute('data-opts') || '[]').map(function (o) { return '<option value="' + esc(o.value) + '"' + (String(o.value) === val ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>';
+    else ed = '<input class="n-input" type="' + (type === 'number' ? 'number' : 'text') + '" value="' + esc(val) + '" aria-label="' + esc(label) + '">';
+    var keep = { html: td.innerHTML, btn: btn, type: type, val: val };
+    td.innerHTML = '<span class="n-tb__ed">' + ed + '</span>'; td._tedit = keep; /* set after the swap so the old button's blur is not read as a cancel */
+    var f = td.querySelector('select,input'); f.focus(); if (f.select && type !== 'select') f.select();
+  }
+  function tEditClose(td, save, refocus) {
+    var st = td._tedit; if (!st) return;
+    var f = td.querySelector('select,input'), v = f ? f.value : st.val; td._tedit = null;
+    var sel = '[data-tedit="' + st.btn.getAttribute('data-tedit') + '"][data-id="' + st.btn.getAttribute('data-id') + '"][data-c="' + st.btn.getAttribute('data-c') + '"]';
+    td.innerHTML = st.html;
+    var b = td.querySelector('[data-tedit]');
+    if (save && String(v) !== st.val) {
+      var shown = st.type === 'select' ? (JSON.parse(b.getAttribute('data-opts') || '[]').filter(function (o) { return String(o.value) === v; })[0] || { label: v }).label : v;
+      b.setAttribute('data-val', v); b.firstChild.textContent = shown;
+      var conv = function (x) { return st.type === 'number' && x !== '' ? Number(x) : x; };
+      b.dispatchEvent(new CustomEvent('n-table-edit', { bubbles: true, detail: { key: b.getAttribute('data-tedit'), rowId: b.getAttribute('data-id'), col: b.getAttribute('data-c'), value: conv(v), previous: conv(st.val) } }));
+    }
+    if (refocus) { var nb = document.querySelector(sel); if (nb) nb.focus(); }
+  }
+  if (typeof document !== 'undefined') {
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-tedit]'); if (b) tEditOpen(b); });
+  document.addEventListener('keydown', function (e) {
+    var td = e.target.closest && e.target.closest('td,th'); if (!td || !td._tedit) return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); tEditClose(td, true, true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tEditClose(td, false, true); }
+  }, true);
+  document.addEventListener('focusout', function (e) {
+    var td = e.target.closest && e.target.closest('td,th'); if (!td || !td._tedit) return;
+    if (e.relatedTarget && td.contains(e.relatedTarget)) return;
+    tEditClose(td, false, false);
+  });
   }
   var NayaTable = { state: tState, render: tRender, handle: tHandle, mount: tMount, csv: tCsv };
 
@@ -435,8 +530,9 @@
           for (var i = 0; i < 7; i++) {
             var day = new Date(start); day.setDate(start.getDate() + w * 7 + i); var k2 = iso(day), ev = evOn(k2), out = day.getMonth() !== st.m;
             var cls = [i > 4 ? 'is-weekend' : '', out ? 'is-out' : '', k2 === cfg.today ? 'is-today' : ''].join(' ');
-            cells += '<td class="' + cls + '"><button type="button" class="n-day" data-day="' + k2 + '" tabindex="' + (k2 === st.focus ? 0 : -1) + '" aria-pressed="' + (k2 === st.sel) + '" aria-label="' + esc(label(day, ev)) + '"' + (k2 === cfg.today ? ' aria-current="date"' : '') + '><span class="n-day__num" aria-hidden="true">' + day.getDate() + '</span>' +
-              ev.slice(0, 2).map(chip).join('') + (ev.length > 2 ? '<span class="n-more" aria-hidden="true">+' + (ev.length - 2) + ' more</span>' : '') +
+            /* no aria-label: the name is built from the visible text (number, event titles, "+N more") and then a hidden full description, so it starts with what is on screen */
+            cells += '<td class="' + cls + '"><button type="button" class="n-day" data-day="' + k2 + '" tabindex="' + (k2 === st.focus ? 0 : -1) + '" aria-pressed="' + (k2 === st.sel) + '"' + (k2 === cfg.today ? ' aria-current="date"' : '') + '><span class="n-day__num">' + day.getDate() + '</span> ' +
+              ev.slice(0, 2).map(function (e) { return chip(e) + ' '; }).join('') + (ev.length > 2 ? '<span class="n-more">+' + (ev.length - 2) + ' more</span> ' : '') + '<span class="sr">. ' + esc(label(day, ev)) + '</span>' +
               '<span class="n-day__dots" aria-hidden="true">' + ev.slice(0, 3).map(function (e) { return '<i style="--ev:' + types[e.type].color + '"></i>'; }).join('') + '</span></button></td>';
           }
           rows += '<tr>' + cells + '</tr>';
@@ -473,18 +569,21 @@
 
   /* ---------- org chart ---------- */
   function NayaOrg(el, cfg) {
-    var tree = el.querySelector('.n-org'), find = el.querySelector('[data-org-find]'), count = 0;
+    /* cfg.onOpen(person): called when a node is activated (click or Enter). The same moment fires a bubbling 'n-org-open' event on el, detail { person }.
+       With onOpen set, click and Enter open the person and only the count chip (or ArrowRight/ArrowLeft, Space) folds a team; without it they fold as before. */
+    var tree = el.querySelector('.n-org'), find = el.querySelector('[data-org-find]'), count = 0, byId = {};
     function size(n) { return (n.reports || []).reduce(function (a, c) { return a + 1 + size(c); }, 0); }
     function node(n, level, open) {
       count++;
-      var kids = n.reports || [], total = size(n), id = el.id + '-n' + count;
+      var kids = n.reports || [], total = size(n), id = el.id + '-n' + count; byId[id] = n;
       var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
-      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '" aria-label="' + esc((n.open ? 'Open role: ' : '') + n.name + ', ' + n.title + (kids.length ? ', ' + total + ' in team' : '') + (n.status ? ', ' + n.status : '')) + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
-        '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '" aria-hidden="true">' +
-          '<span class="n-avatar n-avatar--lg"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
-          '<span><b>' + esc(n.name) + '</b><small>' + esc(n.title) + '</small></span>' +
+      /* the name comes from the node's own visible text (aria-labelledby), plus hidden extras, so it never diverges from what is on screen */
+      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '" aria-labelledby="' + id + '-t"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
+        '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
+          '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
+          '<span id="' + id + '-t"><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + (kids.length ? '<span class="sr"> ' + total + ' in team</span>' : '') + '</span>' +
           (n.status ? '<span class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
-          (kids.length ? '<span class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
+          (kids.length ? '<span class="n-node__toggle" aria-hidden="true">' + icon('chev-d') + total + '</span>' : '') +
         '</div>' +
         (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
     }
@@ -494,7 +593,11 @@
     var firstItem = tree.querySelector('[role="treeitem"]'); firstItem.tabIndex = 0;
     function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); }
     function centre(li) { var n = li.querySelector('.n-node'), r = n.getBoundingClientRect(), t = tree.getBoundingClientRect(); tree.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
-    tree.addEventListener('click', function (e) { var n = e.target.closest('.n-node'); if (!n) return; var li = n.parentNode; toggle(li); focusItem(li); centre(li); });
+    function open(li) { var person = byId[li.id]; if (!person || person.open) return; if (cfg.onOpen) cfg.onOpen(person); el.dispatchEvent(new CustomEvent('n-org-open', { bubbles: true, detail: { person: person } })); }
+    tree.addEventListener('click', function (e) {
+      var n = e.target.closest('.n-node'); if (!n) return; var li = n.parentNode;
+      if (!cfg.onOpen || e.target.closest('.n-node__toggle')) { toggle(li); centre(li); } focusItem(li); open(li);
+    });
     requestAnimationFrame(function () { centre(firstItem); });
     tree.addEventListener('keydown', function (e) {
       var li = e.target.closest('[role="treeitem"]'); if (!li) return;
@@ -505,7 +608,8 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); if (exp === 'true') toggle(li, false); else { var p = li.parentNode.closest('[role="treeitem"]'); if (p) focusItem(p); } }
       else if (e.key === 'Home') { e.preventDefault(); focusItem(vis[0]); }
       else if (e.key === 'End') { e.preventDefault(); focusItem(vis[vis.length - 1]); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(li); centre(li); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (!cfg.onOpen) { toggle(li); centre(li); } open(li); }
+      else if (e.key === ' ') { e.preventDefault(); toggle(li); centre(li); }
     });
     if (find) find.addEventListener('input', function () {
       var q = find.value.trim().toLowerCase(); tree.querySelectorAll('.n-node.is-hit').forEach(function (n) { n.classList.remove('is-hit'); });
@@ -514,11 +618,11 @@
       if (!hit) { out.textContent = 'No one matches "' + find.value + '".'; return; }
       var p = hit.parentNode.closest('[role="treeitem"]'); while (p) { p.setAttribute('aria-expanded', 'true'); p = p.parentNode.closest('[role="treeitem"]'); }
       hit.querySelector('.n-node').classList.add('is-hit'); hit.scrollIntoView({ block: 'nearest', inline: 'center' });
-      out.textContent = 'Found ' + hit.getAttribute('aria-label').split(',')[0] + '.';
+      out.textContent = 'Found ' + hit.querySelector('b').textContent + '.';
     });
   }
 
-  window.NayaUI = { init: init, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
+  window.NayaUI = { init: init, tabsCue: tabsCue, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };
   window.NayaTable = NayaTable;
   window.NayaChart = { bar: bar, line: line, hbar: hbar, heat: heat };
   window.NayaCalendar = NayaCalendar;

@@ -1,0 +1,31 @@
+/* L1B part: appended to components.css by the orchestrator. Role tokens only. */
+
+/* Palette group headings and the "N more" row (not options, not selectable) */
+.n-palette li.n-pal__h,.n-palette li.n-pal__more{cursor:default;color:var(--text-muted);font-size:var(--fs-2xs);padding:var(--s-2) var(--s-3)}
+.n-palette li.n-pal__h{font-weight:var(--fw-semibold);color:var(--text);padding-top:var(--s-3)}
+.n-palette li.n-pal__more{justify-content:center}
+
+/* Table: inline cell edit */
+.n-tb__edit{display:inline-flex;align-items:center;gap:var(--s-2);min-height:2.75rem;margin:0 calc(var(--s-2) * -1);padding:0 var(--s-2);border:0;border-radius:var(--r-sm);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.n-tb__edit:hover{background:var(--row-hover)}
+.n-tb__edit:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.n-tb__edit .n-tb__pen{color:var(--text-muted);flex:none}
+.n-tb__ed{display:block}
+.n-tb__ed .n-input{min-height:2.75rem;min-width:8rem;width:100%}
+
+/* Table: empty state with its clear button (n-tb__state is already a centred column) */
+
+/* Table: first data column stays put while the rest scrolls sideways (phones) */
+@media (max-width:640px){
+  .n-tb .n-table .n-tb__first{position:sticky;left:0;z-index:var(--z-raised);background:var(--surface);box-shadow:var(--e-1),8px 0 8px -6px var(--line-strong)}
+  .n-tb .n-table thead .n-tb__first{z-index:var(--z-sticky);background:var(--surface-2)}
+  .n-tb .n-table tfoot .n-tb__first{background:var(--surface)}
+  .n-tb--sel .n-table .n-tb__cb{position:sticky;left:0;z-index:var(--z-raised);background:var(--surface)}
+  .n-tb--sel .n-table thead .n-tb__cb{z-index:var(--z-sticky);background:var(--surface-2)}
+  .n-tb--sel .n-table .n-tb__first{left:2.75rem}
+}
+
+/* Tabs: edge fade while the strip has more tabs to scroll to (classes set by NayaUI.tabsCue) */
+.n-tabs--more-end{-webkit-mask-image:linear-gradient(to right,currentColor calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,currentColor calc(100% - 2rem),transparent)}
+.n-tabs--more-start{-webkit-mask-image:linear-gradient(to left,currentColor calc(100% - 2rem),transparent);mask-image:linear-gradient(to left,currentColor calc(100% - 2rem),transparent)}
+.n-tabs--more-start.n-tabs--more-end{-webkit-mask-image:linear-gradient(to right,transparent,currentColor 2rem,currentColor calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,transparent,currentColor 2rem,currentColor calc(100% - 2rem),transparent)}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>L1B demo: palette, table, org, tabs, calendar</title>
+<script src="../../appearance.js"></script>
+<script src="../../icons.js"></script>
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../base.css">
+<link rel="stylesheet" href="../../components.css">
+<link rel="stylesheet" href="./part.css">
+<style>body{background:var(--surface-2);padding:var(--s-4)} main{max-width:60rem;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-6)} section{background:var(--surface);border-radius:var(--r-lg);padding:var(--s-5);box-shadow:var(--e-1)}</style>
+</head>
+<body>
+<main>
+  <h1>L1B demo</h1>
+  <section aria-labelledby="h-pal"><h2 id="h-pal">Palette</h2>
+    <button type="button" class="n-btn n-btn--secondary" id="open-pal" data-palette>Open search</button>
+    <p id="pal-pick" class="n-muted" aria-live="polite"></p></section>
+  <section aria-labelledby="h-tabs"><h2 id="h-tabs">Tabs</h2>
+    <div class="n-tabs" id="tabs-strip" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" aria-selected="true" aria-controls="tp1" id="t1">Overview</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp1" id="t2">Requests</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp1" id="t3">Balances</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp1" id="t4">Policies</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp1" id="t5">Holiday calendars</button>
+      <button type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="tp1" id="t6">Carry forward rules</button>
+    </div><div id="tp1" role="tabpanel" aria-labelledby="t1"><p class="n-muted">Panel</p></div></section>
+  <section aria-labelledby="h-tb"><h2 id="h-tb">Table</h2><div id="demo-table"></div><p id="edit-log" class="n-muted" aria-live="polite"></p></section>
+  <section aria-labelledby="h-cal"><h2 id="h-cal">Calendar</h2><div class="n-cal" id="demo-cal"></div></section>
+  <section aria-labelledby="h-org"><h2 id="h-org">Org chart</h2>
+    <div class="n-orgwrap" id="org-chart">
+      <label class="n-field"><span>Find a person</span><input class="n-input" data-org-find placeholder="Name"></label>
+      <p class="n-org-hint" data-org-result aria-live="polite"></p>
+      <div class="n-org"></div>
+    </div><p id="org-log" class="n-muted" aria-live="polite"></p></section>
+</main>
+<div class="n-palette" id="n-palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
+  <label class="sr" for="pal-in">Search</label>
+  <input class="n-input" id="pal-in" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" placeholder="Search" autocomplete="off">
+  <ul role="listbox" id="pal-list" aria-label="Results"></ul>
+</div>
+<script src="../../components.js"></script>
+<script>
+(function () {
+  var items = [
+    { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar new' },
+    { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help' },
+    { label: 'People', kind: 'Page', icon: 'people', group: 'Pages' },
+    { label: 'Payroll', kind: 'Page', icon: 'card', group: 'Pages', keywords: 'salary run' },
+    { label: 'Check bank names', kind: 'Task', icon: 'alert', group: 'Tasks' }
+  ];
+  var first = ['Aditi','Rohan','Sneha','Karthik','Pooja','Arjun','Kavya','Vikram','Meera','Imran','Divya','Rahul'];
+  for (var i = 0; i < 72; i++) items.push({ label: first[i % 12] + ' Person' + i, kind: 'Person', icon: 'user', group: 'People', keywords: 'Engineering EMP-' + (100 + i) });
+  document.getElementById('n-palette').setAttribute('data-items', JSON.stringify(items));
+  document.getElementById('n-palette').addEventListener('n-palette-pick', function (e) { e.preventDefault(); document.getElementById('pal-pick').textContent = 'Picked ' + e.detail.label; });
+  NayaUI.init();
+  var rows = [
+    { id: 'E1', name: 'Pooja Nair', status: 'Active', dept: 'Engineering', gross: 82000 },
+    { id: 'E2', name: 'Arjun Rao', status: 'On leave', dept: 'Operations', gross: 64000 },
+    { id: 'E3', name: 'Kavya Menon', status: 'Active', dept: 'Customer Success', gross: 41000 }
+  ];
+  NayaTable.mount(document.getElementById('demo-table'), {
+    label: 'People', rows: rows, rowHeader: true,
+    cols: [{ k: 'name', label: 'Person', fixed: true }, { k: 'status', label: 'Status', filter: true, edit: { type: 'select', options: ['Active', 'On leave', 'Exited'] } },
+      { k: 'dept', label: 'Department', edit: { type: 'text' } }, { k: 'gross', label: 'Gross a month', num: true, edit: { type: 'number' } },
+      { k: 'x1', label: 'City', get: function () { return 'Bengaluru'; } }, { k: 'x2', label: 'Grade', get: function () { return 'L4'; } }, { k: 'x3', label: 'Manager', get: function () { return 'Rahul Iyer'; } }]
+  });
+  document.addEventListener('n-table-edit', function (e) { document.getElementById('edit-log').textContent = JSON.stringify(e.detail); });
+  NayaCalendar(document.getElementById('demo-cal'), { year: 2026, month: 10, today: '2026-11-23',
+    types: { earned: { label: 'Earned leave', color: 'var(--chart-1)' }, holiday: { label: 'Holiday', color: 'var(--chart-7)' } },
+    events: [{ date: '2026-11-09', type: 'holiday', title: 'Diwali' }, { date: '2026-11-10', end: '2026-11-13', type: 'earned', title: 'Pooja Nair' }, { date: '2026-11-10', type: 'earned', title: 'Arjun Rao' }, { date: '2026-11-10', type: 'earned', title: 'Meera Das' }] });
+  NayaOrg(document.getElementById('org-chart'), { label: 'Reporting lines', onOpen: function (p) { document.getElementById('org-log').textContent = 'Open ' + p.name; },
+    root: { name: 'Leela Kapoor', title: 'Managing Director', reports: [
+      { name: 'Rohit Sen', title: 'Head of Finance', reports: [{ name: 'Aarav Rao', title: 'Payroll admin' }] },
+      { name: 'Rahul Iyer', title: 'Engineering manager' }] } });
+})();
+</script>
+</body>
+</html>

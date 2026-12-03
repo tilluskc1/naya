@@ -133,7 +133,7 @@ body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4)
       <div><span class="mono">sm 14</span><p style="font-size:var(--fs-sm)">You approve, then Rohit Sen, Finance</p></div>
       <div><span class="mono">xs 13</span><p style="font-size:var(--fs-xs)">Naya never releases pay on its own.</p></div>
       <div><span class="mono">2xs 12</span><p style="font-size:var(--fs-2xs)">Bank account holder</p></div>
-      <div><span class="mono">mono 12</span><p style="font:var(--fw-regular) var(--fs-2xs) var(--font-mono)">PAY-NOV-26 · ₹48,60,000</p></div>
+      <div><span class="mono">mono 12</span><p style="font:var(--fw-regular) var(--fs-2xs) var(--font-mono)">PAY-NOV-2026 · ₹44,83,392</p></div>
     </div>
   </section>
 
@@ -158,6 +158,22 @@ body{background:var(--canvas);min-height:100vh;padding:var(--s-8) max(var(--s-4)
         <div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-1)">e-1</div><div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-2)">e-2</div>
         <div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-3)">e-3</div><div class="box" style="border-radius:var(--r-md);box-shadow:var(--e-pop)">pop</div>
       </div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="zT">
+    <h2 id="zT">Layers</h2>
+    <p>Stacking order for anything that floats. Use these tokens instead of raw z-index numbers.</p>
+    <div class="space" style="margin-top:var(--s-4)">
+      <div><span class="mono">--z-base</span><span class="lbl">0</span><span class="lbl">Page content</span></div>
+      <div><span class="mono">--z-raised</span><span class="lbl">1</span><span class="lbl">Sticky table headers, timeline dots</span></div>
+      <div><span class="mono">--z-sticky</span><span class="lbl">5</span><span class="lbl">Chart tooltips, sticky bars</span></div>
+      <div><span class="mono">--z-dock</span><span class="lbl">30</span><span class="lbl">Bottom dock and app chrome</span></div>
+      <div><span class="mono">--z-dropdown</span><span class="lbl">40</span><span class="lbl">Menus, listboxes, tooltips</span></div>
+      <div><span class="mono">--z-popover</span><span class="lbl">45</span><span class="lbl">Popovers, table menus</span></div>
+      <div><span class="mono">--z-scrim</span><span class="lbl">60</span><span class="lbl">Dimmed backdrop</span></div>
+      <div><span class="mono">--z-modal</span><span class="lbl">61</span><span class="lbl">Dialogs, drawers, command palette</span></div>
+      <div><span class="mono">--z-toast</span><span class="lbl">70</span><span class="lbl">Toasts, always on top</span></div>
     </div>
   </section>
 
