@@ -785,9 +785,10 @@ li[aria-expanded="false"] > .n-node .n-node__toggle .ic{transform:rotate(-90deg)
 .n-nudge.is-collapsed{grid-template-columns:minmax(0,1fr);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-5)}
 .n-nudge__body{display:flex;flex-direction:column;gap:var(--s-2);min-width:0}
 .n-nudge__facts{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-5);font-size:var(--fs-sm)}
-.n-nudge__facts > div{display:flex;gap:6px}
-.n-nudge__facts dt{color:var(--text-muted)}
-.n-nudge__facts dd{color:var(--text-strong);font-weight:var(--fw-medium)}
+/* labels never wrap; values wrap. A long fact takes the full row */
+.n-nudge__facts > div{display:flex;gap:6px;min-width:0;max-width:100%}
+.n-nudge__facts dt{flex:none;white-space:nowrap;color:var(--text-muted)}
+.n-nudge__facts dd{min-width:0;overflow-wrap:anywhere;color:var(--text-strong);font-weight:var(--fw-medium)}
 .n-nudge .n-agent-acts{margin-top:var(--s-1)}
 /* 8. activity log */
 .n-agentlog{background:var(--surface);color:var(--text);border-radius:var(--r-xl);padding:var(--s-1) var(--s-5);box-shadow:var(--e-1)}

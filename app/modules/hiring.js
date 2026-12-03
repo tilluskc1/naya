@@ -69,7 +69,8 @@
       kpi('Candidates in play', k.inPlay, k.idle + ' waiting over 7 days') + kpi('Interviews this week', k.interviewsThisWeek, k.interviewsNextWeek + ' next week') + kpi('Offers out', k.offersOut, k.offersWaiting + ' waiting for approval') + '</dl>';
     var need = function (n) {
       var tab = n.kind === 'scorecard' ? 'scorecards' : n.kind === 'approval' || n.kind === 'offer' || n.kind === 'hire' ? 'offer' : 'overview';
-      return '<li><button type="button" class="n-entry" data-go="' + candRoute(n.cid, tab) + '">' + cav(H.cand[n.cid].name) + '<span class="n-entry__t">' + api.esc(n.text) + '<small class="n-entry__s">' + api.esc(n.sub) + '</small></span>' + api.badge(n.word, n.tone) + '</button></li>';
+      /* the library's two-line entry: the candidate's name on the first line, never cut; what is needed wraps below */
+      return '<li><button type="button" class="n-entry n-entry--2" data-go="' + candRoute(n.cid, tab) + '"><span class="n-entry__t">' + api.esc(H.cand[n.cid].name) + '<small class="n-entry__s">' + api.esc(n.what + ' · ' + (n.whatSub || n.sub)) + '</small></span>' + api.badge(n.word, n.tone) + '</button></li>';
     };
     var needsHtml = needs.length ? '<ul class="n-entries">' + shown.map(need).join('') + '</ul>' + (needs.length > 6 ? '<button type="button" class="linkbtn" data-mact="needsall" aria-expanded="' + !!ms.needsAll + '">' + (ms.needsAll ? 'Show fewer' : 'Show all ' + needs.length) + '</button>' : '')
       : emptyPlate(api, 'Nothing needs you', 'Scorecards, approvals and waiting candidates show up here.');
@@ -139,7 +140,7 @@
         { k: 'sc', label: 'Scorecards', get: function (x) { return scoreState(x)[2]; }, fmt: function (x) { var s = scoreState(x); return api.badge(s[0], s[1]); }, csv: function (x) { return scoreState(x)[0]; }, find: function (x) { return scoreState(x)[0]; } },
         { k: 'act', label: 'Action', nosort: true, get: function () { return ''; }, fmt: function (x) {
           if (!H.isDone(x)) return sbtn('Reschedule<span class="sr"> ' + api.esc(H.cand[x.cid].name) + ', ' + api.esc(x.round) + '</span>', 'data-mact="resched" data-v="' + x.id + '"', 'n-btn--secondary n-btn--sm');
-          var o = x.panel.filter(function (p) { return !H.scoreOf(x.id, p); })[0]; if (!o || H.cand[x.cid].stage === 'rejected') return '<span class="muted">None</span>';
+          var o = x.panel.filter(function (p) { return !H.scoreOf(x.id, p); })[0]; if (!o || H.cand[x.cid].stage === 'rejected') return '<span class="muted" aria-hidden="true">–</span><span class="sr">No action needed</span>';
           return o === 'aarav' ? sbtn('Fill in your scorecard', 'data-mact="score" data-v="' + x.id + '|aarav"', 'n-btn--secondary n-btn--sm') : sbtn('Remind ' + api.esc(first(nm(o))), 'data-mact="remind" data-v="' + x.id + '|' + o + '"', 'n-btn--secondary n-btn--sm');
         } }
       ]
@@ -174,7 +175,7 @@
       cols: [
         { k: 'name', label: 'Candidate', fixed: true, fmt: function (c) { return '<button type="button" class="linkbtn" data-go="' + candRoute(c.id) + '">' + api.esc(c.name) + '</button>'; } },
         { k: 'stage', label: 'Stage', filter: true, get: function (c) { return H.stageLabel(c.stage); }, fmt: function (c) { return stageBadge(api, c); } },
-        { k: 'status', label: 'Status', get: function (c) { var t = tagOf(c); return t ? t[0] : ''; }, fmt: function (c) { var t = tagOf(c); return t ? api.badge(t[0], t[1]) : '<span class="muted">None</span>'; } },
+        { k: 'status', label: 'Status', get: function (c) { var t = tagOf(c); return t ? t[0] : ''; }, fmt: function (c) { var t = tagOf(c); return t ? api.badge(t[0], t[1]) : '<span class="muted" aria-hidden="true">–</span><span class="sr">No status</span>'; } },
         { k: 'days', label: 'Days in stage', num: true, get: function (c) { return H.daysIn(c); } },
         { k: 'source', label: 'Source', filter: true },
         { k: 'city', label: 'City', filter: true },
@@ -246,7 +247,7 @@
     var ivs = H.ivsOf(c.id), ivHtml = ivs.length ? '<ul class="n-entries">' + ivs.map(function (x) {
       var done = H.isDone(x), s = scoreState(x);
       return '<li class="n-entry n-entry--static n-entry--2"><span class="n-entry__t">' + api.esc(x.round + ' · ' + H.when(x)) + '<small class="n-entry__s">' + api.esc(x.panel.map(nm).join(', ') + ' · ' + x.mode) + '</small></span><span class="hire-acts">' +
-        (done ? api.badge('Scorecards ' + s[0], s[1]) : api.badge('Booked', 'info') + sbtn('Reschedule<span class="sr"> the ' + api.esc(x.round.toLowerCase()) + '</span>', 'data-mact="resched" data-v="' + x.id + '"', 'n-btn--secondary n-btn--sm') + sbtn('Cancel<span class="sr"> the ' + api.esc(x.round.toLowerCase()) + '</span>', 'data-mact="cancel" data-v="' + x.id + '"', 'n-btn--ghost n-btn--sm')) + '</span></li>';
+        (done ? api.badge('Scorecards ' + s[0], s[1]) : api.badge('Booked', 'info') + sbtn('Reschedule<span class="sr"> the ' + api.esc(H.ivName(x.round)) + '</span>', 'data-mact="resched" data-v="' + x.id + '"', 'n-btn--secondary n-btn--sm') + sbtn('Cancel<span class="sr"> the ' + api.esc(H.ivName(x.round)) + '</span>', 'data-mact="cancel" data-v="' + x.id + '"', 'n-btn--ghost n-btn--sm')) + '</span></li>';
     }).join('') + '</ul>' : emptyPlate(api, 'No interviews yet', c.stage === 'applied' ? 'Move ' + first(c.name) + ' to Screen, then book a phone screen.' : 'Book the first round with Schedule interview.');
     var rej = c.stage === 'rejected' && !c.rejection.noteSent && !(api.ms.noteDismissed || {})[c.id] ? '<div data-hact="rejnote"></div>' : '';
     return '<div class="cols"><div class="col-main">' + rej + plate(api, 'h-facts', 'Details', facts, payToggle(api)) + plate(api, 'h-ivlist', 'Interviews', ivHtml) + '</div>' +
@@ -326,8 +327,24 @@
       : sent ? eb({ id: 'hs-2', name: c.name, role: themRole, badge: ['Waiting for ' + first(c.name), 'warning'], html: '<span class="n-hint">Sent to ' + api.esc(c.email) + ' on ' + api.esc(H.day(o.sentAt.slice(0, 10))) + '.</span>' + demoTag() + sbtn('Record ' + api.esc(first(c.name)) + '’s signature', 'data-mact="recordsig"', 'n-btn--secondary n-btn--sm') })
       : eb({ id: 'hs-2', name: c.name, role: themRole, badge: ['Waiting', 'plain'], html: '<span class="n-hint">Opens for ' + api.esc(first(c.name)) + ' after you sign.</span>' });
     return '<article class="n-doc hire-letter" aria-labelledby="hire-letter-t"><header class="n-doc__head"><div><h3 id="hire-letter-t" tabindex="-1">Offer letter · ' + api.esc(j.id.toUpperCase().replace('J', 'JOB-')) + '</h3><p class="n-muted">Meridian India Pvt Ltd · ' + api.esc(j.location) + '</p></div><div class="hire-letter__to"><b>' + api.esc(c.name) + '</b><p class="n-muted">' + api.esc(o.designation + ' · joins ' + H.day(o.joinDate)) + '</p></div></header>' + paras +
-      '<dl class="n-dl"><div><dt>Annual cost to company</dt><dd>' + pay(api, o.ctc) + '</dd></div><div><dt>Fixed pay, monthly</dt><dd>' + pay(api, Math.round(o.ctc * 0.9 / 12)) + '</dd></div><div><dt>Employer PF and benefits, yearly</dt><dd>' + pay(api, Math.round(o.ctc * 0.1)) + '</dd></div></dl>' +
+      annexure(api, c) +
       '<div class="n-doc__signs">' + meSign + them + '</div><p class="n-doc__foot">Signers sign in order. Each one gets a signed copy by email.</p></article>';
+  }
+  /* Annexure A: the terms and the CTC breakdown, from the payroll salary structure (H.ctcBreakdown); amounts follow Show pay */
+  function annexure(api, c) {
+    var o = c.offer, j = H.jobOf(c), b = H.ctcBreakdown(o.ctc, j.location), esc = api.esc;
+    var cell = function (n) { return n == null ? '<span class="sr">Not monthly</span>' : pay(api, n); };
+    var rows = b.lines.map(function (l) {
+      var th = l.total ? '<b>' + esc(l.label) + '</b>' : esc(l.label);
+      if (l.none) return '<tr><th scope="row">' + th + '</th><td colspan="2" class="muted">' + esc(l.none) + '</td></tr>';
+      return '<tr><th scope="row">' + th + '</th><td class="n-r n-num">' + cell(l.month, l) + '</td><td class="n-r n-num">' + cell(l.year, l) + '</td></tr>';
+    }).join('');
+    var terms = [['Joining date', H.day(o.joinDate)], ['Location', j.location + ' office'], ['Probation', H.PROBATION_MONTHS + ' months, until ' + H.day(H.probationEnd(o.joinDate))], ['Notice period', H.NOTICE.probation + ' during probation, ' + H.NOTICE.confirmed + ' after'],
+      ['Provident fund', 'Applies'], ['ESI', b.esi ? 'Applies' : 'Does not apply, gross above ₹21,000 a month'], ['Professional tax', b.ptState]];
+    return '<section class="hire-annex" aria-labelledby="hire-annex-t"><h4 id="hire-annex-t">Annexure A · Terms and cost to company</h4>' +
+      '<div class="n-table-wrap" tabindex="0" role="region" aria-label="Terms of the offer"><table class="n-table hire-terms"><caption class="sr">Terms of the offer</caption><thead><tr><th scope="col">Term</th><th scope="col">Detail</th></tr></thead><tbody>' + terms.map(function (t) { return '<tr><th scope="row">' + esc(t[0]) + '</th><td>' + esc(t[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="n-table-wrap" tabindex="0" role="region" aria-label="Cost to company breakdown"><table class="n-table"><caption class="sr">Cost to company breakdown for ' + esc(c.name) + (api.ms.showPay ? '' : ', amounts hidden') + '</caption><thead><tr><th scope="col">Component</th><th scope="col" class="n-r">Monthly</th><th scope="col" class="n-r">Yearly</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="n-doc__foot">' + esc('Gross salary is the same structure payroll pays every month: basic 60%, HRA 30%, special allowance the rest. ' + (b.rounding ? 'The yearly special allowance carries a few rupees of rounding, so the lines add up to the CTC. ' : '') + 'Amounts are before tax and employee deductions.') + '</p></section>';
   }
   function activity(api, c) {
     return plate(api, 'h-act', 'Activity', '<ol class="n-timeline">' + c.activity.map(function (a) { return '<li><span class="n-tl-dot" aria-hidden="true"></span><div><b>' + api.esc(a.what) + '</b><small>' + api.esc(a.who + (a.naya ? ' · drafted by Naya' : '')) + '</small></div><span class="n-r">' + api.esc(when(a.at)) + '</span></li>'; }).join('') + '</ol>');
@@ -381,7 +398,7 @@
         '<input id="hire-panel-' + api.uid + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hire-panel-list-' + api.uid + '" aria-describedby="hire-panel-count-' + api.uid + ' hire-panel-hint-' + api.uid + '" placeholder="Add an interviewer" autocomplete="off">' +
         '<ul class="n-listbox" role="listbox" id="hire-panel-list-' + api.uid + '" aria-label="People" aria-multiselectable="true" hidden></ul></div><p class="n-combo__count" id="hire-panel-count-' + api.uid + '" aria-live="polite"></p><span class="n-hint" id="hire-panel-hint-' + api.uid + '">Up to 4 people. The times below change as you add or remove someone.</span></div>';
     var grid = '<div id="hiring-tg" data-htg></div>';
-    var title = x ? 'Reschedule ' + x.round.toLowerCase() : 'Schedule interview';
+    var title = x ? 'Reschedule the ' + H.ivName(x.round) : 'Schedule interview';
     return api.head(title, c.name + ' · ' + j.title, { back: true }) +
       '<div class="cols"><div class="col-main">' + plate(api, 'h-who', x ? 'Interview' : 'Round and panel', form + picker) + '</div>' +
       '<div class="col-side">' + plate(api, 'h-conf', 'Who is free', '<div data-hconf>' + conflicts(api, slots) + '</div>') + (x ? plate(api, 'h-now', 'Booked now', '<p>' + api.esc(H.when(x) + ', ' + x.mode) + '</p>') : '') + '</div></div>' +
@@ -468,17 +485,17 @@
         var s2 = ms.slot, x2 = ms.reschedIv && H.iv(ms.reschedIv), cc2 = H.cand[dv.cid];
         if (!s2) return '';
         var range = window.NayaTimeGrid && NayaTimeGrid.range ? NayaTimeGrid.range(s2.date, s2.start, s2.end) : H.day(s2.date) + ', ' + H.time(s2.start);
-        return api.dialog(x2 ? 'Move the ' + x2.round.toLowerCase() + '?' : 'Book the ' + ms.round.toLowerCase() + '?', '<div class="n-dialog__body"><dl class="n-dl"><div><dt>Candidate</dt><dd>' + esc(cc2.name) + '</dd></div><div><dt>When</dt><dd>' + esc(range) + '</dd></div>' + (x2 ? '<div><dt>Was</dt><dd>' + esc(H.when(x2)) + '</dd></div>' : '') + '<div><dt>Panel</dt><dd>' + esc((x2 ? x2.panel : ms.panel).map(nm).join(', ')) + '</dd></div><div><dt>Where</dt><dd>' + esc(x2 ? x2.mode : ms.mode) + '</dd></div></dl>' +
+        return api.dialog(x2 ? 'Move the ' + H.ivName(x2.round) + '?' : 'Book the ' + H.ivName(ms.round) + '?', '<div class="n-dialog__body"><dl class="n-dl"><div><dt>Candidate</dt><dd>' + esc(cc2.name) + '</dd></div><div><dt>When</dt><dd>' + esc(range) + '</dd></div>' + (x2 ? '<div><dt>Was</dt><dd>' + esc(H.when(x2)) + '</dd></div>' : '') + '<div><dt>Panel</dt><dd>' + esc((x2 ? x2.panel : ms.panel).map(nm).join(', ')) + '</dd></div><div><dt>Where</dt><dd>' + esc(x2 ? x2.mode : ms.mode) + '</dd></div></dl>' +
           '<p>' + (x2 ? 'The panel and ' + esc(first(cc2.name)) + ' get the new time by email when you confirm.' : 'Invites go to the panel and to ' + esc(cc2.email) + ' when you book.') + ' You can undo for a few seconds.</p></div>',
           '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Pick another time</button><button type="button" class="n-btn n-btn--primary" data-mact="bookyes">' + (x2 ? 'Move interview' : 'Book interview') + '</button></div>');
       }
       case 'cancel': {
         var x3 = H.iv(dv.iv), cc3 = H.cand[x3.cid];
-        return dlgForm(api, 'Cancel the ' + x3.round.toLowerCase() + '?', 'cancel', '<p>' + esc(H.when(x3)) + ' with ' + esc(x3.panel.map(nm).join(', ')) + '. They and ' + esc(first(cc3.name)) + ' get a cancellation by email. You can undo for a few seconds.</p><div class="n-field"><label class="n-label" for="hc-why">Reason (optional)</label><input class="n-input" id="hc-why" name="why" autocomplete="off"></div>', 'Cancel interview');
+        return dlgForm(api, 'Cancel the ' + H.ivName(x3.round) + '?', 'cancel', '<p>' + esc(H.when(x3)) + ' with ' + esc(x3.panel.map(nm).join(', ')) + '. They and ' + esc(first(cc3.name)) + ' get a cancellation by email. You can undo for a few seconds.</p><div class="n-field"><label class="n-label" for="hc-why">Reason (optional)</label><input class="n-input" id="hc-why" name="why" autocomplete="off"></div>', 'Cancel interview');
       }
       case 'remind': {
         var x4 = H.iv(dv.iv);
-        return api.dialog('Remind ' + nm(dv.by), '<div class="n-dialog__body"><p>' + esc(nm(dv.by)) + ' owes a scorecard for ' + esc(H.cand[x4.cid].name) + '’s ' + esc(x4.round.toLowerCase()) + '. Naya drafted a reminder. Nothing is sent until you confirm.</p><div data-hact="remind"></div></div>', '');
+        return api.dialog('Remind ' + nm(dv.by), '<div class="n-dialog__body"><p>' + esc(nm(dv.by)) + ' owes a scorecard for ' + esc(H.cand[x4.cid].name) + '’s ' + esc(H.ivName(x4.round)) + '. Naya drafted a reminder. Nothing is sent until you confirm.</p><div data-hact="remind"></div></div>', '');
       }
       case 'sign': {
         var o5 = c.offer, attest = !!dv.attest;
@@ -507,7 +524,7 @@
     var cm = q('[data-hcomments]');
     if (cm && window.NayaComments && r.page === 'cand') {
       var c = H.cand[r.id], j = H.jobOf(c), team = [j.managerId, j.recruiterId, 'aarav', 'rohit'].concat(H.panelOf(c.id)).filter(function (id, i, a) { return P(id) && a.indexOf(id) === i; });
-      var logged = function (what) { c.activity.unshift({ at: H.now, who: D.me.name, what: what, naya: false }); };
+      var logged = function (what) { c.activity.unshift({ at: H.stamp(), who: D.me.name, what: what, naya: false }); };
       var unlog = function (what) { var i = -1; c.activity.some(function (a, k) { if (a.who === D.me.name && a.what === what) { i = k; return true; } return false; }); if (i > -1) c.activity.splice(i, 1); };
       NayaComments(cm, { label: 'Comments', me: D.me.name, now: 'Mon 23 Nov, 9:00 am', comments: c.comments, people: team.map(function (id) { return { name: nm(id), sub: P(id).position }; }), empty: 'Ask a question or leave a note for the hiring team. Only people on this job see comments.',
         draft: (ms.cmDraft || {})[c.id] || '', onDraft: function (t) { (ms.cmDraft = ms.cmDraft || {})[c.id] = t; },
@@ -555,7 +572,7 @@
       var o = c.offer, j = H.jobOf(c), cur = H.approver(c.id), mine = cur.id === 'aarav';
       var aprC = (ms.aprComments = ms.aprComments || {})[c.id] || [];
       NayaAgent.approval(ap, { state: mine ? 'you' : 'other', pay: mine, drafted: false, title: 'Offer for ' + c.name, due: H.day(addDays(H.today, 1)),
-        undo: false, comments: aprC, onComment: function (cm2, all) { ms.aprComments[c.id] = all; c.activity.unshift({ at: H.now, who: D.me.name, what: 'Commented on the offer approval', naya: false }); },
+        undo: false, comments: aprC, onComment: function (cm2, all) { ms.aprComments[c.id] = all; c.activity.unshift({ at: H.stamp(), who: D.me.name, what: 'Commented on the offer approval', naya: false }); },
         attest: 'I checked the offer against the band and the panel’s scorecards.', approve: 'Approve offer',
         requester: { name: o.madeBy, role: o.madeBy === D.me.name ? 'HR' : 'Recruiter' },
         summary: [['Designation', o.designation], ['Joining', H.day(o.joinDate)], ['Band', band(api, j)], ['Expected by ' + first(c.name), payText(api, c.expectedCtc)], ['Annual CTC offered', payText(api, o.ctc), true]],
@@ -626,7 +643,7 @@
     var b = api.st.back; if (b[b.length - 1] === target) b.pop();
     api.go(target, false);
     if (x) api.toast('Moved to ' + H.when(x) + '. The panel and ' + first(c.name) + ' get the new time.', 'Undo', function () { var u = res.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to ' + H.when(x) + '.'); });
-    else api.toast('Booked ' + res.interview.round.toLowerCase() + ' for ' + H.when(res.interview) + '. Invites are out.', 'Undo', function () { var u = H.unbook(res.interview.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Booking removed. Invites are withdrawn.'); });
+    else api.toast('Booked the ' + H.ivName(res.interview.round) + ' for ' + H.when(res.interview) + '. Invites are out.', 'Undo', function () { var u = H.unbook(res.interview.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Booking removed. Invites are withdrawn.'); });
   }
   function submit(api, name, form) {
     var ms = api.ms, dv = ms.dv || {}, val = function (n) { var e = form.elements[n]; return e ? String(e.value).trim() : ''; }, bad = function (e) { ms.err = e; api.render(); api.refocus('.n-dialog [aria-invalid="true"], .n-dialog .n-error'); };
@@ -686,7 +703,7 @@
       if (rc.error) { api.toast(msgOf(rc)); return; }
       closeDlg(api);
       api.rerender('[data-mact="schedule"], [data-mact="next"]');
-      api.toast('Cancelled the ' + xc.round.toLowerCase() + ' on ' + H.when(xc) + '.', 'Undo', function () { var u = H.restoreInterview(xc.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Interview restored. The panel keeps the time.'); });
+      api.toast('Cancelled the ' + H.ivName(xc.round) + ' on ' + H.when(xc) + '.', 'Undo', function () { var u = H.restoreInterview(xc.id); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Interview restored. The panel keeps the time.'); });
       return;
     }
     if (name === 'sign') {

@@ -267,3 +267,34 @@ test('findings 20 and 21: every policy function returns an error once the run is
   assert.equal(A.restorePolicy(r.prev).error, 'changed', 'an older undo does not overwrite a newer policy');
   assert.ok(A.restorePolicy(r2.prev).ok); assert.equal(A.policy.grace, 10);
 });
+
+test('Who is out lists leave, office holidays and absence, never work from home; every Today KPI matches its list', () => {
+  const D = load(), A = D.att;
+  A.days.filter(k => !A.isNoWorkDay(k)).forEach(k => {
+    const S = A.summary(k), out = A.outOn(k);
+    assert.ok(!out.some(o => o.status === 'wfh' || o.status === 'onsite'), k + ': nobody working from home is out');
+    assert.equal(out.filter(o => o.status === 'leave').length, S.leave, k + ' On leave');
+    assert.equal(out.filter(o => o.status === 'holiday').length, S.officeHoliday, k + ' office holiday');
+    assert.equal(out.filter(o => o.status === 'absent' || o.status === 'nopunch').length, S.absent, k + ' absent');
+    assert.equal(A.remoteOn(k).length, S.wfh + S.onsite, k + ' Work from home');
+    assert.equal(A.lateOn(k).length, S.late, k + ' Late');
+    assert.equal(A.notInOn(k).length, S.notYet, k + ' Not checked in yet');
+    assert.equal(A.missingOn(k).length, S.missing, k + ' Missing check-out');
+  });
+  const t = A.summary(D.today);
+  assert.ok(t.wfh > 0 && A.outOn(D.today).length === 0, 'today: three people at home, nobody out');
+});
+
+test('after HR locks the run, pending November requests show closed with the reason and open again on unlock', () => {
+  const D = load(), A = D.att;
+  const pend = A.requests.filter(r => !r.task && r.status === 'Pending');
+  assert.ok(pend.length > 0); assert.equal(A.counts().pending, pend.length);
+  D.decide('kavya', 'pay'); D.decide('pooja', 'defer'); D.decide('checkouts', 'present'); D.decide('checkouts-sneha', 'present');
+  assert.deepEqual(JSON.parse(JSON.stringify(D.lockRun())), {});
+  pend.forEach(r => { const s = A.requestStatus(r); assert.ok(s.closed && !s.open, r.id); assert.equal(s.word, 'Closed: run locked'); assert.equal(s.reason, A.lockedReason); });
+  assert.equal(A.counts().pending, 0); assert.equal(A.counts().closedByLock, pend.length);
+  assert.equal(A.decide(pend[0].id, 'approve').error, 'locked', 'the data layer still refuses');
+  assert.deepEqual(JSON.parse(JSON.stringify(D.unlockRun())), {});
+  assert.equal(A.counts().pending, pend.length, 'unlocking opens them again');
+  assert.ok(!A.requestStatus(pend[0]).closed);
+});

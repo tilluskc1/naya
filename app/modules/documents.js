@@ -19,7 +19,25 @@
     var nm = info.name.replace(' (joining)', '');
     return p ? '<button type="button" class="n-tb__person" data-go="person-' + esc(key) + '">' + api.avatar(p, 'n-avatar--sm') + '<span>' + esc(nm) + '</span></button>' : '<span class="n-tb__person">' + api.avatar({ name: nm }, 'n-avatar--sm') + '<span>' + esc(nm) + '</span></span>';
   }
+  /* a date in a table: the year shows when it isn't this year; an empty cell is a dash that reads as what is missing */
+  var dateY = function (api, k) { return api.dayLabel(k) + (String(k).slice(0, 4) !== D.today.slice(0, 4) ? ' ' + String(k).slice(0, 4) : ''); };
+  var nil = function (what) { return '<span class="n-muted" aria-hidden="true">–</span><span class="sr">' + esc(what) + '</span>'; };
   var statusBadge = function (api, s) { return api.badge(s, X.TONE[s]); };
+  /* terms inside a letter: plain text in the body face; amounts keep tabular figures (n-doc's own n-dl sets every value in mono) */
+  function termsTable(rows, label) {
+    return '<div class="n-table-wrap" tabindex="0" role="region" aria-label="' + esc(label) + '"><table class="n-table dc-terms"><caption class="sr">' + esc(label) + '</caption><thead><tr><th scope="col">Term</th><th scope="col">Detail</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th><td' + (/^₹/.test(String(r[1])) ? ' class="n-num"' : '') + '>' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  /* Annexure A: the CTC breakdown from the payroll salary structure (X.annexOf) */
+  function annexTable(annex, name) {
+    if (!annex) return '';
+    return '<section class="dc-annex" aria-label="Annexure A"><h4>Annexure A · Cost to company</h4><div class="n-table-wrap" tabindex="0" role="region" aria-label="Cost to company breakdown"><table class="n-table dc-terms"><caption class="sr">Cost to company breakdown for ' + esc(name) + '</caption><thead><tr><th scope="col">Component</th><th scope="col" class="n-r">Monthly</th><th scope="col" class="n-r">Yearly</th></tr></thead><tbody>' +
+      annex.map(function (l) { return '<tr><th scope="row">' + esc(l.label) + '</th><td class="n-r n-num">' + esc(inr(l.month)) + '</td><td class="n-r n-num">' + esc(inr(l.year)) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="n-doc__foot">Gross salary is the structure payroll pays every month: basic 60%, HRA 30%, special allowance the rest. Amounts are before tax and employee deductions.</p></section>';
+  }
+  /* a letter that can't go out yet: the reason, and a link to where the missing pay is recorded */
+  function blockedNote(api, g) {
+    return '<div class="n-alert n-alert--warning" role="note">' + api.icon('alert', 'ic--sm') + '<div><b>Can’t be signed yet.</b> <span>' + esc(g.blocked) + '</span> <a class="linkbtn" href="#' + esc(g.payRoute) + '" data-go="' + esc(g.payRoute) + '">' + esc(g.payLabel || 'Record the pay') + '</a></div></div>';
+  }
   var daysSince = function (iso) { return iso ? Math.round((Date.UTC.apply(null, D.today.split('-').map(function (v, i) { return i === 1 ? +v - 1 : +v; })) - Date.UTC.apply(null, iso.split('-').map(function (v, i) { return i === 1 ? +v - 1 : +v; }))) / 864e5) : 0; };
 
   /* ---------- All documents ---------- */
@@ -34,8 +52,8 @@
         { k: 'person', label: 'Person', get: function (d) { return d.personName; }, fmt: function (d) { return personCell(api, d.person); } },
         { k: 'category', label: 'Category', filter: true },
         { k: 'status', label: 'Status', filter: true, fmt: function (d) { return statusBadge(api, d.status); } },
-        { k: 'date', label: 'Date', get: function (d) { return d.date || ''; }, fmt: function (d) { return d.date ? esc(api.dayLabel(d.date)) : '<span class="n-muted">None</span>'; }, csv: function (d) { return d.date || ''; }, find: function (d) { return d.date ? api.dayLabel(d.date) + ' ' + d.date : ''; } },
-        { k: 'expiry', label: 'Expires', get: function (d) { return d.expiry || ''; }, fmt: function (d) { return d.expiry ? esc(api.dayLabel(d.expiry)) + ' ' + d.expiry.slice(0, 4) : '<span class="n-muted">Does not expire</span>'; }, csv: function (d) { return d.expiry || ''; }, find: function (d) { return d.expiry ? api.dayLabel(d.expiry) + ' ' + d.expiry : ''; } }
+        { k: 'date', label: 'Date', get: function (d) { return d.date || ''; }, fmt: function (d) { return d.date ? esc(dateY(api, d.date)) : nil('No date'); }, csv: function (d) { return d.date || ''; }, find: function (d) { return d.date ? dateY(api, d.date) + ' ' + d.date : ''; } },
+        { k: 'expiry', label: 'Expires', get: function (d) { return d.expiry || ''; }, fmt: function (d) { return d.expiry ? esc(api.dayLabel(d.expiry) + ' ' + d.expiry.slice(0, 4)) : '<span class="n-muted">Does not expire</span>'; }, csv: function (d) { return d.expiry || ''; }, find: function (d) { return d.expiry ? api.dayLabel(d.expiry) + ' ' + d.expiry : ''; } }
       ] });
     return tiles + '<section class="n-plate dc-table" aria-label="All documents">' + table + '</section>';
   }
@@ -56,8 +74,8 @@
         { k: 'on', label: 'Waiting on', filter: true, get: function (d) { var w = X.waitingOn(d); return w.name === ME() ? 'You' : w.name; } },
         { k: 'order', label: 'Signer', get: function (d) { var w = X.waitingOn(d); return (d.signers.indexOf(w) + 1) + ' of ' + d.signers.length; } },
         { k: 'since', label: 'Waiting', get: function (d) { return daysSince(d.date); }, fmt: function (d) { var n = daysSince(d.date); return esc(n === 0 ? 'Today' : plural(n, 'day')) + (n > 7 ? ' ' + api.badge('Late', 'danger') : ''); }, csv: function (d) { return daysSince(d.date) + ' days'; } },
-        { k: 'rem', label: 'Last reminder', get: function (d) { return d.lastReminded || ''; }, fmt: function (d) { return d.lastReminded ? esc(api.dayLabel(d.lastReminded)) : '<span class="n-muted">None</span>'; } },
-        { k: 'act', label: 'Action', nosort: true, fmt: function (d) { var w = X.waitingOn(d); return w.name === ME() ? '<button type="button" class="n-btn n-btn--primary n-btn--sm" data-mact="opendoc" data-v="' + esc(d.id) + '">Open to sign</button>' : '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="remind" data-v="' + esc(d.id) + '" aria-label="Send reminder to ' + esc(w.name) + ' for ' + esc(d.title) + '">Send reminder</button>'; } }
+        { k: 'rem', label: 'Last reminder', get: function (d) { return d.lastReminded || ''; }, fmt: function (d) { return d.lastReminded ? esc(dateY(api, d.lastReminded)) : nil('Not reminded yet'); } },
+        { k: 'act', label: 'Action', nosort: true, fmt: function (d) { var w = X.waitingOn(d); if (X.letterBlock(d)) return '<span class="dc-acts">' + api.badge('No pay on record', 'danger') + '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="opendoc" data-v="' + esc(d.id) + '" aria-label="See why ' + esc(d.title) + ' for ' + esc(d.personName) + ' can’t be signed">See why</button></span>'; return w.name === ME() ? '<button type="button" class="n-btn n-btn--primary n-btn--sm" data-mact="opendoc" data-v="' + esc(d.id) + '">Open to sign</button>' : '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="remind" data-v="' + esc(d.id) + '" aria-label="Send reminder to ' + esc(w.name) + ' for ' + esc(d.title) + '">Send reminder</button>'; } }
       ] });
     return tiles + bulk + '<section class="n-plate dc-table" aria-label="Documents waiting for signature">' + table + '</section>';
   }
@@ -72,10 +90,10 @@
       cols: [
         { k: 'person', label: 'Person', fixed: true, get: function (r) { return X.personName(r.person).replace(' (joining)', ''); }, fmt: function (r) { return personCell(api, r.person); } },
         { k: 'typeLabel', label: 'Document', filter: true, fmt: function (r) { return '<button type="button" class="linkbtn" data-mact="opendoc" data-v="' + esc(r.docId) + '">' + esc(r.typeLabel) + '</button>'; } },
-        { k: 'due', label: 'Due', fmt: function (r) { return esc(api.dayLabel(r.due)) + (r.status === 'Requested' && r.due < D.today ? ' ' + api.badge('Overdue', 'danger') : ''); }, csv: function (r) { return r.due; }, find: function (r) { return api.dayLabel(r.due) + ' ' + r.due; } },
+        { k: 'due', label: 'Due', fmt: function (r) { return esc(dateY(api, r.due)) + (r.status === 'Requested' && r.due < D.today ? ' ' + api.badge('Overdue', 'danger') : ''); }, csv: function (r) { return r.due; }, find: function (r) { return api.dayLabel(r.due) + ' ' + r.due; } },
         { k: 'status', label: 'Status', filter: true, fmt: function (r) { return api.badge(r.status, { Requested: 'warning', Received: 'success', Rejected: 'danger' }[r.status]); } },
-        { k: 'by', label: 'Asked by', get: function (r) { return r.by + ', ' + api.dayLabel(r.createdAt); } },
-        { k: 'reason', label: 'Reason', get: function (r) { return r.reason || ''; }, fmt: function (r) { return r.reason ? esc(r.reason) : '<span class="n-muted">None</span>'; }, hidden: true },
+        { k: 'by', label: 'Asked by', get: function (r) { return r.by + ', ' + dateY(api, r.createdAt); } },
+        { k: 'reason', label: 'Reason', get: function (r) { return r.reason || ''; }, fmt: function (r) { return r.reason ? esc(r.reason) : nil('No reason'); }, hidden: true },
         { k: 'act', label: 'Actions', nosort: true, fmt: function (r) { return r.status === 'Requested' ? '<span class="dc-acts"><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="received" data-v="' + esc(r.id) + '" aria-label="Mark received: ' + esc(r.typeLabel) + ' from ' + esc(first(X.personName(r.person))) + '">Mark received</button><button type="button" class="n-btn n-btn--ghost n-btn--sm" data-mact="reject" data-v="' + esc(r.id) + '" aria-label="Reject: ' + esc(r.typeLabel) + ' from ' + esc(first(X.personName(r.person))) + '">Reject</button></span>' : ''; } }
       ] });
     return tiles + '<section class="n-plate dc-table" aria-label="Document requests">' + table + '</section>';
@@ -90,15 +108,15 @@
       api.field('tpl', 'Template', 'select', ms.gen.tpl, { options: X.templates.map(function (x) { return [x.id, x.name]; }) }).replace('<select', '<select data-mchange="gen"') +
       api.field('person', 'Person', 'select', ms.gen.person, { options: opts }).replace('<select', '<select data-mchange="gen"') + '</div>' +
       (g.error ? '<p class="n-note n-note--warn" role="status">' + api.icon('alert', 'ic--sm') + '<span>' + esc(g.error) + '</span></p>' : '<h3 class="psec__sub">Pulled from the profile</h3><dl class="n-dl">' + g.fields.map(function (f) { return '<div><dt>' + esc(f.label) + '<small class="dc-src">' + esc(f.source) + '</small></dt><dd>' + esc(f.value) + '</dd></div>'; }).join('') + '</dl>') +
-      '<div class="dc-genacts"><button type="button" class="n-btn n-btn--primary" data-mact="gensend" id="gen-send"' + (g.error ? ' disabled' : '') + '>' + api.icon('send', 'ic--sm') + 'Send for signature</button></div></section>';
+      (g.blocked ? blockedNote(api, g) : '') + '<div class="dc-genacts"><button type="button" class="n-btn n-btn--primary" data-mact="gensend" id="gen-send"' + (g.error || g.blocked ? ' disabled' : '') + '>' + api.icon('send', 'ic--sm') + 'Send for signature</button></div></section>';
     var preview = g.error ? '<section class="n-plate">' + api.nEmpty('No letter to show', g.error) + '</section>' : viewer(api, { file: g.file, sub: 'Preview · not sent', pages: [letterPage(g, 'Page 1')] });
     var made = X.all().filter(function (d) { return d.generated; });
-    var recent = '<section class="n-plate" aria-labelledby="gen-r"><h2 class="psec__h" id="gen-r">Letters sent from here</h2>' + (made.length ? '<ul class="n-entries">' + made.map(function (d) { return '<li><button type="button" class="n-entry" data-mact="opendoc" data-v="' + esc(d.id) + '"><span class="n-entry__t">' + esc(d.title) + ': ' + esc(d.personName) + '<small class="n-entry__s">' + esc(api.dayLabel(d.date)) + '</small></span>' + statusBadge(api, d.status) + '</button></li>'; }).join('') + '</ul>' : api.nEmpty('None yet', 'Letters you send for signature appear here.')) + '</section>';
+    var recent = '<section class="n-plate" aria-labelledby="gen-r"><h2 class="psec__h" id="gen-r">Letters sent from here</h2>' + (made.length ? '<ul class="n-entries">' + made.map(function (d) { return '<li><button type="button" class="n-entry" data-mact="opendoc" data-v="' + esc(d.id) + '"><span class="n-entry__t">' + esc(d.title) + ': ' + esc(d.personName) + '<small class="n-entry__s">' + esc(dateY(api, d.date)) + '</small></span>' + statusBadge(api, d.status) + '</button></li>'; }).join('') + '</ul>' : api.nEmpty('None yet', 'Letters you send for signature appear here.')) + '</section>';
     return '<div class="cols"><div class="col-main">' + preview + '</div><div class="col-side">' + form + recent + '</div></div>';
   }
   function letterPage(g, aria) {
     return '<article class="n-doc" aria-label="' + esc(aria) + '"><header class="n-doc__head"><div><h3>' + esc(g.docTitle) + '</h3><p class="n-muted">Meridian India Pvt Ltd · ' + esc(longDate(g.date)) + '</p></div><div class="dc-who"><b>' + esc(g.name) + '</b></div></header>' +
-      g.paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '<p class="n-doc__foot">Fictional letter for the Naya prototype.</p></article>';
+      g.paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + annexTable(g.annex, g.name) + '<p class="n-doc__foot">Fictional letter for the Naya prototype.</p></article>';
   }
 
   /* ---------- Company policies ---------- */
@@ -121,9 +139,9 @@
       '<button type="button" class="n-btn n-btn--secondary n-viewer__dl">' + api.icon('download', 'ic--sm') + 'Download</button></div></div><div class="n-viewer__stage" tabindex="0" role="region" aria-label="' + esc(o.file) + ', pages">' + o.pages.map(function (p) { return '<div class="n-viewer__sheet">' + p + '</div>'; }).join('') + '</div><p class="sr" aria-live="polite" data-vw-live></p></figure>';
   }
   function docBody(it, info) {
-    var p = info.person, name = info.name.replace(' (joining)', ''), dl = [], paras = [], k = it.kind;
+    var p = info.person, name = info.name.replace(' (joining)', ''), dl = [], paras = [], k = it.kind, annex = null;
     var gen = (k === 'offer' || k === 'appointment') ? X.generate(k, it.person) : null;
-    if (gen && !gen.error) { paras = gen.paras.slice(); dl = gen.fields.slice(4).map(function (f) { return [f.label, f.value]; }); }
+    if (gen && !gen.error) { paras = gen.paras.slice(); dl = gen.fields.slice(4).map(function (f) { return [f.label, f.value]; }); annex = gen.annex; }
     else if (k === 'revision' && p) { var g = p.salary.basic + p.salary.hra + p.salary.special; dl = [['Effective', '1 Nov 2026'], ['New monthly gross', inr(g)], ['Annual pay (CTC)', inr(D.ctcOf(p))]]; paras = ['Dear ' + first(name) + ',', 'Your pay is revised from 1 Nov 2026 as shown. All other terms of your appointment stay the same.', 'Please sign to acknowledge the revision.']; }
     else if (k === 'contractor') { dl = [['Term starts', longDate(it.date || '2026-01-01')], ['Term ends', it.expiry ? longDate(it.expiry) : 'Open']]; paras = ['This agreement sets out the scope, fees and term for ' + name + ' as a contractor to Meridian India.', 'It ends on the date shown unless both sides renew it in writing.']; }
     else if (k === 'medical') { dl = [['Issued', longDate(it.date)], ['Valid until', it.expiry ? longDate(it.expiry) : '']]; paras = ['Annual medical fitness certificate for floor work, uploaded by ' + first(name) + ' and checked by HR.']; }
@@ -135,16 +153,18 @@
     else if (k === 'form124') { dl = [['Financial year', '2026-27'], ['Tax regime', p && p.regime ? p.regime : 'To be declared']]; paras = ['Investment and tax declaration (Form 124, earlier called Form 12BB).']; }
     else if (k === 'tds') { dl = [['Certificate', 'Form 16'], ['Tax year', '2025-26']]; paras = ['TDS certificate. From tax year 2026-27 this is Form 130.']; }
     else { var lg = it.generated ? X.generate(it.title === 'Experience letter' ? 'experience' : it.title === 'Salary certificate' ? 'salarycert' : it.title === 'Address proof letter' ? 'addressproof' : '', it.person) : null; paras = lg && !lg.error ? lg.paras : ['This document is on file for ' + name + '.']; }
-    return { dl: dl, paras: paras };
+    return { dl: dl, paras: paras, annex: annex };
   }
   function docPages(api, it) {
     var info = X.personInfo(it.person) || { name: it.personName || it.person, position: '', location: 'Bengaluru' }, name = info.name.replace(' (joining)', ''), b = docBody(it, info);
     var p1 = '<article class="n-doc" aria-label="Page 1"><header class="n-doc__head"><div><h3>' + esc(it.title) + '</h3><p class="n-muted">Meridian India Pvt Ltd · ' + esc(info.location || 'Bengaluru') + '</p></div><div class="dc-who"><b>' + esc(name) + '</b><p class="n-muted">' + esc(info.position || '') + '</p></div></header>' +
-      (b.dl.length ? '<dl class="n-dl">' + b.dl.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '') + b.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + (it.signers.length ? '' : '<p class="n-doc__foot">Fictional document for the Naya prototype.</p>') + '</article>';
+      (b.dl.length ? termsTable(b.dl, 'Terms of the ' + it.title.toLowerCase()) : '') + b.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + annexTable(b.annex, name) + (it.signers.length ? '' : '<p class="n-doc__foot">Fictional document for the Naya prototype.</p>') + '</article>';
     if (!it.signers.length) return [p1];
+    var lb = it.status === 'Waiting for signature' ? X.letterBlock(it) : null;
     var signs = it.signers.map(function (s, i) {
       var sid = 'sg-' + api.uid + '-' + i, w = X.waitingOn(it), mine = s.name === ME();
-      if (s.status === 'signed') return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, state: 'signed', badge: ['Signed ' + api.dayLabel(s.at), 'success'], html: s.via === 'recorded' ? '<span class="n-hint">Recorded by HR (demo).</span>' : '' });
+      if (lb && s === w) return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, badge: ['Closed: no pay on record', 'danger'], html: '<span class="n-hint">Signing opens once the annual pay is on the letter.</span>' });
+      if (s.status === 'signed') return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, state: 'signed', badge: ['Signed ' + dateY(api, s.at), 'success'], html: s.via === 'recorded' ? '<span class="n-hint">Recorded by HR (demo).</span>' : '' });
       if (s !== w) return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, badge: ['Waiting', 'plain'], html: '<span class="n-hint">Opens after ' + esc(w ? w.name : 'the earlier signer') + ' signs.</span>' });
       return NayaUI.esignBlock({ id: sid, name: s.name, role: s.role, badge: [mine ? 'Waiting for you' : 'Waiting', 'warning'],
         html: mine ? '<button type="button" class="n-btn n-btn--primary n-btn--sm" data-mact="sign" data-v="' + esc(s.name) + '">Sign as ' + esc(s.name) + '</button>'
@@ -156,17 +176,17 @@
   function docPage(api, id) {
     var it = X.byId(id);
     if (!it) return '<section class="screen" aria-label="Document">' + api.head('Document not found', '', { back: true }) + api.nEmpty('This document is not on file', 'It may have been withdrawn. Go back to the list.') + '</section>';
-    var info = X.personInfo(it.person), name = info ? info.name.replace(' (joining)', '') : it.personName, w = X.waitingOn(it);
+    var info = X.personInfo(it.person), name = info ? info.name.replace(' (joining)', '') : it.personName, w = X.waitingOn(it), lb = it.status === 'Waiting for signature' ? X.letterBlock(it) : null;
     var main;
     if (it.status === 'Not submitted') main = '<section class="n-plate">' + api.nEmpty('Nothing uploaded yet', first(name) + ' has not submitted this. There is no file to show.') + '<div class="dc-genacts"><button type="button" class="n-btn n-btn--primary" data-mact="reqfor" data-v="' + esc(it.id) + '" id="req-for">Request it from ' + esc(first(name)) + '</button></div></section>';
-    else main = viewer(api, { file: it.file || 'Document.pdf', sub: it.signers.length ? 'Signatures ' + it.signers.filter(function (s) { return s.status === 'signed'; }).length + ' of ' + it.signers.length : 'Uploaded copy', pages: docPages(api, it) });
+    else main = (lb ? blockedNote(api, lb) : '') + viewer(api, { file: it.file || 'Document.pdf', sub: it.signers.length ? 'Signatures ' + it.signers.filter(function (s) { return s.status === 'signed'; }).length + ' of ' + it.signers.length : 'Uploaded copy', pages: docPages(api, it) });
     var facts = '<section class="n-plate" aria-labelledby="dc-f"><h2 class="psec__h" id="dc-f">Facts</h2><dl class="n-dl">' + X.facts(it).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + (r[0] === 'Status' ? statusBadge(api, r[1]) : esc(r[1])) + '</dd></div>'; }).join('') + '</dl>' + (it.note ? '<p class="n-note">' + api.icon('info', 'ic--sm') + '<span>' + esc(it.note) + '</span></p>' : '') +
       (D.person[it.person] ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="person-' + esc(it.person) + '">Open profile</button>' : '') + '</section>';
     var signers = '<section class="n-plate" aria-labelledby="dc-s"><h2 class="psec__h" id="dc-s">Signers</h2>' + (it.signers.length ? '<ol class="dc-signers">' + it.signers.map(function (s, i) {
-      return '<li><span class="dc-signers__n" aria-hidden="true">' + (i + 1) + '</span><span class="dc-signers__t"><b>' + esc(s.name === ME() ? s.name + ' (you)' : s.name) + '</b><small>' + esc(s.role) + '</small></span>' + (s.status === 'signed' ? api.badge('Signed ' + api.dayLabel(s.at), 'success') : s.status === 'waiting' ? api.badge('Waiting', 'warning') : api.badge('Queued', 'plain')) + '</li>';
-    }).join('') + '</ol>' + (w && w.name !== ME() ? '<button type="button" class="n-btn n-btn--secondary" data-mact="remind" data-v="' + esc(it.id) + '" id="remind-one">' + api.icon('bell', 'ic--sm') + 'Send reminder to ' + esc(first(w.name)) + '</button>' + (it.lastReminded ? '<p class="n-hint">Last reminded ' + esc(api.dayLabel(it.lastReminded)) + '.</p>' : '') : '') : '<p class="psec__p muted">No signature needed. ' + (it.status === 'Verified' ? 'Checked by HR.' : 'HR checks it when it arrives.') + '</p>') + '</section>';
+      return '<li><span class="dc-signers__n" aria-hidden="true">' + (i + 1) + '</span><span class="dc-signers__t"><b>' + esc(s.name === ME() ? s.name + ' (you)' : s.name) + '</b><small>' + esc(s.role) + '</small></span>' + (s.status === 'signed' ? api.badge('Signed ' + dateY(api, s.at), 'success') : s.status === 'waiting' ? api.badge('Waiting', 'warning') : api.badge('Queued', 'plain')) + '</li>';
+    }).join('') + '</ol>' + (w && w.name !== ME() && !lb ? '<button type="button" class="n-btn n-btn--secondary" data-mact="remind" data-v="' + esc(it.id) + '" id="remind-one">' + api.icon('bell', 'ic--sm') + 'Send reminder to ' + esc(first(w.name)) + '</button>' + (it.lastReminded ? '<p class="n-hint">Last reminded ' + esc(api.dayLabel(it.lastReminded)) + '.</p>' : '') : '') : '<p class="psec__p muted">No signature needed. ' + (it.status === 'Verified' ? 'Checked by HR.' : 'HR checks it when it arrives.') + '</p>') + '</section>';
     var hist = '<section class="n-plate" aria-labelledby="dc-h"><h2 class="psec__h" id="dc-h">History</h2>' + (it.history.length ? '<ol class="n-timeline">' + it.history.map(function (h) { return '<li class="is-done"><span class="n-tl-dot">' + api.icon('check', 'ic--sm') + '</span><div><b>' + esc(h.what) + '</b><small>' + esc(h.who) + '</small></div><span class="n-r">' + esc(h.when) + '</span></li>'; }).join('') + '</ol>' : '<p class="psec__p muted">Nothing has happened to this document yet.</p>') + '</section>';
-    var end = w && w.name === ME() ? '<button type="button" class="n-btn n-btn--primary" data-mact="sign" data-v="' + esc(ME()) + '" id="head-sign">Sign as ' + esc(ME()) + '</button>' : '';
+    var end = w && w.name === ME() && !lb ? '<button type="button" class="n-btn n-btn--primary" data-mact="sign" data-v="' + esc(ME()) + '" id="head-sign">Sign as ' + esc(ME()) + '</button>' : '';
     return '<section class="screen screen--documents" aria-label="Document">' + api.head(it.title, name + ' · ' + it.status, { back: true, end: end }) + '<div class="cols"><div class="col-main">' + main + '</div><div class="col-side">' + facts + signers + hist + '</div></div></section>';
   }
 
@@ -195,15 +215,25 @@
     var ms = api.ms, v = ms.req, e = ms.reqErr || {};
     if (ms.reqStep === 'draft') {
       var names = v.people.map(function (k) { return X.personName(k).replace(' (joining)', ''); });
-      return api.dialog('Request a document', '<div class="n-dialog__body"><div data-req-action></div></div><div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="reqback">Back</button><button type="button" class="n-btn n-btn--primary" data-mact="dclose">Done</button></div>');
+      return api.dialog(v.fixed ? 'Request documents from ' + first(names[0]) : 'Request a document', '<div class="n-dialog__body"><div data-req-action></div></div><div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="reqback">Back</button><button type="button" class="n-btn n-btn--primary" data-mact="dclose">Done</button></div>');
     }
+    if (v.fixed) return fixedRequestDialog(api, v, e);
     var people = X.people(), q = ms.pfilter || '';
     var list = '<fieldset class="dc-people" aria-describedby="people-e"><legend class="n-label">Who should send it' + ' <span aria-hidden="true">*</span></legend><div class="dc-people__tools"><label class="n-tb__q">' + api.icon('search', 'ic--sm') + '<span class="sr">Find a person</span><input type="search" data-minput="pfilter" placeholder="Find a person" autocomplete="off" value="' + esc(q) + '"></label><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="pickmissing">Pick who has not given it</button></div><ul class="dc-people__list" tabindex="-1">' +
       people.map(function (p) { var on = v.people.indexOf(p.key) > -1; return '<li' + (q && p.name.toLowerCase().indexOf(q.toLowerCase()) < 0 ? ' hidden' : '') + ' data-pn="' + esc(p.name.toLowerCase()) + '"><label class="n-check"><input type="checkbox" name="people" value="' + esc(p.key) + '"' + (on ? ' checked' : '') + '><span>' + esc(p.name) + '<small>' + esc(p.position) + '</small></span></label></li>'; }).join('') + '</ul>' + (e.people ? '<p class="n-error" id="people-e" role="alert">' + api.icon('alert', 'ic--sm') + esc(e.people) + '</p>' : '<p class="n-hint" id="people-e">One request is made per person.</p>') + '</fieldset>';
     return api.dialog('Request a document', '<form data-mform="reqdraft" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + api.field('type', 'Document', 'select', v.type, { options: X.REQUEST_TYPES.map(function (t) { return [t.id, t.label]; }), error: e.type, attrs: '' }).replace('<select', '<select data-mchange="reqtype"') + api.field('due', 'Due date', 'date', v.due, { required: true, error: e.due }) + '</div>' + list + '</div>' + '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">Draft the message with Naya</button></div></form>');
   }
+  /* opened for one person (from an onboarding plan): the person is fixed and the documents they still owe are ticked */
+  function fixedRequestDialog(api, v, e) {
+    var key = v.people[0], nm = X.personName(key).replace(' (joining)', ''), missing = X.missingFor(key);
+    var types = '<fieldset class="n-fieldset dc-types" aria-describedby="types-e"><legend>Documents <span aria-hidden="true">*</span></legend>' + X.REQUEST_TYPES.map(function (t) {
+      var on = v.types.indexOf(t.id) > -1, owed = missing.indexOf(t.id) > -1;
+      return '<label class="n-check"><input type="checkbox" name="types" value="' + esc(t.id) + '"' + (on ? ' checked' : '') + '><span>' + esc(t.label) + '<small>' + (owed ? 'Not given yet' : 'On file or already requested') + '</small></span></label>';
+    }).join('') + (e.type ? '<p class="n-error" id="types-e" role="alert">' + api.icon('alert', 'ic--sm') + esc(e.type) + '</p>' : '<p class="n-hint" id="types-e">' + (missing.length ? 'Ticked: what ' + esc(first(nm)) + ' has not given yet. One request is made per document.' : esc(first(nm)) + ' has given everything or has a request open.') + '</p>') + '</fieldset>';
+    return api.dialog('Request documents from ' + first(nm), '<form data-mform="reqdraft" novalidate><div class="n-dialog__body"><dl class="n-dl"><div><dt>From</dt><dd>' + esc(nm) + '</dd></div></dl>' + types + '<div class="n-form-grid">' + api.field('due', 'Due date', 'date', v.due, { required: true, error: e.due }) + '</div></div>' + '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="submit" class="n-btn n-btn--primary">Draft the message with Naya</button></div></form>');
+  }
   function sendDialog(api) {
-    var ms = api.ms, g = X.generate(ms.gen.tpl, ms.gen.person); if (g.error) return '';
+    var ms = api.ms, g = X.generate(ms.gen.tpl, ms.gen.person); if (g.error || g.blocked) return '';
     var t = g.template, order = t.signers === 'both' ? ME() + ' signs first, then ' + g.name : ME() + ' signs';
     return api.dialog('Send ' + g.docTitle.toLowerCase() + ' for signature?', '<div class="n-dialog__body"><dl class="n-dl"><div><dt>Letter</dt><dd>' + esc(g.docTitle) + ' for ' + esc(g.name) + '</dd></div><div><dt>Signer order</dt><dd>' + esc(order) + '</dd></div></dl><ul class="dc-what"><li>A document is created with the status Waiting for signature. It shows in Signatures and on ' + esc(first(g.name)) + '’s profile.</li><li>' + (t.signers === 'both' ? esc(first(g.name)) + ' is asked to sign only after you.' : 'No one else needs to sign.') + '</li><li>You can withdraw it with Undo until someone has signed.</li></ul></div>' +
       '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="button" class="n-btn n-btn--primary" data-mact="gensend-yes">Send for signature</button></div>');
@@ -218,13 +248,13 @@
   /* the Naya proposal inside the request dialog */
   function mountRequestAction(api) {
     var host = api.root.querySelector('[data-req-action]'); if (!host || !window.NayaAgent) return;
-    var ms = api.ms, v = ms.req, t = X.REQUEST_TYPES.filter(function (x) { return x.id === v.type; })[0], names = v.people.map(function (k) { return X.personName(k).replace(' (joining)', ''); }), made = null, h;
+    var ms = api.ms, v = ms.req, ids = v.types && v.types.length ? v.types : [v.type], ts = X.REQUEST_TYPES.filter(function (x) { return ids.indexOf(x.id) > -1; }), what = ts.map(function (x) { return x.label; }), names = v.people.map(function (k) { return X.personName(k).replace(' (joining)', ''); }), made = null, h;
     h = NayaAgent.action(host, {
-      title: 'Ask for ' + t.label + ' from ' + (names.length === 1 ? names[0] : plural(names.length, 'person', 'people')), affects: 'To ' + (names.length > 4 ? names.slice(0, 4).join(', ') + ' and ' + (names.length - 4) + ' more' : names.join(', ')) + ' · due ' + api.dayLabel(v.due),
-      draft: v.message != null ? v.message : X.draftMessage(v.type, v.people, v.due), draftLabel: 'Message', confirm: 'Send request', me: ME(), doneVerb: 'Sent', undoFor: 60000,
-      consequence: 'Each person gets this by email and in Naya. Their document shows as requested. Nothing is sent until you press Send request.',
+      title: 'Ask for ' + (what.length < 3 ? what.join(' and ') : plural(what.length, 'document', 'documents')) + ' from ' + (names.length === 1 ? names[0] : plural(names.length, 'person', 'people')), affects: 'To ' + (names.length > 4 ? names.slice(0, 4).join(', ') + ' and ' + (names.length - 4) + ' more' : names.join(', ')) + ' · due ' + api.dayLabel(v.due),
+      draft: v.message != null ? v.message : X.draftMessage(ids, v.people, v.due), draftLabel: 'Message', confirm: 'Send request', me: ME(), doneVerb: 'Sent', undoFor: 60000,
+      consequence: (ts.length > 1 ? 'One request is made per document. ' : '') + 'Each person gets this by email and in Naya. Their document shows as requested. Nothing is sent until you press Send request.',
       onConfirm: function (data, finish) {
-        var r = X.request({ people: v.people, type: v.type, due: v.due, message: data.text }, ME());
+        var r = X.request({ people: v.people, types: ids, due: v.due, message: data.text }, ME());
         if (r.error) { api.toast(r.error.message || r.error.people || 'Write a message first.'); h.set('draft', '[data-na="edit"]'); return; }
         made = r; v.message = data.text; ms.reqDone = r; finish();
         if (r.skipped.length) api.toast(r.skipped.map(function (s) { return s.reason; }).join(' '));
@@ -239,10 +269,20 @@
   window.NayaApp.register({
     id: 'documents', label: 'Documents', icon: 'file', keywords: 'documents letters offer appointment signature sign e-sign request PAN Aadhaar bank proof Form 124 templates policies acknowledge',
     state: function () { return { tab: 'all', dialog: null, from: null, ctx: null, who: null, ids: [], attest: false, signErr: null, req: null, reqStep: 'form', reqErr: null, pfilter: '', reason: '', reasonErr: null, gen: { tpl: 'offer', person: 'kavya' } }; },
-    title: function (api, arg) { if (/^doc-/.test(arg)) { var d = X.byId(arg.slice(4)); return d ? 'Documents · ' + d.title + ', ' + d.personName : 'Documents'; } return 'Documents'; },
+    title: function (api, arg) { if (/^request-/.test(arg) && X.personInfo(arg.slice(8))) return 'Documents · Request from ' + X.personName(arg.slice(8)).replace(' (joining)', ''); if (/^doc-/.test(arg)) { var d = X.byId(arg.slice(4)); return d ? 'Documents · ' + d.title + ', ' + d.personName : 'Documents'; } return 'Documents'; },
     render: function (api, arg) {
       var ms = api.ms;
       if (/^doc-/.test(arg)) return docPage(api, arg.slice(4));
+      /* #documents-request-<person>: the Requests tab with the request dialog open for that person, once per visit */
+      var rk = /^request-/.test(arg) ? arg.slice(8) : null;
+      if (!rk) ms.reqOpenedFor = null;
+      else {
+        ms.tab = 'requests';
+        if (ms.reqOpenedFor !== rk && X.personInfo(rk)) {
+          var miss = X.missingFor(rk);
+          ms.reqOpenedFor = rk; ms.req = { people: [rk], types: miss, type: miss[0] || 'bank', due: '2026-11-30', message: null, fixed: true }; ms.reqStep = 'form'; ms.reqErr = null; ms.dialog = 'request'; ms.from = '#req-btn'; api.focusNext();
+        }
+      }
       if (TABS.some(function (t) { return t[0] === arg; })) ms.tab = arg;
       var c = X.counts(), end = ms.tab === 'all' || ms.tab === 'requests' ? '<button type="button" class="n-btn n-btn--primary" data-mact="request" id="req-btn">' + api.icon('plus', 'ic--sm') + 'Request a document</button>' : '';
       var body = ms.tab === 'all' ? allPanel(api) : ms.tab === 'signatures' ? signaturesPanel(api) : ms.tab === 'requests' ? requestsPanel(api) : ms.tab === 'templates' ? templatesPanel(api) : policiesPanel(api);
@@ -282,7 +322,7 @@
         var t = X.REQUEST_TYPES.filter(function (x) { return x.title === d.title; })[0];
         ms.req = { people: [d.person], type: t ? t.id : 'bank', due: '2026-11-30', message: null }; ms.reqStep = 'form'; ms.reqErr = null; ms.pfilter = ''; open('request', '#req-for');
       }
-      else if (name === 'reqback') { ms.reqStep = 'form'; ms.req.message = null; ms.dialog = 'request'; api.render(); api.refocus('select[name="type"]'); }
+      else if (name === 'reqback') { ms.reqStep = 'form'; ms.req.message = null; ms.dialog = 'request'; api.render(); api.refocus(ms.req.fixed ? 'input[name="types"]' : 'select[name="type"]'); }
       else if (name === 'pickmissing') {
         var tid = api.root.querySelector('select[name="type"]').value, t2 = X.REQUEST_TYPES.filter(function (x) { return x.id === tid; })[0];
         var miss = {}; X.all().forEach(function (dd) { if (dd.title === t2.title && dd.status === 'Not submitted' && !dd.requestId) miss[dd.person] = 1; });
@@ -331,12 +371,15 @@
         ms.dialog = null; api.rerender('[data-tq="documents-requests"]'); api.toast('Rejected. ' + first(X.personName(rj.request.person)) + ' is asked to upload it again.', 'Undo', function () { var u = rj.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to requested.'); });
       }
       else if (name === 'reqdraft') {
-        var people = []; form.querySelectorAll('input[name="people"]:checked').forEach(function (cb) { people.push(cb.value); });
-        var v = { people: people, type: form.elements.type.value, due: form.elements.due.value, message: 'x' }, e = {};
+        var fixed = ms.req && ms.req.fixed, people = [], types = [];
+        if (fixed) { people = ms.req.people.slice(); form.querySelectorAll('input[name="types"]:checked').forEach(function (cb) { types.push(cb.value); }); }
+        else form.querySelectorAll('input[name="people"]:checked').forEach(function (cb) { people.push(cb.value); });
+        var v = fixed ? { people: people, types: types, type: types[0] || ms.req.type, due: form.elements.due.value, message: 'x', fixed: true } : { people: people, type: form.elements.type.value, due: form.elements.due.value, message: 'x' }, e = {};
         if (!people.length) e.people = 'Choose at least one person.';
+        if (fixed && !types.length) e.type = 'Choose at least one document.';
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v.due)) e.due = 'Pick a due date.'; else if (v.due < D.today) e.due = 'The due date can’t be in the past.';
         v.message = null; ms.req = v;
-        if (Object.keys(e).length) { ms.reqErr = e; api.render(); api.refocus('[aria-invalid="true"], #people-e'); return; }
+        if (Object.keys(e).length) { ms.reqErr = e; api.render(); api.refocus(e.type && fixed ? 'input[name="types"]' : '[aria-invalid="true"], #people-e'); return; }
         ms.reqErr = null; ms.reqStep = 'draft'; ms.dialog = 'request'; api.focusNext(); api.render();
       }
     },

@@ -257,3 +257,24 @@ test('confirm last working day: undo takes out only its own log entry', () => {
   assert.match(e.log[0].verb, /^ticked/, 'the later tick stays');
   assert.ok(!e.log.some(l => l.verb === 'confirmed the last working day'));
 });
+
+test('plan windows, due dates and draft dates fall on working days', () => {
+  const D = load(), O = D.onboard;
+  const off = d => !O.workday(d);
+  [...O.joiners, ...O.exits].forEach(r => {
+    r.plan.forEach(g => g.items.forEach(it => { if (it.due) assert.ok(!off(it.due), r.id + ' ' + it.text + ' due ' + it.due); }));
+    const w = O.windowOf(r); assert.ok(w && !off(w.from) && !off(w.to), r.id + ' window');
+  });
+  /* Ananya: the old window ran from a Sunday to 25 Dec, a company holiday */
+  const w = O.windowOf(O.joinerById('ananya-kulkarni'));
+  assert.notEqual(w.from, '2026-11-15'); assert.notEqual(w.to, '2026-12-25');
+  /* working-day arithmetic: Friday + 1 is Monday, Monday - 1 is Friday, 0 on a Sunday is the Friday before */
+  assert.equal(O.addWorkdays('2026-11-27', 1), '2026-11-30');
+  assert.equal(O.addWorkdays('2026-11-30', -1), '2026-11-27');
+  assert.equal(O.addWorkdays('2026-11-29', 0), '2026-11-27');
+  /* a joiner starting on a Friday: the buddy session the day after is on Monday, not Saturday */
+  const r = O.addJoiner(Object.assign({}, GOOD, { start: '2026-12-11' }));
+  const j = O.joinerById(r.joiner ? r.joiner.id : r.id || O.joiners[O.joiners.length - 1].id) || O.joiners.find(x => x.name === GOOD.name);
+  assert.match(O.draftOf(j, 'meetings').text, /Mon 14 Dec, 11:00 {2}Buddy session/);
+  assert.match(O.draftOf(j, 'laptop').text, /Needed by Thu 10 Dec/);
+});

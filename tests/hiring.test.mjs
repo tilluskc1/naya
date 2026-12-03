@@ -124,7 +124,7 @@ test('offer: validation, approval chain in order, send back, undo', () => {
   assert.equal(H.cand['ishaan-verma'].offer.status, 'approved');
   assert.ok(H.sendOffer('ishaan-verma').error, 'the letter must be accepted first');
   assert.ok(H.setLetter('ishaan-verma', H.letterOf('ishaan-verma')).ok);
-  assert.ok(!/₹/.test(H.letterOf('ishaan-verma')), 'the letter text carries no amount; the amount sits in the masked table');
+  assert.ok(!/₹/.test(H.letterOf('ishaan-verma').replace(/₹21,000/g, '')), 'the letter text carries no pay amount (only the ESI ceiling); the amounts sit in the masked annexure');
   assert.ok(H.sendOffer('ishaan-verma').ok); assert.equal(H.cand['ishaan-verma'].offer.status, 'sent');
   assert.ok(H.recordSignature('ishaan-verma').ok);
   assert.ok(H.move('ishaan-verma', 'hired').ok);
@@ -192,7 +192,7 @@ test('onboarding hand-off is guarded: it explains when onboarding is missing and
   D2.onboard = { startFromCandidate: (p) => { seen.push(p); return { ok: true, id: 'ob-9' }; } };
   const ok = D2.hiring.startOnboarding('lavanya-gowda');
   assert.ok(ok.ok); assert.equal(seen.length, 1);
-  assert.equal(Object.keys(seen[0]).sort().join(), ['department', 'email', 'fromCandidate', 'joinDate', 'location', 'managerId', 'name', 'position'].sort().join());
+  assert.equal(Object.keys(seen[0]).sort().join(), ['ctc', 'department', 'email', 'fromCandidate', 'joinDate', 'location', 'managerId', 'name', 'position'].sort().join());
   assert.equal(seen[0].fromCandidate, 'lavanya-gowda'); assert.equal(seen[0].managerId, 'divya'); assert.equal(seen[0].joinDate, '2026-12-07');
   assert.ok(D2.hiring.startOnboarding('lavanya-gowda').error, 'only once');
   const D3 = load(); D3.onboard = { startFromCandidate: () => { throw new Error('boom'); } };
@@ -278,10 +278,62 @@ test('undo of a booking or a signature takes out its own activity entry, not a l
   assert.ok(H.scheduleInterview('anjali-menon', { round: 'System design', panel: ['pooja'], date: sl[3].date, start: sl[3].start }).ok);
   assert.ok(H.unbook(a.interview.id).ok);
   const acts = H.cand['anjali-menon'].activity.map(x => x.what);
-  assert.ok(acts.some(t => /^Booked system design/.test(t)), 'the later booking stays');
-  assert.ok(!acts.some(t => /^Booked technical/.test(t)), 'the unbooked one goes');
+  assert.ok(acts.some(t => /^Booked the system design/.test(t)), 'the later booking stays');
+  assert.ok(!acts.some(t => /^Booked the technical/.test(t)), 'the unbooked one goes');
   H.recordSignature('kabir-malhotra'); H.addComment('kabir-malhotra', 'Welcome!');
   assert.ok(H.undoSignature('kabir-malhotra').ok);
   assert.ok(!H.cand['kabir-malhotra'].activity.some(x => /^Signed the offer letter \(recorded/.test(x.what)));
   assert.equal(H.cand['kabir-malhotra'].activity[0].what, 'Added a comment');
+});
+
+test('the offer annexure is the payroll salary structure and adds up to the CTC', () => {
+  const D = load(), H = D.hiring;
+  /* the split is the one every employee has in data.js */
+  D.people.slice(0, 30).forEach(p => { const g = p.salary.basic + p.salary.hra + p.salary.special; assert.deepEqual(H.split(g), p.salary, p.id); });
+  [3500000, 3400000, 620000, 580000, 1234567, 450000].forEach(ctc => {
+    const b = H.ctcBreakdown(ctc, 'Bengaluru'), L = Object.fromEntries(b.lines.map(l => [l.k, l]));
+    assert.deepEqual(b.salary, H.split(b.gross));
+    assert.equal(D.ctcOf({ salary: b.salary }) + b.rounding, ctc, 'payroll CTC of this structure plus rounding is the offer');
+    assert.ok(b.rounding >= 0 && b.rounding < 30, 'rounding is a few rupees');
+    assert.equal(L.basic.year + L.hra.year + L.special.year, L.gross.year);
+    assert.equal(L.gross.year + L.epf.year, ctc); assert.equal(L.fixed.year, ctc); assert.equal(L.ctc.year, ctc);
+    assert.equal(L.epf.month, Math.round(b.salary.basic * 0.12));
+    /* the same person on the payroll engine: same basic, HRA, special, employer PF */
+    const s = D.payOf({ id: 'x-offer', start: '2026-01-01', salary: b.salary }, '2026-11');
+    assert.equal(s.basic, b.salary.basic); assert.equal(s.hra, b.salary.hra); assert.equal(s.special, b.salary.special); assert.equal(s.er.epf, L.epf.month);
+    assert.equal(b.esi, s.lines.some(l => l.c === 'ESI'), 'ESI wording follows the payroll rule');
+  });
+  assert.equal(H.ctcBreakdown(3500000, 'Pune').ptState, 'Maharashtra');
+  const c = H.cand['kabir-malhotra'], text = H.letterOf(c.id);
+  assert.match(text, /annexure below/); assert.match(text, /probation period, until /); assert.match(text, /ESI does not apply/); assert.match(text, /Karnataka rules/);
+  assert.match(text, /15 days; after confirmation it is 60 days/);
+  assert.equal(H.probationEnd('2027-01-18'), '2027-07-18');
+  assert.match(H.statutoryText(H.ctcBreakdown(250000, 'Bengaluru')), /^Provident fund applies.*ESI applies, because/);
+});
+
+test('a refusal that waits on a later interview reads as a plain sentence', () => {
+  const H = load().hiring, r = H.canMove('ritika-saxena', 'offer');
+  assert.equal(r.code, 'scorecards');
+  assert.equal(r.error, 'Ritika Saxena can’t move to Offer yet: Rahul Iyer’s hiring manager interview is on Mon 30 Nov. Scorecards from it come first.');
+  assert.equal(H.ivName('Technical'), 'technical interview');
+  assert.equal(H.ivName('Phone screen'), 'phone screen');
+  assert.ok(H.cand['ritika-saxena'].activity.some(a => a.what === 'Booked the hiring manager interview for Mon 30 Nov with Rahul Iyer'));
+  const o = H.owed()[0]; assert.match(H.draftReminder(o), /’s [a-z ]+(interview|screen|play|review) on /);
+});
+
+test('actions are stamped with the same clock as D.clock(), on D.today; seeded history keeps its times', () => {
+  const D = load(), H = D.hiring;
+  const hm = (t) => { const m = /(\d{1,2}):(\d{2}) ([ap])m$/.exec(t); return String((+m[1] % 12) + (m[3] === 'p' ? 12 : 0)).padStart(2, '0') + ':' + m[2]; };
+  const before = H.stamp();
+  assert.equal(before.slice(0, 10), D.today);
+  assert.equal(before.slice(11), hm(D.clock()), 'the hiring stamp and D.clock() agree');
+  assert.equal(H.cand['kabir-malhotra'].offer.made, '2026-11-16T16:00', 'seeded times stay');
+  const c = H.cand['ishaan-verma'];
+  assert.ok(H.move('ishaan-verma', 'offer').ok);
+  const made = H.makeOffer('ishaan-verma', { designation: 'Senior backend engineer', ctc: 3500000, joinDate: H.earliestJoin('ishaan-verma') });
+  assert.ok(made.ok, made.error);
+  assert.ok(c.offer.made >= before && c.offer.made <= H.stamp(), 'the offer is stamped now');
+  assert.ok(H.approveOffer('ishaan-verma', 'rahul').ok);
+  assert.ok(c.offer.chain[0].at >= before && c.offer.chain[0].at <= H.stamp(), 'the approval is stamped now');
+  assert.ok(c.activity[0].at >= before, 'the activity entry is stamped now');
 });

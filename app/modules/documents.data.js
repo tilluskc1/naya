@@ -227,6 +227,7 @@
     if (s.status === 'signed') return { error: signerName + ' has already signed.' };
     var w = X.waitingOn(it);
     if (s !== w) return { error: 'Waiting for ' + (w ? w.name : 'the earlier signer') + ' to sign first.' };
+    var lb = X.letterBlock(it); if (lb) return { error: lb.blocked, code: 'nopay', go: lb.payRoute };
     if (!opts.attested) return { error: 'Confirm that you have read the document first.' };
     var self = signerName === ME();
     if (!self && !opts.demo) return { error: 'Only ' + signerName + ' can sign. In this prototype, use the demo control to record it.' };
@@ -270,29 +271,45 @@
   /* ---------- requests ---------- */
   X.requests = function () { ensure(); return S.requests.slice(); };
   X.requestById = function (id) { ensure(); for (var i = 0; i < S.requests.length; i++) if (S.requests[i].id === id) return S.requests[i]; return null; };
-  X.draftMessage = function (typeId, keys, due) {
-    var t = typeOf(typeId) || { label: 'the document' }, names = (keys || []).map(function (k) { return first(X.personName(k)); });
+  /* typeIds: one type id or a list of them */
+  X.draftMessage = function (typeIds, keys, due) {
+    var ts = (Array.isArray(typeIds) ? typeIds : [typeIds]).map(typeOf).filter(Boolean), names = (keys || []).map(function (k) { return first(X.personName(k)); });
+    if (!ts.length) ts = [{ label: 'the document' }];
     var hello = names.length === 1 ? 'Hi ' + names[0] : names.length > 1 && names.length <= 3 ? 'Hi ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : 'Hi everyone';
-    var by = due ? ' by ' + label(due) : '';
-    var why = { pan: 'We need it to deduct the right tax.', aadhaar: 'We need a masked copy for your PF and records.', bank: 'We need it to pay your salary to the right account.', form124: 'Without it, tax is deducted under the default regime.', address: 'We need it for your records and statutory filings.', education: 'We need copies for your background record.' }[t.id] || '';
-    return hello + ', please upload your ' + t.label + ' in Naya' + by + '. ' + why + ' Reply here if you need help. Thanks, ' + first(ME());
+    var by = due ? ' by ' + label(due) : '', list = ts.map(function (t) { return t.label; }), what = list.length < 2 ? list[0] : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+    var WHY = { pan: 'We need it to deduct the right tax.', aadhaar: 'We need a masked copy for your PF and records.', bank: 'We need it to pay your salary to the right account.', form124: 'Without it, tax is deducted under the default regime.', address: 'We need it for your records and statutory filings.', education: 'We need copies for your background record.' };
+    var why = ts.length === 1 ? (WHY[ts[0].id] || '') : 'We need them to set up your pay, tax and records before your first salary.';
+    return hello + ', please upload your ' + what + ' in Naya' + by + '. ' + why + ' Reply here if you need help. Thanks, ' + first(ME());
+  };
+  /* the request types a person has not given yet and has no open request for: what to ask for next */
+  X.missingFor = function (key) {
+    ensure(); if (!X.personInfo(key)) return [];
+    return X.REQUEST_TYPES.filter(function (t) {
+      var it = S.items.filter(function (d) { return d.person === key && d.title === t.title; })[0];
+      if (!it) return false;
+      var open = it.requestId && X.requestById(it.requestId) && X.requestById(it.requestId).status === 'Requested';
+      return !open && (derive(it).status === 'Not submitted' || it.status === 'Needs check');
+    }).map(function (t) { return t.id; });
   };
   /* create requests: { people: [keys], type, due, message }. One request per person; people who already gave it or already have an open request are skipped. */
   X.request = function (o, by) {
-    ensure(); o = o || {}; var t = typeOf(o.type), keys = (o.people || []).filter(function (k, i, a) { return a.indexOf(k) === i; }), err = {};
+    ensure(); o = o || {}; var ids = o.types && o.types.length ? o.types : o.type ? [o.type] : [], ts = ids.map(typeOf), keys = (o.people || []).filter(function (k, i, a) { return a.indexOf(k) === i; }), err = {};
     if (!keys.length) err.people = 'Choose at least one person.';
     else if (keys.some(function (k) { return !X.personInfo(k); })) err.people = 'Someone you chose is not in Naya.';
-    if (!t) err.type = 'Choose a document.';
+    if (!ts.length || ts.some(function (t) { return !t; })) err.type = ids.length > 1 || o.types ? 'Choose at least one document.' : 'Choose a document.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.due || ''))) err.due = 'Pick a due date.'; else if (o.due < D.today) err.due = 'The due date can’t be in the past.';
     if (!String(o.message || '').trim()) err.message = 'Write a short message.';
     if (Object.keys(err).length) return { error: err };
     var made = [], skipped = [], newDocs = [], entries = [];
-    keys.forEach(function (k) {
-      var had = S.items.some(function (it) { return it.person === k && it.title === t.title; }), doc = docFor(k, t); if (!had) newDocs.push(doc);
-      if (doc.base === 'Verified' || doc.base === 'Signed') { skipped.push({ person: k, reason: first(X.personName(k)) + ' already gave this.' }); return; }
-      if (doc.requestId && X.requestById(doc.requestId) && X.requestById(doc.requestId).status === 'Requested') { skipped.push({ person: k, reason: first(X.personName(k)) + ' already has an open request.' }); return; }
-      var r = { id: 'r' + (++S.rseq), person: k, type: t.id, typeLabel: t.label, docId: doc.id, due: o.due, message: String(o.message).trim(), status: 'Requested', reason: '', createdAt: D.today, by: by || ME(), resolvedAt: null };
-      S.requests.unshift(r); doc.requestId = r.id; made.push(r); hist(doc, by || ME(), 'Asked for it, due ' + label(o.due)); entries.push(doc.history[0]);
+    ts.forEach(function (t) {
+      keys.forEach(function (k) {
+        var had = S.items.some(function (it) { return it.person === k && it.title === t.title; }), doc = docFor(k, t); if (!had) newDocs.push(doc);
+        var who = first(X.personName(k)) + (ts.length > 1 ? ' (' + t.label + ')' : '');
+        if (doc.base === 'Verified' || doc.base === 'Signed') { skipped.push({ person: k, type: t.id, reason: who + ' already gave this.' }); return; }
+        if (doc.requestId && X.requestById(doc.requestId) && X.requestById(doc.requestId).status === 'Requested') { skipped.push({ person: k, type: t.id, reason: who + ' already has an open request.' }); return; }
+        var r = { id: 'r' + (++S.rseq), person: k, type: t.id, typeLabel: t.label, docId: doc.id, due: o.due, message: String(o.message).trim(), status: 'Requested', reason: '', createdAt: D.today, by: by || ME(), resolvedAt: null };
+        S.requests.unshift(r); doc.requestId = r.id; made.push(r); hist(doc, by || ME(), 'Asked for it, due ' + label(o.due)); entries.push(doc.history[0]);
+      });
     });
     if (!made.length) { newDocs.forEach(function (d) { S.items.splice(S.items.indexOf(d), 1); }); return { error: { people: skipped.map(function (s) { return s.reason; }).join(' ') } }; }
     return { ok: true, requests: made, skipped: skipped, undo: function () {
@@ -328,7 +345,35 @@
   ];
   var inr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(n); };
   var longDate = function (iso) { var d = new Date(ms(iso)); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
-  /* the filled letter: { title, file, fields: [{ label, value, source }], paras: [text] } or { error } */
+  /* ---------- pay on a letter: the payroll structure (app/data.js), or the CTC agreed at offer for a joiner ----------
+     ESI applies when the full monthly gross is ₹21,000 or less and PF always applies, as D.payOf works it out;
+     professional tax follows the office state (p.ptState). A joiner's breakdown uses the same split (D.hiring.ctcBreakdown). */
+  X.ESI_CEILING = 21000; X.NOTICE_TEXT = '6 months probation; notice 15 days during probation, 60 days after';
+  X.payFor = function (key) {
+    var p = D.person && D.person[key];
+    if (p && p.salary) {
+      var s = p.salary, g = s.basic + s.hra + s.special; if (!g) return null;
+      return { person: true, ctc: D.ctcOf(p), salary: { basic: s.basic, hra: s.hra, special: s.special }, gross: g, rounding: 0, pf: p.pf !== 'No', esi: g <= X.ESI_CEILING, ptState: p.ptState || (p.office === 'Pune' ? 'Maharashtra' : 'Karnataka'), source: 'Profile: Compensation' };
+    }
+    var j = joinerOf(key), H = D.hiring;
+    if (!j || !(j.ctc > 0) || !H || !H.ctcBreakdown) return null;
+    var b = H.ctcBreakdown(j.ctc, j.location);
+    return { person: false, ctc: b.ctc, salary: b.salary, gross: b.gross, rounding: b.rounding, pf: true, esi: b.esi, ptState: b.ptState, source: 'Onboarding: pay agreed at offer' };
+  };
+  X.statutoryText = function (pay) {
+    return (pay.pf ? 'Provident fund applies: you and the company each put in 12% of your basic pay.' : 'Provident fund does not apply.') + ' ' +
+      (pay.esi ? 'ESI applies, because your monthly gross is ' + inr(X.ESI_CEILING) + ' or less.' : 'ESI does not apply, because your monthly gross is above ' + inr(X.ESI_CEILING) + '.') + ' ' +
+      'Professional tax is deducted as per ' + pay.ptState + ' rules.';
+  };
+  /* Annexure A: [{ label, month, year, total }] in rupees; the yearly lines add up to the CTC */
+  X.annexOf = function (pay) {
+    var s = pay.salary, epf = Math.round(s.basic * 0.12), r = pay.rounding || 0;
+    return [{ label: 'Basic', month: s.basic, year: 12 * s.basic }, { label: 'House rent allowance (HRA)', month: s.hra, year: 12 * s.hra }, { label: 'Special allowance', month: s.special, year: 12 * s.special + r },
+      { label: 'Gross salary', month: pay.gross, year: 12 * pay.gross + r, total: true }, { label: 'Employer PF, 12% of basic', month: epf, year: 12 * epf }, { label: 'Annual cost to company (CTC)', month: pay.gross + epf, year: pay.ctc, total: true }];
+  };
+  /* the letter behind a signed document kind, or null */
+  X.letterBlock = function (it) { if (!it || (it.kind !== 'offer' && it.kind !== 'appointment')) return null; var g = X.generate(it.kind, it.person); return g && g.blocked ? g : null; };
+  /* the filled letter: { title, file, fields: [{ label, value, source }], paras: [text], annex, blocked?, payRoute? } or { error } */
   X.generate = function (templateId, key) {
     ensure(); var t = null; X.templates.forEach(function (x) { if (x.id === templateId) t = x; });
     if (!t) return { error: 'Choose a template.' };
@@ -338,12 +383,16 @@
     var name = info.name.replace(' (joining)', ''), fst = first(name), head = 'To whom it may concern', paras = [], title = t.name + ': ' + name;
     var exit = D.onboard && D.onboard.exitById ? D.onboard.exitById(key) : null;
     if (t.id === 'offer' || t.id === 'appointment') {
+      var pay = X.payFor(key);
       add('Start date', longDate(info.start), 'Profile: Job'); add('Reports to', mgr, 'Profile: Job');
-      if (p) { add('Annual pay (CTC)', inr(D.ctcOf(p)), 'Profile: Compensation'); add('Notice period', p.noticePeriod, 'Profile: Job'); }
-      else { add('Annual pay (CTC)', 'Set when the profile is created', 'Not in the profile yet'); add('Notice period', '60 days', 'Company standard'); }
-      paras = ['Dear ' + fst + ',', t.id === 'offer' ? 'We are pleased to offer you the role of ' + info.position + ' in ' + info.department + ' at Meridian India, ' + info.location + ', starting ' + longDate(info.start) + '. You will report to ' + mgr + '.' : 'This letter confirms your appointment as ' + info.position + ' in ' + info.department + ' at Meridian India, ' + info.location + ', from ' + longDate(info.start) + '. You will report to ' + mgr + '.',
-        p ? 'Your annual pay is ' + inr(D.ctcOf(p)) + ' (cost to company), paid monthly. Provident fund and ESI apply as per law. Notice period is ' + p.noticePeriod + ' once your probation ends.' : 'Your annual pay and benefits are set out in the compensation annexure. Notice period is 60 days.',
-        t.id === 'offer' ? 'Please sign to accept. This offer lapses if not accepted within seven days.' : 'Please sign to accept the terms of your appointment.', 'Aarav Rao, HR, for Meridian India'];
+      if (pay) { add('Annual pay (CTC)', inr(pay.ctc), pay.source); add('Provident fund', pay.pf ? 'Applies' : 'Does not apply', 'Payroll rules'); add('ESI', pay.esi ? 'Applies' : 'Does not apply, gross above ' + inr(X.ESI_CEILING) + ' a month', 'Payroll rules'); add('Professional tax', pay.ptState, 'Payroll rules: office state'); add('Probation and notice', X.NOTICE_TEXT, 'Company standard'); }
+      else { add('Annual pay (CTC)', 'Not on record', 'Not in Naya yet'); add('Probation and notice', X.NOTICE_TEXT, 'Company standard'); }
+      paras = ['Dear ' + fst + ',', t.id === 'offer' ? 'We are pleased to offer you the role of ' + info.position + ' in ' + info.department + ' at Meridian India, ' + info.location + ', starting ' + longDate(info.start) + '. You will report to ' + mgr + '.' : 'This letter confirms your appointment as ' + info.position + ' in ' + info.department + ' at Meridian India, ' + info.location + ', from ' + longDate(info.start) + '. You will report to ' + mgr + '.'];
+      if (pay) paras.push('Your annual pay is ' + inr(pay.ctc) + ' (cost to company), paid monthly. Its breakdown is in Annexure A. ' + X.statutoryText(pay), 'Notice period is ' + pay.notice + (pay.person ? ' once your probation ends.' : '.'));
+      paras.push(t.id === 'offer' ? 'Please sign to accept. This offer lapses if not accepted within seven days.' : 'Please sign to accept the terms of your appointment.', 'Aarav Rao, HR, for Meridian India');
+      var res0 = { template: t, key: key, name: name, title: t.name, docTitle: t.name, heading: title, file: underscored(name) + '_' + underscored(t.name) + '.pdf', fields: F, paras: paras, date: D.today, annex: pay ? X.annexOf(pay) : null };
+      if (!pay) { res0.blocked = name + '’s annual pay is not on record, so this letter has no pay and no annexure. It can’t go out or be signed until the pay agreed at offer is recorded on ' + fst + '’s onboarding plan.'; res0.payRoute = joinerOf(key) ? 'onboarding-plan-' + key : 'person-' + key; res0.payLabel = 'Record ' + fst + '’s pay'; }
+      return res0;
     } else if (t.id === 'experience') {
       if (!exit) return { error: name + ' is not serving notice, so there is no last working day. Experience letters are issued at exit.' };
       add('Joined', longDate(info.start), 'Profile: Job'); add('Last working day', longDate(exit.lwd), 'Offboarding' + (exit.lwdStatus === 'Confirmed' ? '' : ' (not confirmed yet)'));
@@ -364,6 +413,7 @@
   /* create the letter as a document that waits for signature */
   X.sendForSignature = function (templateId, key, by) {
     ensure(); var g = X.generate(templateId, key); if (g.error) return { error: g.error };
+    if (g.blocked) return { error: g.blocked, code: 'nopay', go: g.payRoute };
     var dupe = S.items.filter(function (it) { return it.person === key && it.title === g.docTitle && it.base === 'Waiting for signature'; })[0];
     if (dupe) return { error: 'A ' + g.docTitle.toLowerCase() + ' for ' + g.name + ' is already waiting for a signature.' };
     var t = g.template, it = addItem(key, g.docTitle, t.category, 'Waiting for signature', D.today, { signers: signersFor(key, t.id, t.signers), generated: true, file: g.file });

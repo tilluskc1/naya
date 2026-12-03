@@ -2,7 +2,8 @@
    D.hiring holds jobs, candidates, interviews and scorecards for Meridian India, and every change to them.
    Other areas call: D.hiring.jobs, D.hiring.candidates, D.hiring.counts(), D.hiring.move(candidateId, stage, opts).
    Every state change returns { ok: true, ... } or { error: 'plain sentence', code }. Nothing here touches the DOM.
-   All people, companies and amounts are invented. Today is Mon 23 Nov 2026, 9:00 am. */
+   All people, companies and amounts are invented. Today is Mon 23 Nov 2026. Rules (is an interview done, which slots are left)
+   read the day as 9:00 am; actions are stamped with the wall clock on D.today, the same clock as D.clock() in data.js. */
 (function () {
   'use strict';
   var D = window.NayaData; if (!D) return;
@@ -25,7 +26,12 @@
   /* remove the newest activity entry that fn picks (not just the top one), so an undo never takes out a later, unrelated entry */
   var dropAct = function (c, fn) { for (var i = 0; i < c.activity.length; i++) if (fn(c.activity[i])) { c.activity.splice(i, 1); return true; } return false; };
   var dropRe = function (c, re) { return dropAct(c, function (a) { return re.test(a.what || ''); }); };
-  H.today = TODAY; H.now = NOW;
+  /* the time an action happens: D.today at the wall-clock time, the clock D.clock() stamps payroll and onboarding with */
+  var stamp = function () { var d = new Date(); return TODAY + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  /* a round as it reads in a sentence: 'the technical interview', 'the phone screen' */
+  var ivName = function (round) { var r = String(round).toLowerCase(); return /(screen|review|play|study)$/.test(r) ? r : r + ' interview'; };
+  var andList = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+  H.today = TODAY; H.now = NOW; H.stamp = stamp; H.ivName = ivName;
 
   /* ---------- formatting shared with the screen ---------- */
   H.day = function (k) { var d = toD(k); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + (d.getFullYear() !== toD(TODAY).getFullYear() ? ' ' + d.getFullYear() : ''); };
@@ -222,8 +228,8 @@
     if (c.since !== c.applied && c.stage !== 'rejected') act(c.id, c.since + 'T11:00', nameOf(H.job[c.jobId].recruiterId), 'Moved to ' + H.stageLabel(c.stage));
     if (c.rejection) { act(c.id, c.rejection.at + 'T17:00', c.rejection.by, 'Rejected from ' + H.stageLabel(c.rejection.from) + ': ' + c.rejection.reason); c.rejection.noteSent = c.rejection.at + 'T17:05'; act(c.id, c.rejection.noteSent, c.rejection.by, 'Sent the rejection note to ' + c.email); }
   });
-  H.interviews.forEach(function (x) { act(x.cid, add(x.date, -3) + 'T12:00', 'Aarav Rao', 'Booked ' + x.round.toLowerCase() + ' for ' + H.day(x.date) + ' with ' + x.panel.map(nameOf).join(', ')); });
-  H.scorecards.forEach(function (s) { var x = H.iv(s.iv); act(x.cid, s.at, nameOf(s.by), 'Submitted a scorecard for ' + x.round.toLowerCase() + ': ' + H.recOf(s.rec)[1]); });
+  H.interviews.forEach(function (x) { act(x.cid, add(x.date, -3) + 'T12:00', 'Aarav Rao', 'Booked the ' + ivName(x.round) + ' for ' + H.day(x.date) + ' with ' + andList(x.panel.map(nameOf))); });
+  H.scorecards.forEach(function (s) { var x = H.iv(s.iv); act(x.cid, s.at, nameOf(s.by), 'Submitted a scorecard for the ' + ivName(x.round) + ': ' + H.recOf(s.rec)[1]); });
   ['neel-joshi', 'kabir-malhotra', 'anusha-kamath', 'lavanya-gowda'].forEach(function (cid) {
     var o = H.cand[cid].offer; act(cid, o.made, o.madeBy, 'Sent the offer for approval: ' + H.lakh(o.ctc) + ' a year');
     o.chain.forEach(function (s) { if (s.at) act(cid, s.at, nameOf(s.id), 'Approved the offer as ' + s.role.toLowerCase()); });
@@ -274,8 +280,8 @@
     if (to === 'offer' || to === 'hired') {
       var done = H.ivsOf(cid).filter(H.isDone), owed = H.owed(cid), later = H.upcoming(cid);
       if (!done.length) return { error: c.name + ' can’t move to ' + H.stageLabel(to) + ': no interview has happened yet. Schedule one first.', code: 'no-interview' };
-      if (owed.length) { var who = []; owed.forEach(function (o) { var n = nameOf(o.by); if (who.indexOf(n) < 0) who.push(n); }); return { error: c.name + ' can’t move to ' + H.stageLabel(to) + ' until every interviewer submits a scorecard. Still owed: ' + who.join(', ') + '.', code: 'scorecards' }; }
-      if (later.length) { var x = later[0]; return { error: c.name + ' can’t move to ' + H.stageLabel(to) + ' yet: ' + x.panel.map(nameOf).join(', ') + ' still ' + (x.panel.length === 1 ? 'has' : 'have') + ' the ' + x.round.toLowerCase() + ' on ' + H.day(x.date) + '.', code: 'scorecards' }; }
+      if (owed.length) { var who = []; owed.forEach(function (o) { var n = nameOf(o.by); if (who.indexOf(n) < 0) who.push(n); }); return { error: c.name + ' can’t move to ' + H.stageLabel(to) + ' until every interviewer submits a scorecard. Still owed: ' + andList(who) + '.', code: 'scorecards' }; }
+      if (later.length) { var x = later[0]; return { error: c.name + ' can’t move to ' + H.stageLabel(to) + ' yet: ' + (x.panel.length === 1 ? nameOf(x.panel[0]) + '’s ' + ivName(x.round) : 'the ' + ivName(x.round) + ' with ' + andList(x.panel.map(nameOf))) + ' is on ' + H.day(x.date) + '. Scorecards from it come first.', code: 'scorecards' }; }
     }
     if (to === 'hired' && !(c.offer && c.offer.status === 'signed')) return { error: c.name + ' can’t move to Hired until the offer letter is signed.', code: 'unsigned' };
     return { ok: true, code: 'forward' };
@@ -302,7 +308,7 @@
     if (to === 'hired' && H.stageCounts(j.id).hired >= j.headcount && j.status === 'Open') { j.status = 'Filled'; j.filled = TODAY; what += '. ' + j.title + ' is now filled'; }
     /* leaving Hired frees the place again, as undo would */
     if (from === 'hired' && j.status === 'Filled' && H.stageCounts(j.id).hired < j.headcount) { j.status = 'Open'; j.filled = null; what += '. ' + j.title + ' is open again'; }
-    var entry = { at: NOW, who: by, what: what };
+    var entry = { at: stamp(), who: by, what: what };
     c.activity.unshift(entry);
     var token = { cid: cid, to: to, snap: snap, entry: entry };
     return { ok: true, from: from, to: to, undo: token };
@@ -365,18 +371,18 @@
     if (!o.date || !o.start) return { error: 'Pick a time.', code: 'slot' };
     if (o.date < TODAY || (o.date + 'T' + o.start) <= NOW) return { error: 'That time has passed. Pick a later slot.', code: 'slot' };
     var end = hhmm(mins(o.start) + 45), clash = o.panel.filter(function (p) { return H.busyAt(p, o.date, o.start, end); });
-    if (clash.length) return { error: clash.map(nameOf).join(', ') + (clash.length === 1 ? ' is' : ' are') + ' busy then. Pick another slot.', code: 'busy' };
+    if (clash.length) return { error: andList(clash.map(nameOf)) + (clash.length === 1 ? ' is' : ' are') + ' busy then. Pick another slot.', code: 'busy' };
     ivSeq += 1;
     var x = { id: 'iv' + String(ivSeq).padStart(2, '0'), cid: cid, round: o.round, date: o.date, start: o.start, end: end, panel: o.panel.slice(), mode: o.mode || 'Video call', status: 'scheduled', by: D.me.name };
     H.interviews.push(x);
-    c.activity.unshift({ at: NOW, who: D.me.name, what: 'Booked ' + x.round.toLowerCase() + ' for ' + H.when(x) + ' with ' + x.panel.map(nameOf).join(', '), iv: x.id });
+    c.activity.unshift({ at: stamp(), who: D.me.name, what: 'Booked the ' + ivName(x.round) + ' for ' + H.when(x) + ' with ' + andList(x.panel.map(nameOf)), iv: x.id });
     return { ok: true, interview: x };
   };
   H.unbook = function (id) { var x = H.iv(id); if (!x || x.status !== 'scheduled' || H.scoresOf(x.cid).some(function (s) { return s.iv === id; })) return { error: 'This changed since. Nothing undone.' }; H.interviews.splice(H.interviews.indexOf(x), 1); var c = H.cand[x.cid]; dropAct(c, function (a) { return a.iv === id && /^Booked /.test(a.what); }); return { ok: true }; };
   H.cancelInterview = function (id, why) {
     var x = H.iv(id); if (!x || x.status === 'cancelled') return { error: 'This interview is already cancelled.' };
     if (H.isDone(x)) return { error: 'This interview already happened.' };
-    x.status = 'cancelled'; H.cand[x.cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Cancelled the ' + x.round.toLowerCase() + ' on ' + H.when(x) + (why ? ': ' + why : ''), iv: id });
+    x.status = 'cancelled'; H.cand[x.cid].activity.unshift({ at: stamp(), who: D.me.name, what: 'Cancelled the ' + ivName(x.round) + ' on ' + H.when(x) + (why ? ': ' + why : ''), iv: id });
     return { ok: true };
   };
   H.restoreInterview = function (id) { var x = H.iv(id); if (!x || x.status !== 'cancelled') return { error: 'Nothing to restore.' }; x.status = 'scheduled'; var c = H.cand[x.cid]; dropAct(c, function (a) { return a.iv === id && /^Cancelled the /.test(a.what); }); return { ok: true }; };
@@ -386,10 +392,10 @@
     if (!slot || !slot.date || !slot.start) return { error: 'Pick a new time.', code: 'slot' };
     if ((slot.date + 'T' + slot.start) <= NOW) return { error: 'That time has passed. Pick a later slot.', code: 'slot' };
     var end = hhmm(mins(slot.start) + 45), clash = x.panel.filter(function (p) { return H.busyAt(p, slot.date, slot.start, end, x.id); });
-    if (clash.length) return { error: clash.map(nameOf).join(', ') + ' can’t make that time.', code: 'busy' };
+    if (clash.length) return { error: andList(clash.map(nameOf)) + ' can’t make that time.', code: 'busy' };
     var prev = { date: x.date, start: x.start, end: x.end }, was = H.when(x);
     x.date = slot.date; x.start = slot.start; x.end = end;
-    var entry = { at: NOW, who: D.me.name, what: 'Moved the ' + x.round.toLowerCase() + ' from ' + was + ' to ' + H.when(x), iv: x.id };
+    var entry = { at: stamp(), who: D.me.name, what: 'Moved the ' + ivName(x.round) + ' from ' + was + ' to ' + H.when(x), iv: x.id };
     H.cand[x.cid].activity.unshift(entry);
     return { ok: true, prev: prev, undo: function () { var c = H.cand[x.cid]; if (x.date !== slot.date || x.start !== slot.start) return { error: 'This changed since. Nothing undone.' }; x.date = prev.date; x.start = prev.start; x.end = prev.end; var i = c.activity.indexOf(entry); if (i > -1) c.activity.splice(i, 1); return { ok: true }; } };
   };
@@ -406,17 +412,17 @@
     comps.forEach(function (k) { if (!(k[0] in r) || (r[k[0]] !== null && [1, 2, 3, 4].indexOf(+r[k[0]]) < 0)) errors[k[0]] = 'Pick a score for ' + k[1].toLowerCase() + ', or mark it Not applicable.'; });
     if (!H.recOf(o.rec)[0]) errors.rec = 'Choose hire or no hire.';
     if (Object.keys(errors).length) return { error: 'Fill in the highlighted answers.', errors: errors };
-    var s = { iv: ivId, by: by, ratings: {}, rec: o.rec, note: String(o.note || '').trim(), at: NOW, enteredBy: by === 'aarav' ? null : D.me.name };
+    var s = { iv: ivId, by: by, ratings: {}, rec: o.rec, note: String(o.note || '').trim(), at: stamp(), enteredBy: by === 'aarav' ? null : D.me.name };
     comps.forEach(function (k) { s.ratings[k[0]] = r[k[0]] === null ? null : +r[k[0]]; });
     H.scorecards.push(s);
-    H.cand[x.cid].activity.unshift({ at: NOW, who: nameOf(by), what: 'Submitted a scorecard for ' + x.round.toLowerCase() + ': ' + H.recOf(s.rec)[1] + (s.enteredBy ? ' (entered by ' + s.enteredBy + ')' : '') });
+    H.cand[x.cid].activity.unshift({ at: stamp(), who: nameOf(by), what: 'Submitted a scorecard for the ' + ivName(x.round) + ': ' + H.recOf(s.rec)[1] + (s.enteredBy ? ' (entered by ' + s.enteredBy + ')' : '') });
     return { ok: true, scorecard: s };
   };
   H.withdrawScorecard = function (ivId, by) {
     var i = H.scorecards.map(function (s) { return s.iv + '|' + s.by; }).indexOf(ivId + '|' + by); if (i < 0) return { error: 'Nothing to undo.' };
     var c0 = H.cand[H.iv(ivId).cid]; if (['offer', 'hired', 'rejected'].indexOf(c0.stage) > -1) return { error: c0.name + ' has moved to ' + H.stageLabel(c0.stage) + ' since, so the scorecard stays.', code: 'stage' };
     var s = H.scorecards.splice(i, 1)[0], c = c0;
-    var said = 'Submitted a scorecard for ' + H.iv(ivId).round.toLowerCase() + ': '; dropAct(c, function (a) { return a.who === nameOf(by) && String(a.what).indexOf(said) === 0; });
+    var said = 'Submitted a scorecard for the ' + ivName(H.iv(ivId).round) + ': '; dropAct(c, function (a) { return a.who === nameOf(by) && String(a.what).indexOf(said) === 0; });
     return { ok: true, scorecard: s };
   };
   H.avg = function (cid) {
@@ -425,8 +431,8 @@
   };
 
   /* ---------- reminders Naya drafts and a person sends ---------- */
-  H.draftReminder = function (o) { var x = o.iv, c = H.cand[x.cid]; return 'Hi ' + first(nameOf(o.by)) + ', your scorecard for ' + c.name + '’s ' + x.round.toLowerCase() + ' on ' + H.day(x.date) + ' is ' + (o.late ? o.late + (o.late === 1 ? ' working day' : ' working days') + ' late' : 'due today') + '. ' + first(c.name) + ' can’t move to Offer until every interviewer has scored. It takes about 5 minutes. Thanks, ' + first(D.me.name); };
-  H.sendReminder = function (cid, by, text) { var c = H.cand[cid]; c.activity.unshift({ at: NOW, who: D.me.name, what: 'Sent a scorecard reminder to ' + nameOf(by) + ' (drafted by Naya)', naya: true, text: text }); return { ok: true }; };
+  H.draftReminder = function (o) { var x = o.iv, c = H.cand[x.cid]; return 'Hi ' + first(nameOf(o.by)) + ', your scorecard for ' + c.name + '’s ' + ivName(x.round) + ' on ' + H.day(x.date) + ' is ' + (o.late ? o.late + (o.late === 1 ? ' working day' : ' working days') + ' late' : 'due today') + '. ' + first(c.name) + ' can’t move to Offer until every interviewer has scored. It takes about 5 minutes. Thanks, ' + first(D.me.name); };
+  H.sendReminder = function (cid, by, text) { var c = H.cand[cid]; c.activity.unshift({ at: stamp(), who: D.me.name, what: 'Sent a scorecard reminder to ' + nameOf(by) + ' (drafted by Naya)', naya: true, text: text }); return { ok: true }; };
   H.unsendReminder = function (cid) { var c = H.cand[cid]; if (c && dropRe(c, /^Sent a scorecard reminder/)) return { ok: true }; return { error: 'Nothing to undo.' }; };
   H.draftRejection = function (cid) { var c = H.cand[cid], j = H.jobOf(cid); return 'Dear ' + first(c.name) + ',\n\nThank you for your time with us for the ' + j.title + ' role. We have decided not to move forward with your application at this stage. This was a close call, and it is no reflection on the effort you put in.\n\nWe will keep your profile on file and may reach out for future roles.\n\nRegards,\n' + D.me.name + ', Meridian India'; };
   H.draftSummary = function (cid) {
@@ -438,7 +444,7 @@
       'Strongest on ' + top.label.toLowerCase() + ' (' + top.avg + ' of 4)' + (low && low !== top ? ', weakest on ' + low.label.toLowerCase() + ' (' + low.avg + ' of 4)' : '') + '. ' +
       (s.some(function (x) { return x.rec === 'no' || x.rec === 'strong-no'; }) ? 'The panel doesn’t agree, so talk it through before deciding.' : 'The panel agrees.');
   };
-  H.addComment = function (cid, text, naya) { var c = H.cand[cid]; var m = { author: D.me.name, time: 'Mon 23 Nov, now', text: text, mine: true, naya: !!naya }; c.comments.push(m); c.activity.unshift({ at: NOW, who: D.me.name, what: naya ? 'Added an interview summary drafted by Naya' : 'Added a comment', naya: !!naya }); return { ok: true, comment: m }; };
+  H.addComment = function (cid, text, naya) { var c = H.cand[cid]; var m = { author: D.me.name, time: H.day(TODAY) + ', ' + H.time(stamp().slice(11)), text: text, mine: true, naya: !!naya }; c.comments.push(m); c.activity.unshift({ at: stamp(), who: D.me.name, what: naya ? 'Added an interview summary drafted by Naya' : 'Added a comment', naya: !!naya }); return { ok: true, comment: m }; };
   H.removeComment = function (cid, m) { var c = H.cand[cid], i = c.comments.indexOf(m); if (i < 0) return { error: 'Nothing to undo.' }; c.comments.splice(i, 1); dropRe(c, m.naya ? /^Added an interview summary/ : /^Added a comment/); return { ok: true }; };
 
   /* ---------- offers ---------- */
@@ -462,8 +468,8 @@
     if (c.offer && ['pending', 'approved', 'sent', 'signed'].indexOf(c.offer.status) > -1) return { error: c.name + ' already has an offer in progress.', code: 'exists' };
     var e = H.offerProblems(cid, o); if (Object.keys(e).length) return { error: 'Fix the highlighted fields.', errors: e };
     var prev = c.offer, j = H.jobOf(cid);
-    c.offer = { status: 'pending', ctc: Math.round(+o.ctc), joinDate: o.joinDate, designation: String(o.designation).trim(), made: NOW, madeBy: D.me.name, chain: chain(j, [], D.me.name), note: '', letter: null, sentAt: null, signedAt: null, history: prev ? [prev] : [] };
-    c.activity.unshift({ at: NOW, who: D.me.name, what: (prev && prev.status === 'draft' ? 'Changed the offer and sent it for approval again: ' : 'Sent the offer for approval: ') + H.lakh(c.offer.ctc) + ' a year, joining ' + H.day(o.joinDate) });
+    c.offer = { status: 'pending', ctc: Math.round(+o.ctc), joinDate: o.joinDate, designation: String(o.designation).trim(), made: stamp(), madeBy: D.me.name, chain: chain(j, [], D.me.name), note: '', letter: null, sentAt: null, signedAt: null, history: prev ? [prev] : [] };
+    c.activity.unshift({ at: stamp(), who: D.me.name, what: (prev && prev.status === 'draft' ? 'Changed the offer and sent it for approval again: ' : 'Sent the offer for approval: ') + H.lakh(c.offer.ctc) + ' a year, joining ' + H.day(o.joinDate) });
     return { ok: true, offer: c.offer, prev: prev };
   };
   H.withdrawOfferDraft = function (cid, prev) { var c = H.cand[cid]; if (!c.offer || c.offer.status !== 'pending' || c.offer.chain.some(function (s) { return s.status === 'done'; })) return { error: 'This changed since. Nothing undone.' }; c.offer = prev || null; dropRe(c, /^(Sent the offer for approval|Changed the offer)/); return { ok: true }; };
@@ -472,10 +478,10 @@
     var c = H.cand[cid], o = c && c.offer, cur = c && c.stage !== 'rejected' && H.approver(cid);
     if (!cur) return { error: 'This offer isn’t waiting for approval.' };
     if (cur.id !== pid) return { error: 'The offer is waiting for ' + nameOf(cur.id) + ', not ' + nameOf(pid) + '.' };
-    cur.status = 'done'; cur.at = NOW;
+    cur.status = 'done'; cur.at = stamp();
     var nx = o.chain.filter(function (s) { return s.status === 'next'; })[0];
     if (nx) nx.status = 'current'; else o.status = 'approved';
-    c.activity.unshift({ at: NOW, who: nameOf(pid), what: 'Approved the offer as ' + cur.role.toLowerCase() + (pid !== 'aarav' ? ' (recorded by ' + D.me.name + ')' : '') });
+    c.activity.unshift({ at: stamp(), who: nameOf(pid), what: 'Approved the offer as ' + cur.role.toLowerCase() + (pid !== 'aarav' ? ' (recorded by ' + D.me.name + ')' : '') });
     return { ok: true, done: !nx, next: nx ? nx.id : null };
   };
   H.undoApprove = function (cid, pid) {
@@ -490,30 +496,65 @@
     var c = H.cand[cid], cur = H.approver(cid); if (!cur || cur.id !== pid) return { error: 'This offer isn’t waiting for ' + nameOf(pid) + '.' };
     if (!String(note || '').trim()) return { error: 'Write what needs to change. A note is required to send an offer back.' };
     c.offer.status = 'draft'; c.offer.note = String(note).trim(); c.offer.backBy = nameOf(pid);
-    c.activity.unshift({ at: NOW, who: nameOf(pid), what: 'Sent the offer back: ' + c.offer.note });
+    c.activity.unshift({ at: stamp(), who: nameOf(pid), what: 'Sent the offer back: ' + c.offer.note });
     return { ok: true };
   };
   H.undoSendBack = function (cid, pid) { var c = H.cand[cid], o = c.offer, cur = o && o.chain.filter(function (s) { return s.id === pid; })[0]; if (!o || o.status !== 'draft' || !cur || cur.status !== 'current') return { error: 'This changed since. Nothing undone.' }; o.status = 'pending'; o.note = ''; o.backBy = null; dropRe(c, /^Sent the offer back/); return { ok: true }; };
-  H.sendRejectionNote = function (cid, text) { var c = H.cand[cid]; if (!c || c.stage !== 'rejected') return { error: 'Only rejected candidates get a rejection note.' }; if (c.rejection.noteSent) return { error: 'The note was already sent.' }; if (!String(text || '').trim()) return { error: 'Write the note first.' }; c.rejection.noteSent = NOW; c.rejection.noteText = String(text).trim(); c.activity.unshift({ at: NOW, who: D.me.name, what: 'Sent the rejection note to ' + c.email + ' (drafted by Naya)', naya: true }); return { ok: true }; };
+  H.sendRejectionNote = function (cid, text) { var c = H.cand[cid]; if (!c || c.stage !== 'rejected') return { error: 'Only rejected candidates get a rejection note.' }; if (c.rejection.noteSent) return { error: 'The note was already sent.' }; if (!String(text || '').trim()) return { error: 'Write the note first.' }; c.rejection.noteSent = stamp(); c.rejection.noteText = String(text).trim(); c.activity.unshift({ at: stamp(), who: D.me.name, what: 'Sent the rejection note to ' + c.email + ' (drafted by Naya)', naya: true }); return { ok: true }; };
   H.unsendRejectionNote = function (cid) { var c = H.cand[cid]; if (!c || !c.rejection || !c.rejection.noteSent) return { error: 'Nothing to undo.' }; c.rejection.noteSent = null; c.rejection.noteText = null; dropRe(c, /^Sent the rejection note/); return { ok: true }; };
+  /* ---------- CTC annexure: the payroll salary structure, worked back from an annual CTC ----------
+     The same structure app/data.js gives every employee (monthly gross split 60% basic, 30% HRA, the rest special allowance)
+     and the same CTC D.ctcOf works out (12 x (gross + employer PF at 12% of basic)). Gratuity and variable pay are not
+     modelled, so the offer is all fixed pay. ESI applies when the monthly gross is ₹21,000 or less, as in D.payOf.
+     Rupee rounding left over by the yearly figure goes to the special allowance, so the yearly lines add up to the CTC. */
+  H.PROBATION_MONTHS = 6; H.NOTICE = { probation: '15 days', confirmed: '60 days' };
+  H.split = function (g) { var basic = Math.round(g * 0.6), hra = Math.round(g * 0.3); return { basic: basic, hra: hra, special: g - basic - hra }; };
+  H.ctcBreakdown = function (ctc, location) {
+    ctc = Math.round(+ctc) || 0;
+    var cost = function (g) { var s = H.split(g); return D.ctcOf ? D.ctcOf({ salary: s }) : 12 * (g + Math.round(s.basic * 0.12)); };
+    var g = Math.max(0, Math.floor(ctc / 12 / 1.072));
+    while (g > 0 && cost(g) > ctc) g--;
+    while (cost(g + 1) <= ctc) g++;
+    var s = H.split(g), epf = Math.round(s.basic * 0.12), rest = ctc - cost(g);
+    var lines = [
+      { k: 'basic', label: 'Basic', month: s.basic, year: 12 * s.basic },
+      { k: 'hra', label: 'House rent allowance (HRA)', month: s.hra, year: 12 * s.hra },
+      { k: 'special', label: 'Special allowance', month: s.special, year: 12 * s.special + rest },
+      { k: 'gross', label: 'Gross salary', month: g, year: 12 * g + rest, total: true },
+      { k: 'epf', label: 'Employer PF, 12% of basic', month: epf, year: 12 * epf },
+      { k: 'fixed', label: 'Total fixed pay', month: g + epf, year: ctc, total: true },
+      { k: 'variable', label: 'Variable pay', month: 0, year: 0, none: 'None in this offer' },
+      { k: 'ctc', label: 'Annual cost to company (CTC)', month: null, year: ctc, total: true }
+    ];
+    return { ctc: ctc, gross: g, salary: s, epf: epf, rounding: rest, lines: lines, pf: true, esi: g <= 21000, ptState: location === 'Pune' ? 'Maharashtra' : 'Karnataka' };
+  };
+  /* what PF, ESI and professional tax mean for this person, in the words of the letter */
+  H.statutoryText = function (b) {
+    return 'Provident fund applies: you and the company each put in 12% of your basic pay every month. ' +
+      (b.esi ? 'ESI applies, because your monthly gross is ₹21,000 or less: you put in 0.75% of it and the company 3.25%. ' : 'ESI does not apply, because your monthly gross is above ₹21,000. ') +
+      'Professional tax is deducted every month as per ' + b.ptState + ' rules.';
+  };
+  var plusMonths = function (k, n) { var y = +k.slice(0, 4), m = +k.slice(5, 7) - 1 + n, d = +k.slice(8, 10), Y = y + Math.floor(m / 12), M = m % 12; return iso(new Date(Y, M, Math.min(d, new Date(Y, M + 1, 0).getDate()))); };
+  H.probationEnd = function (joinDate) { return plusMonths(joinDate, H.PROBATION_MONTHS); };
   H.letterOf = function (cid) {
-    var c = H.cand[cid], o = c.offer, j = H.jobOf(cid);
-    return 'Dear ' + c.name + ',\n\nWe are pleased to offer you the role of ' + o.designation + ' at Meridian India Pvt Ltd, ' + j.location + ', reporting to ' + nameOf(j.managerId) + '.\n\n' +
-      'Your annual cost to company and its breakdown are set out below. It is paid monthly, with PF as per law. Your joining date is ' + H.day(o.joinDate) + '. The notice period after confirmation is 60 days.\n\n' +
+    var c = H.cand[cid], o = c.offer, j = H.jobOf(cid), b = H.ctcBreakdown(o.ctc, j.location);
+    return 'Dear ' + c.name + ',\n\nWe are pleased to offer you the role of ' + o.designation + ' at Meridian India Pvt Ltd, reporting to ' + nameOf(j.managerId) + '. You will work from our ' + j.location + ' office, and your joining date is ' + H.day(o.joinDate) + '.\n\n' +
+      'Your annual cost to company is set out in the annexure below, with its monthly and yearly breakdown. Salary is paid monthly. ' + H.statutoryText(b) + '\n\n' +
+      'Your first ' + H.PROBATION_MONTHS + ' months are a probation period, until ' + H.day(H.probationEnd(o.joinDate)) + '. During probation the notice period on either side is ' + H.NOTICE.probation + '; after confirmation it is ' + H.NOTICE.confirmed + '.\n\n' +
       'Please sign this letter by ' + H.day(add(o.sentAt ? o.sentAt.slice(0, 10) : TODAY, 7)) + ' to accept the offer.\n\nRegards,\n' + D.me.name + ', HR, for Meridian India';
   };
-  H.setLetter = function (cid, text) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved' || H.cand[cid].stage === 'rejected') return { error: 'The letter can only change before the offer is sent.' }; o.letter = String(text || '').trim() || H.letterOf(cid); H.cand[cid].activity.unshift({ at: NOW, who: D.me.name, what: 'Accepted the offer letter drafted by Naya', naya: true }); return { ok: true }; };
+  H.setLetter = function (cid, text) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved' || H.cand[cid].stage === 'rejected') return { error: 'The letter can only change before the offer is sent.' }; o.letter = String(text || '').trim() || H.letterOf(cid); H.cand[cid].activity.unshift({ at: stamp(), who: D.me.name, what: 'Accepted the offer letter drafted by Naya', naya: true }); return { ok: true }; };
   H.clearLetter = function (cid) { var o = H.cand[cid].offer; if (!o || o.status !== 'approved') return { error: 'This changed since. Nothing undone.' }; o.letter = null; var c = H.cand[cid]; dropRe(c, /^Accepted the offer letter/); return { ok: true }; };
   H.sendOffer = function (cid) {
     var c = H.cand[cid], o = c && c.offer; if (c && c.stage === 'rejected') return { error: c.name + ' was rejected, so no offer goes out.' };
     if (!o || o.status !== 'approved') return { error: 'The offer needs every approval before it goes out.' };
     if (!o.letter) return { error: 'Accept the offer letter first.' };
-    o.status = 'sent'; o.sentAt = NOW; c.activity.unshift({ at: NOW, who: D.me.name, what: 'Signed and sent the offer letter to ' + c.email });
+    o.status = 'sent'; o.sentAt = stamp(); c.activity.unshift({ at: stamp(), who: D.me.name, what: 'Signed and sent the offer letter to ' + c.email });
     return { ok: true };
   };
   H.recordSignature = function (cid) {
     var c = H.cand[cid], o = c && c.offer; if (!o || o.status !== 'sent' || c.stage === 'rejected') return { error: 'There is no sent offer waiting for a signature.' };
-    o.status = 'signed'; o.signedAt = NOW; c.activity.unshift({ at: NOW, who: c.name, what: 'Signed the offer letter (recorded by ' + D.me.name + ')' });
+    o.status = 'signed'; o.signedAt = stamp(); c.activity.unshift({ at: stamp(), who: c.name, what: 'Signed the offer letter (recorded by ' + D.me.name + ')' });
     return { ok: true };
   };
   H.undoSignature = function (cid) { var c = H.cand[cid], o = c.offer; if (!o || o.status !== 'signed' || c.stage === 'hired') return { error: 'This changed since. Nothing undone.' }; o.status = 'sent'; o.signedAt = null; dropRe(c, /^Signed the offer letter \(recorded by /); return { ok: true }; };
@@ -556,16 +597,16 @@
   H.between = function (a, b) { return H.interviews.filter(function (x) { return x.status !== 'cancelled' && x.date >= a && x.date <= b; }).sort(function (p, q) { return (p.date + p.start) < (q.date + q.start) ? -1 : 1; }); };
   H.needs = function () {
     var out = [];
-    H.owed().forEach(function (o) { out.push({ kind: 'scorecard', cid: o.cid, by: o.by, iv: o.iv, late: o.late, text: (o.by === 'aarav' ? 'Your scorecard' : nameOf(o.by) + '’s scorecard') + ' for ' + H.cand[o.cid].name, sub: o.iv.round + ' on ' + H.day(o.iv.date) + ' · ' + (o.late ? o.late + (o.late === 1 ? ' working day late' : ' working days late') : 'due today'), tone: o.late ? 'danger' : 'warning', word: o.late ? 'Late' : 'Due today' }); });
+    H.owed().forEach(function (o) { out.push({ kind: 'scorecard', cid: o.cid, by: o.by, iv: o.iv, late: o.late, what: (o.by === 'aarav' ? 'Your scorecard' : nameOf(o.by) + '’s scorecard') + ' for the ' + ivName(o.iv.round), whatSub: 'Held ' + H.day(o.iv.date) + ' · ' + (o.late ? o.late + (o.late === 1 ? ' working day late' : ' working days late') : 'due today'), text: (o.by === 'aarav' ? 'Your scorecard' : nameOf(o.by) + '’s scorecard') + ' for ' + H.cand[o.cid].name, sub: o.iv.round + ' on ' + H.day(o.iv.date) + ' · ' + (o.late ? o.late + (o.late === 1 ? ' working day late' : ' working days late') : 'due today'), tone: o.late ? 'danger' : 'warning', word: o.late ? 'Late' : 'Due today' }); });
     H.candidates.forEach(function (c) {
       if (c.stage === 'rejected') return;
       var a = c.offer && c.offer.status === 'pending' ? H.approver(c.id) : null;
-      if (a) out.push({ kind: 'approval', cid: c.id, by: a.id, text: (a.id === 'aarav' ? 'Approve ' + c.name + '’s offer' : c.name + '’s offer waits for ' + nameOf(a.id)), sub: 'Step ' + (c.offer.chain.indexOf(a) + 1) + ' of 3 · ' + a.role, tone: a.id === 'aarav' ? 'warning' : 'info', word: a.id === 'aarav' ? 'Your turn' : 'Waiting', mine: a.id === 'aarav' });
-      if (c.offer && c.offer.status === 'draft') out.push({ kind: 'offer', cid: c.id, text: c.name + '’s offer was sent back', sub: (c.offer.backBy || 'An approver') + ': ' + c.offer.note, tone: 'warning', word: 'Sent back' });
-      if (c.stage === 'hired' && !c.onboarding) out.push({ kind: 'onboard', cid: c.id, text: 'Start onboarding for ' + c.name, sub: c.offer ? 'Joins ' + H.day(c.offer.joinDate) : 'No joining date on record', tone: 'info', word: 'Hired' });
-      if (c.stage === 'offer' && c.offer && c.offer.status === 'signed') out.push({ kind: 'hire', cid: c.id, text: 'Mark ' + c.name + ' as hired', sub: c.offer.signedAt ? 'Signed the offer ' + H.day(c.offer.signedAt.slice(0, 10)) : 'Signed the offer', tone: 'success', word: 'Signed' });
+      if (a) out.push({ kind: 'approval', cid: c.id, by: a.id, what: a.id === 'aarav' ? 'Approve the offer' : 'Offer waits for ' + nameOf(a.id), text: (a.id === 'aarav' ? 'Approve ' + c.name + '’s offer' : c.name + '’s offer waits for ' + nameOf(a.id)), sub: 'Step ' + (c.offer.chain.indexOf(a) + 1) + ' of 3 · ' + a.role, tone: a.id === 'aarav' ? 'warning' : 'info', word: a.id === 'aarav' ? 'Your turn' : 'Waiting', mine: a.id === 'aarav' });
+      if (c.offer && c.offer.status === 'draft') out.push({ kind: 'offer', cid: c.id, what: 'Offer sent back', text: c.name + '’s offer was sent back', sub: (c.offer.backBy || 'An approver') + ': ' + c.offer.note, tone: 'warning', word: 'Sent back' });
+      if (c.stage === 'hired' && !c.onboarding) out.push({ kind: 'onboard', cid: c.id, what: 'Start onboarding', text: 'Start onboarding for ' + c.name, sub: c.offer ? 'Joins ' + H.day(c.offer.joinDate) : 'No joining date on record', tone: 'info', word: 'Hired' });
+      if (c.stage === 'offer' && c.offer && c.offer.status === 'signed') out.push({ kind: 'hire', cid: c.id, what: 'Mark as hired', text: 'Mark ' + c.name + ' as hired', sub: c.offer.signedAt ? 'Signed the offer ' + H.day(c.offer.signedAt.slice(0, 10)) : 'Signed the offer', tone: 'success', word: 'Signed' });
     });
-    H.candidates.filter(H.idle).sort(function (a, b) { return H.daysIn(b) - H.daysIn(a); }).forEach(function (c) { out.push({ kind: 'idle', cid: c.id, text: c.name + ' has waited ' + H.daysIn(c) + ' days in ' + H.stageLabel(c.stage), sub: H.jobOf(c).title, tone: 'warning', word: 'Idle' }); });
+    H.candidates.filter(H.idle).sort(function (a, b) { return H.daysIn(b) - H.daysIn(a); }).forEach(function (c) { out.push({ kind: 'idle', cid: c.id, what: 'Waited ' + H.daysIn(c) + ' days in ' + H.stageLabel(c.stage), text: c.name + ' has waited ' + H.daysIn(c) + ' days in ' + H.stageLabel(c.stage), sub: H.jobOf(c).title, tone: 'warning', word: 'Idle' }); });
     return out;
   };
   H.counts = function () {
@@ -589,7 +630,7 @@
     var c = H.cand[cid], o = c.offer, up = H.upcoming(cid), owed = H.owed(cid), mine = owed.filter(function (x) { return x.by === 'aarav'; })[0];
     if (c.stage === 'rejected') return { text: 'Rejected from ' + H.stageLabel(c.rejection.from) + ' on ' + H.day(c.rejection.at) + ': ' + c.rejection.reason + '.', act: 'reconsider', label: 'Reconsider' };
     if (c.stage === 'hired') { var joins = o && o.joinDate ? 'Joins ' + H.day(o.joinDate) + '.' : 'No joining date on record.'; return c.onboarding ? { text: 'Onboarding started ' + H.day(c.onboarding.at) + '. ' + joins, act: 'onboarding', label: 'Open onboarding' } : { text: (o && o.status === 'signed' ? 'Signed. ' : '') + joins + ' Start onboarding so IT, payroll and the buddy are ready.', act: 'onboard', label: 'Start onboarding' }; }
-    if (mine) return { text: 'Your scorecard for the ' + mine.iv.round.toLowerCase() + ' is ' + (mine.late ? 'late' : 'due today') + '.', act: 'score', v: mine.iv.id, label: 'Fill in your scorecard' };
+    if (mine) return { text: 'Your scorecard for the ' + ivName(mine.iv.round) + ' is ' + (mine.late ? 'late' : 'due today') + '.', act: 'score', v: mine.iv.id, label: 'Fill in your scorecard' };
     if (c.stage === 'offer') {
       if (!o || o.status === 'withdrawn' || o.status === 'declined') return { text: 'Every scorecard is in. Draft the offer and send it for approval.', act: 'offer', label: 'Make offer' };
       if (o.status === 'draft') return { text: (o.backBy || 'An approver') + ' sent the offer back: ' + o.note, act: 'offer', label: 'Change offer' };
@@ -598,7 +639,7 @@
       if (o.status === 'sent') return { text: 'Offer sent' + (o.sentAt ? ' ' + H.day(o.sentAt.slice(0, 10)) : '') + '. Waiting for ' + first(c.name) + ' to sign.', act: 'otab', label: 'See offer letter' };
       if (o.status === 'signed') return { text: first(c.name) + ' signed the offer. Mark ' + first(c.name) + ' as hired to close the loop.', act: 'hire', label: 'Mark as hired' };
     }
-    if (owed.length) return { text: 'Waiting on ' + owed.length + (owed.length === 1 ? ' scorecard' : ' scorecards') + ' from ' + owed.map(function (x) { return nameOf(x.by); }).join(', ') + '.', act: 'stab', label: 'See scorecards' };
+    if (owed.length) return { text: 'Waiting on ' + owed.length + (owed.length === 1 ? ' scorecard' : ' scorecards') + ' from ' + andList(owed.map(function (x) { return nameOf(x.by); }).filter(function (n, i, a) { return a.indexOf(n) === i; })) + '.', act: 'stab', label: 'See scorecards' };
     if (up.length) return { text: up[0].round + ' on ' + H.when(up[0]) + ' with ' + up[0].panel.map(nameOf).join(', ') + '.', act: 'itab', label: 'See interviews' };
     if (c.stage === 'interview') { var chk = H.canMove(cid, 'offer'); if (chk.ok) return { text: 'Every scorecard is in. Move ' + first(c.name) + ' to Offer, or book another round.', act: 'move', v: 'offer', label: 'Move to Offer' }; return { text: 'No interview booked. Book the next round.', act: 'schedule', label: 'Schedule interview' }; }
     if (c.stage === 'screen') return { text: 'Book a phone screen or the first round.', act: 'schedule', label: 'Schedule interview' };
@@ -608,7 +649,7 @@
   /* ---------- hand-off to onboarding (another area owns it) ---------- */
   H.onboardPayload = function (cid) {
     var c = H.cand[cid], j = H.jobOf(cid);
-    return { name: c.name, position: c.offer ? c.offer.designation : j.title, department: j.department, location: j.location, managerId: j.managerId, joinDate: c.offer ? c.offer.joinDate : null, email: c.email, fromCandidate: c.id };
+    return { name: c.name, position: c.offer ? c.offer.designation : j.title, department: j.department, location: j.location, managerId: j.managerId, joinDate: c.offer ? c.offer.joinDate : null, ctc: c.offer ? c.offer.ctc : null, email: c.email, fromCandidate: c.id };
   };
   H.startOnboarding = function (cid) {
     var c = H.cand[cid]; if (!c || c.stage !== 'hired') return { error: 'Only hired candidates can start onboarding.' };
@@ -617,7 +658,7 @@
     var r; try { r = ob.startFromCandidate(H.onboardPayload(cid)); } catch (e) { return { error: 'Onboarding couldn’t start: ' + (e && e.message ? e.message : 'unknown error') + '.', code: 'failed' }; }
     if (!r || r.error) return { error: r && r.error ? (typeof r.error === 'string' ? r.error : 'Onboarding couldn’t start. Check the joiner’s details in Onboarding.') : 'Onboarding couldn’t start. Nothing was created. Try again.', code: 'failed' };
     c.onboarding = { at: TODAY, ref: r && (r.id || (r.record && r.record.id)) || null };
-    c.activity.unshift({ at: NOW, who: D.me.name, what: 'Started onboarding' });
+    c.activity.unshift({ at: stamp(), who: D.me.name, what: 'Started onboarding' });
     return { ok: true, result: r };
   };
 })();

@@ -73,13 +73,20 @@
     var tiles = future ? kpis([tile('Expected in', S.expected - S.leave, 'of ' + S.expected + ' people'), tile('On approved leave', S.leave, S.leave ? 'Time off is approved' : 'Nobody yet'), tile('Check-ins', 'None yet', 'They appear on the day')])
       : kpis([tile('Present', S.present, S.rate == null ? '' : S.rate + '% of those expected'), tile('Work from home', S.wfh + S.onsite, S.onsite ? S.onsite + ' at a client site' : 'Working remotely'), tile('On leave', S.leave, 'Approved time off'), tile('Late', S.late, 'After the ' + A.policy.grace + ' minute grace'),
         k === D.today ? tile('Not checked in yet', S.notYet, S.notYet ? 'No leave on file' : 'Everyone is accounted for') : tile('Missing check-out', S.missing, S.missing ? plural(S.open, 'open payroll task') : 'None')]);
-    var out = A.outOn(k), late = A.lateOn(k), offices = A.byOffice(k);
-    var outList = out.length ? '<ul class="n-entries">' + out.map(function (o) { return who(api, o.person, esc(o.office) + (o.note ? ' · ' + esc(o.note) : ''), badge(o.label, o.tone)); }).join('') + '</ul>' : api.nEmpty('Nobody is out', 'Everyone expected is in.');
+    var out = A.outOn(k), remote = A.remoteOn(k), late = A.lateOn(k), offices = A.byOffice(k);
+    var entries = function (list) { return '<ul class="n-entries">' + list.map(function (o) { return who(api, o.person, esc(o.office) + (o.note ? ' · ' + esc(o.note) : ''), badge(o.label, o.tone)); }).join('') + '</ul>'; };
+    var nOf = function (st) { return out.filter(function (o) { return st.indexOf(o.status) > -1; }).length; };
+    var outParts = [[nOf(['leave']), 'on leave'], [nOf(['holiday']), 'on a holiday at their office'], [nOf(['absent', 'nopunch']), 'absent']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; });
+    var outList = out.length ? '<p class="psec__p muted">' + esc(outParts.join(' · ')) + '</p>' + entries(out) : api.nEmpty('Nobody is out', future ? 'No leave or office holiday on file for this day.' : 'Nobody is on leave, on an office holiday or absent.');
+    var remoteList = remote.length ? entries(remote) : api.nEmpty('Nobody is working remotely', 'Everyone who checked in is at their office.');
+    var notIn = k === D.today ? A.notInOn(k) : [], miss = k < D.today ? A.missingOn(k) : [];
+    var notInPlate = k === D.today ? plate(api, 'notin', 'Not checked in yet', notIn.length ? entries(notIn) : api.nEmpty('Everyone is accounted for', 'Everyone expected has checked in or is on leave.')) : '';
+    var missPlate = k < D.today && miss.length ? plate(api, 'missing', 'Missing check-out', entries(miss)) : '';
     var lateList = late.length ? '<ul class="n-entries">' + late.slice(0, 8).map(function (l) { return who(api, l.person, esc(l.office) + ' · in ' + esc(l.in) + ', starts ' + esc(l.sched), badge(l.late + ' min late', 'warning')); }).join('') + '</ul>' + (late.length > 8 ? '<p class="psec__sub">and ' + (late.length - 8) + ' more. Open Reports for the full month.</p>' : '') : api.nEmpty('No late arrivals', 'Everyone checked in within the grace period.');
-    var off = '<dl class="n-dl">' + offices.map(function (o) { return '<div><dt>' + esc(o.office) + '</dt><dd>' + (future ? o.expected - o.leave + ' expected' : o.present + ' in, ' + o.wfh + ' remote' + (o.leave ? ', ' + o.leave + ' on leave' : '') + (o.notYet ? ', ' + o.notYet + ' not in' : '')) + '</dd></div>'; }).join('') + '</dl>';
+    var off = '<dl class="n-dl">' + offices.map(function (o) { return '<div><dt>' + esc(o.office) + '</dt><dd>' + (future ? o.expected - o.leave + ' expected' : o.present + ' in, ' + o.wfh + ' remote' + (o.leave ? ', ' + o.leave + ' on leave' : '') + (o.notYet ? ', ' + o.notYet + (k === D.today ? ' not checked in' : ' absent') : '')) + '</dd></div>'; }).join('') + '</dl>';
     var c = A.counts();
     var queue = '<dl class="n-dl"><div><dt>Regularisation requests waiting for you</dt><dd>' + c.pending + '</dd></div><div><dt>Waiting on a payroll task</dt><dd>' + c.waitingOnTask + '</dd></div></dl><div class="n-agent-acts"><button type="button" class="n-btn n-btn--secondary" data-mact="tab" data-v="regularisation">Open requests</button></div>';
-    body = tiles + nudgeCard(api) + '<div class="cols"><div class="col-main">' + (future ? '' : plate(api, 'late', 'Late arrivals', lateList)) + plate(api, 'out', future ? 'Out on ' + fmt(k) : 'Who is out', outList) + '</div>' +
+    body = tiles + nudgeCard(api) + '<div class="cols"><div class="col-main">' + (future ? '' : plate(api, 'late', 'Late arrivals', lateList)) + plate(api, 'out', future ? 'Out on ' + fmt(k) : 'Who is out', outList) + notInPlate + missPlate + (future ? '' : plate(api, 'remote', 'Work from home', remoteList)) + '</div>' +
       '<div class="col-side">' + plate(api, 'office', 'By office', off) + plate(api, 'queue', 'Needs a decision', queue) + '</div></div>';
     return bar + body;
   }
@@ -212,10 +219,10 @@
   function reqRow(r) { var s = A.requestStatus(r), d = A.dayOf(r.person, r.date); return { id: r.id, r: r, s: s, d: d }; }
   function regTab(api) {
     var c = A.counts(), rows = A.requests.map(reqRow), approved = A.requests.filter(function (r) { return r.status === 'Approved'; }).length, back = A.requests.filter(function (r) { return r.status === 'Sent back'; }).length;
-    var tiles = kpis([tile('Waiting for you', c.pending, c.pending ? 'Approve or send back' : 'All caught up'), tile('Waiting on a payroll task', c.waitingOnTask, 'Decided on the task page'), tile('Approved this month', approved, 'Timesheets updated'), tile('Sent back', back, 'With a note')]);
+    var tiles = kpis([tile('Waiting for you', c.pending, c.pending ? 'Approve or send back' : c.closedByLock ? plural(c.closedByLock, 'request') + ' closed by the lock' : 'All caught up'), tile('Waiting on a payroll task', c.waitingOnTask, 'Decided on the task page'), tile('Approved this month', approved, 'Timesheets updated'), tile('Sent back', back, 'With a note')]);
     var table = api.table('attendance-rg', {
       label: 'Regularisation requests', rowHeader: true, sort: 'raised', dir: -1, rows: rows, rowId: function (x) { return x.id; },
-      views: [['wait', 'Waiting for you', function (x) { return !x.r.task && x.r.status === 'Pending'; }], ['task', 'Waiting on the payroll task', function (x) { return !!x.r.task && x.s.open; }], ['approved', 'Approved', function (x) { return x.r.status === 'Approved'; }], ['back', 'Sent back', function (x) { return x.r.status === 'Sent back'; }], ['all', 'All requests', function () { return true; }]],
+      views: [['wait', 'Waiting for you', function (x) { return !x.r.task && x.r.status === 'Pending' && !x.s.closed; }], ['task', 'Waiting on the payroll task', function (x) { return !!x.r.task && x.s.open; }], ['approved', 'Approved', function (x) { return x.r.status === 'Approved'; }], ['back', 'Sent back', function (x) { return x.r.status === 'Sent back'; }]].concat(c.closedByLock ? [['closed', 'Closed by the lock', function (x) { return !!x.s.closed; }]] : []).concat([['all', 'All requests', function () { return true; }]]),
       cols: [
         { k: 'id', label: 'Request', fixed: true, fmt: function (x) { return '<button type="button" class="linkbtn" data-mact="rgopen" data-v="' + esc(x.id) + '">' + esc(x.id) + '</button>'; } },
         { k: 'name', label: 'Person', get: function (x) { return person(x.r.person).name; }, fmt: function (x) { return '<button type="button" class="n-tb__person" data-go="person-' + esc(x.r.person) + '">' + api.avatar(person(x.r.person), 'n-avatar--sm') + '<span>' + esc(person(x.r.person).name) + '</span></button>'; } },
@@ -224,10 +231,10 @@
         { k: 'change', label: 'Requested change', get: function (x) { return A.changeText(x.r); } },
         { k: 'status', label: 'Status', filter: true, get: function (x) { return x.s.word; }, fmt: function (x) { return badge(x.s.word, x.s.tone); } },
         { k: 'raised', label: 'Raised', get: function (x) { return x.r.raised; }, fmt: function (x) { return esc(fmt(x.r.raised)); }, csv: function (x) { return fmt(x.r.raised); } },
-        { k: 'act', label: 'Review', nosort: true, sr: true, fmt: function (x) { return '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="rgopen" data-v="' + esc(x.id) + '">' + (x.r.task ? 'View' : x.r.status === 'Pending' ? 'Review' : 'View') + '</button>'; } }
+        { k: 'act', label: 'Review', nosort: true, sr: true, fmt: function (x) { return '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="rgopen" data-v="' + esc(x.id) + '">' + (x.r.task || x.s.closed ? 'View' : x.r.status === 'Pending' ? 'Review' : 'View') + '</button>'; } }
       ], empty: 'No requests in this view.'
     });
-    var help = '<p class="n-hint att-hint">Missing check-outs from the attendance import are payroll tasks. They show here as waiting on the task, because pay for the day is decided there.</p>';
+    var help = '<p class="n-hint att-hint">' + (c.closedByLock ? 'Requests for November days closed when the run was locked. They open again if the run is unlocked. ' : '') + 'Missing check-outs from the attendance import are payroll tasks. They show here as waiting on the task, because pay for the day is decided there.</p>';
     return locked(api) + tiles + table + help;
   }
   function rgDialog(api) {
@@ -243,7 +250,7 @@
       body += '<div class="n-alert" role="note">' + api.icon('info', 'ic--sm') + '<div><b>Pay for this day is a payroll task.</b> ' + esc(s.word === 'Waiting on the payroll task' ? 'Nobody has decided it yet.' : s.word + (s.by ? ', by ' + s.by : '') + '.') + ' This page does not decide pay. Open the task to choose Ask Neha or Pay as present.</div></div>';
       foot = cancelFoot('<button type="button" class="n-btn n-btn--primary" data-go="task-' + esc(r.task) + '">Open the task</button>');
     } else if (r.status === 'Pending') {
-      if (A.isLocked()) { body += locked(api); }
+      if (s.closed) { body += '<div class="n-alert n-alert--warning" role="note">' + api.icon('lock', 'ic--sm') + '<div><b>Closed: this request can no longer be approved or sent back.</b> ' + esc(A.lockedReason) + ' ' + esc(p.first) + '’s day stays as recorded.</div></div>'; }
       else if (dl.back) {
         body += '<div class="n-field"><label class="n-label" for="att-note-' + api.uid + '">Note for ' + esc(p.first) + ' <span aria-hidden="true">*</span></label><textarea class="n-input n-textarea" id="att-note-' + api.uid + '" name="note" rows="3" aria-required="true"' + (e.note ? ' aria-invalid="true" aria-describedby="att-note-e-' + api.uid + '"' : '') + '>' + esc(dl.note || '') + '</textarea>' +
           (e.note ? '<p class="n-error" id="att-note-e-' + api.uid + '">' + esc(e.note) + '</p>' : '<p class="n-hint">' + esc(p.first) + ' gets this note and the day stays as recorded. Required.</p>') + '</div>';

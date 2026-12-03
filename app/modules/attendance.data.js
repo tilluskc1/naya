@@ -249,13 +249,13 @@
   A.isNoWorkDay = function (k) { return A.workingOn(k).length === 0; };
   A.summary = function (k) {
     k = k || D.today;
-    var c = { date: k, expected: 0, present: 0, wfh: 0, onsite: 0, leave: 0, late: 0, half: 0, notYet: 0, missing: 0, open: 0 }, list = [];
+    var c = { date: k, expected: 0, present: 0, wfh: 0, onsite: 0, leave: 0, late: 0, half: 0, notYet: 0, absent: 0, missing: 0, open: 0, officeHoliday: 0 }, list = [], someoneWorks = !A.isNoWorkDay(k);
     D.people.forEach(function (p) {
-      var d = A.dayOf(p.id, k), s = d.status; if (s === 'weekend' || s === 'holiday' || s === 'notjoined' || s === 'scheduled') { if (s === 'scheduled') c.expected++; return; }
+      var d = A.dayOf(p.id, k), s = d.status; if (s === 'weekend' || s === 'holiday' || s === 'notjoined' || s === 'scheduled') { if (s === 'scheduled') c.expected++; if (s === 'holiday' && someoneWorks) c.officeHoliday++; return; }
       c.expected++;
       if (s === 'present' || s === 'late' || s === 'half') c.present++; if (s === 'late') c.late++; if (s === 'half') c.half++;
       if (s === 'wfh') c.wfh++; if (s === 'onsite') c.onsite++; if (s === 'leave') c.leave++;
-      if (s === 'notyet' || s === 'nopunch' || s === 'absent') c.notYet++;
+      if (s === 'notyet') c.notYet++; if (s === 'nopunch' || s === 'absent') c.absent++;
       if (s === 'missing') { c.missing++; if (d.task && D.isOpen(d.task)) c.open++; }
     });
     c.rate = c.expected - c.leave > 0 ? Math.round(1000 * (c.present + c.wfh + c.onsite) / (c.expected - c.leave)) / 10 : null;
@@ -265,12 +265,16 @@
     var out = []; D.people.forEach(function (p) { var d = A.dayOf(p.id, k); if (d.status === 'late') out.push({ person: p.id, in: d.in, late: d.late, office: p.location, sched: d.schedStart }); });
     return out.sort(function (a, b) { return b.late - a.late || (a.person > b.person ? 1 : -1); });
   };
-  /* people who are not at their desk in the office: leave, work from home, client site, no check-in */
-  A.outOn = function (k) {
-    var out = []; D.people.forEach(function (p) { var d = A.dayOf(p.id, k), s = d.status; if (s === 'leave' || s === 'wfh' || s === 'onsite' || s === 'notyet' || s === 'nopunch' || s === 'absent') out.push({ person: p.id, status: s, label: d.label, tone: d.tone, note: d.note, office: p.location }); });
-    var order = { leave: 0, notyet: 1, nopunch: 1, absent: 1, onsite: 2, wfh: 3 };
-    return out.sort(function (a, b) { return order[a.status] - order[b.status] || (a.person > b.person ? 1 : -1); });
+  /* who is out: on leave, on a holiday at their own office while others work, or absent (no punch on a past day).
+     Working from home or at a client site is working, so it is not here (A.remoteOn); not checked in yet today is A.notInOn. */
+  var listOf = function (k, keep, order) {
+    var out = []; D.people.forEach(function (p) { var d = A.dayOf(p.id, k), s = d.status; if (keep.indexOf(s) > -1) out.push({ person: p.id, status: s, label: d.label, tone: d.tone, note: d.note, office: p.location }); });
+    return out.sort(function (a, b) { return (order[a.status] || 0) - (order[b.status] || 0) || (a.person > b.person ? 1 : -1); });
   };
+  A.outOn = function (k) { return listOf(k, A.isNoWorkDay(k) ? ['leave', 'absent', 'nopunch'] : ['leave', 'holiday', 'absent', 'nopunch'], { leave: 0, holiday: 1, absent: 2, nopunch: 2 }); };
+  A.remoteOn = function (k) { return listOf(k, ['wfh', 'onsite'], { wfh: 0, onsite: 1 }); };
+  A.notInOn = function (k) { return listOf(k, ['notyet'], {}); };
+  A.missingOn = function (k) { return listOf(k, ['missing'], {}); };
   A.byOffice = function (k) {
     return A.offices.map(function (o) {
       var c = { office: o, expected: 0, present: 0, wfh: 0, leave: 0, late: 0, notYet: 0 };
@@ -289,9 +293,10 @@
   A.counts = function () {
     var s = A.summary(D.today), miss = A.missingCheckouts(), rq = A.requests;
     return {
-      date: D.today, people: D.people.length, present: s.present, wfh: s.wfh, onsite: s.onsite, leave: s.leave, late: s.late, half: s.half, notYet: s.notYet, rate: s.rate,
+      date: D.today, people: D.people.length, present: s.present, wfh: s.wfh, onsite: s.onsite, leave: s.leave, late: s.late, half: s.half, notYet: s.notYet, absent: s.absent, rate: s.rate,
       missingCheckouts: miss.length, missingOpen: miss.filter(function (m) { return m.open; }).length,
-      pending: rq.filter(function (r) { return !r.task && r.status === 'Pending'; }).length,
+      pending: rq.filter(function (r) { return !r.task && r.status === 'Pending' && !A.requestStatus(r).closed; }).length,
+      closedByLock: rq.filter(function (r) { return !r.task && A.requestStatus(r).closed; }).length,
       waitingOnTask: rq.filter(function (r) { return r.task && A.requestStatus(r).open; }).length
     };
   };
@@ -299,7 +304,8 @@
   /* ---------- the log of corrections ---------- */
   A.log = [];
   var logAdd = function (e) { A.logSeq++; e.id = 'LG-' + (200 + A.logSeq); A.log.unshift(e); return e; };
-  var stampOf = function () { return A.nowLabel(); };
+  /* actions are stamped with the wall clock on D.today, as D.clock() stamps payroll, onboarding and hiring; A.now stays the rules clock */
+  var stampOf = function () { return D.clock ? D.clock() : A.nowLabel(); };
 
   /* HR corrects a check-in or check-out. change: { in?, out? } as 'HH:MM'. */
   A.correct = function (pid, k, change, reason, by) {
@@ -374,6 +380,8 @@
       if (!dec) return { word: 'Waiting on the payroll task', tone: 'warning', open: true, task: r.task };
       return { word: dec.status, tone: dec.tone || 'info', open: open, task: r.task, by: dec.by };
     }
+    /* once the run is locked, a pending request for a November day can no longer be decided: it shows closed, with the reason */
+    if (r.status === 'Pending' && A.isLocked() && r.date.slice(0, 7) === A.month) return { word: 'Closed: run locked', tone: '', open: false, closed: true, task: '', reason: A.lockedReason };
     return { word: r.status, tone: r.status === 'Approved' ? 'success' : r.status === 'Sent back' ? 'danger' : 'warning', open: r.status === 'Pending', task: '' };
   };
   A.changeText = function (r) {

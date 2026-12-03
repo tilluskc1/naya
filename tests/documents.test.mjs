@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const load = () => {
   const w = {};
-  for (const f of ['app/data.js', 'app/modules/onboarding.data.js', 'app/modules/documents.data.js']) vm.runInNewContext(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), { window: w });
+  for (const f of ['app/data.js', 'app/modules/hiring.data.js', 'app/modules/onboarding.data.js', 'app/modules/documents.data.js']) vm.runInNewContext(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), { window: w });
   return w.NayaData;
 };
 const find = (D, person, title) => D.docs.all().find(d => d.person === person && d.title === title);
@@ -214,4 +214,54 @@ test('requests() is a copy: callers cannot change the store', () => {
   const D = load(), X = D.docs, n = X.requests().length;
   X.requests().push({ id: 'x' }); X.requests().length = 0;
   assert.equal(X.requests().length, n);
+});
+
+test('offer and appointment letters state PF, ESI and professional tax from the payroll rules, with Annexure A', () => {
+  const D = load(), X = D.docs;
+  D.people.forEach(p => {
+    const g = X.generate('offer', p.id), s = D.payOf(p, '2026-11'), text = g.paras.join(' ');
+    const f = Object.fromEntries(g.fields.map(x => [x.label, x.value]));
+    const esi = p.salary.basic + p.salary.hra + p.salary.special <= 21000;
+    assert.equal(/ESI applies/.test(text), esi, p.id + ' ESI sentence');
+    assert.equal(/ESI does not apply/.test(text), !esi, p.id);
+    assert.ok(!/as per law/.test(text), 'no blanket statement');
+    assert.match(text, new RegExp('as per ' + p.ptState + ' rules'));
+    assert.match(text, /Provident fund applies/);
+    assert.equal(f.ESI.startsWith('Applies'), esi);
+    if (s) assert.equal(s.lines.some(l => l.c === 'ESI'), esi, 'the same rule payroll uses');
+    /* the annexure is the profile's salary structure and adds up to the CTC */
+    const a = g.annex; assert.equal(a[0].month, p.salary.basic); assert.equal(a[1].month, p.salary.hra); assert.equal(a[2].month, p.salary.special);
+    assert.equal(a[a.length - 1].year, D.ctcOf(p)); assert.equal(a[3].year + a[4].year, D.ctcOf(p));
+  });
+  assert.equal(X.generate('offer', 'arjun').fields.find(x => x.label === 'Professional tax').value, D.person.arjun.ptState);
+});
+
+test('a letter without pay cannot go out or be signed; it can once the agreed pay is recorded', () => {
+  const D = load(), X = D.docs, d = find(D, 'meenal-joshi', 'Appointment letter');
+  assert.match(X.generate('appointment', 'rohit-bansal').paras.join(' '), /Maharashtra rules/, 'a joiner with agreed pay gets the annexure and the state of the office');
+  const g = X.generate('appointment', 'meenal-joshi');
+  assert.ok(g.blocked && !g.annex); assert.equal(g.payRoute, 'onboarding-plan-meenal-joshi');
+  assert.ok(!g.paras.some(t => /Set when|annexure/i.test(t)), 'no pay sentence that points at a missing annexure');
+  assert.equal(X.sendForSignature('appointment', 'meenal-joshi').code, 'nopay');
+  assert.equal(X.sign(d.id, D.me.name, { attested: true }).code, 'nopay');
+  assert.equal(D.onboard.setPay('meenal-joshi', 0).error, 'ctc');
+  const r = D.onboard.setPay('meenal-joshi', 640000); assert.ok(r.ok);
+  const g2 = X.generate('appointment', 'meenal-joshi');
+  assert.ok(!g2.blocked); assert.equal(g2.annex[g2.annex.length - 1].year, 640000); assert.match(g2.paras.join(' '), /Karnataka rules/);
+  assert.ok(r.undo().ok); assert.ok(X.generate('appointment', 'meenal-joshi').blocked, 'undo takes the pay off again');
+  assert.ok(D.onboard.setPay('meenal-joshi', 640000).ok);
+  assert.ok(X.sign(d.id, D.me.name, { attested: true }).ok);
+});
+
+test('a joiner’s missing documents can be requested in one go, one request per document', () => {
+  const D = load(), X = D.docs;
+  const miss = X.missingFor('rohit-bansal');
+  assert.equal(miss.join(), 'aadhaar,bank,form124');
+  assert.equal(X.request({ people: ['rohit-bansal'], types: [], due: '2026-11-30', message: 'x' }).error.type, 'Choose at least one document.');
+  const msg = X.draftMessage(miss, ['rohit-bansal'], '2026-11-30');
+  assert.match(msg, /^Hi Rohit, please upload your .+, .+ and .+ in Naya by /);
+  const r = X.request({ people: ['rohit-bansal'], types: miss, due: '2026-11-30', message: msg }, D.me.name);
+  assert.ok(r.ok); assert.equal(r.requests.length, 3);
+  assert.equal(X.missingFor('rohit-bansal').length, 0, 'nothing left to ask for once requested');
+  assert.ok(r.undo().ok); assert.equal(X.missingFor('rohit-bansal').join(), miss.join(), 'undo withdraws all three');
 });

@@ -24,9 +24,13 @@
   var workday = function (iso) { return D.isWorkday ? D.isWorkday(iso) : [0, 6].indexOf(new Date(ms(iso)).getUTCDay()) < 0; };
   var prevWorkday = function (iso) { var k = iso, n = 0; while (!workday(k) && n++ < 14) k = addDays(k, -1); return k; };
   var nextWorkday = function (iso) { var k = iso, n = 0; while (!workday(k) && n++ < 14) k = addDays(k, 1); return k; };
+  /* k working days after (or before, when negative) a date; 0 is the date itself, moved back to a working day */
+  var addWorkdays = function (iso, k) { if (!k) return prevWorkday(iso); var d = iso, step = k < 0 ? -1 : 1, left = Math.abs(k); while (left > 0) { d = addDays(d, step); if (workday(d)) left--; } return d; };
 
   var O = D.onboard = { joiners: [], exits: [] };
-  O.label = label; O.addDays = addDays; O.diff = diff;
+  O.label = label; O.addDays = addDays; O.diff = diff; O.workday = workday; O.prevWorkday = prevWorkday; O.nextWorkday = nextWorkday; O.addWorkdays = addWorkdays;
+  /* the span a plan covers: its first and last due dates, which are always working days */
+  O.windowOf = function (rec) { var ds = []; (rec.plan || []).forEach(function (g) { g.items.forEach(function (it) { if (it.due) ds.push(it.due); }); }); ds.sort(); return ds.length ? { from: ds[0], to: ds[ds.length - 1] } : null; };
   O.GROUPS = ['HR', 'IT', 'Manager', 'New hire'];
   O.STAGES = ['Pre-boarding', 'First week', 'First month', 'Done'];
   O.DEPARTMENTS = ['Engineering', 'Design', 'Support', 'Sales', 'Operations', 'Finance', 'People', 'Leadership'];
@@ -97,7 +101,7 @@
 
   /* ---------- make a joiner ---------- */
   function make(f, seed) {
-    var j = { id: f.id, name: f.name, personId: f.personId || null, email: f.email || '', position: f.position, department: f.department, location: f.location, managerId: f.managerId, start: f.start, fromCandidate: !!f.fromCandidate, log: [] };
+    var j = { id: f.id, name: f.name, personId: f.personId || null, email: f.email || '', position: f.position, department: f.department, location: f.location, managerId: f.managerId, start: f.start, fromCandidate: !!f.fromCandidate, ctc: +f.ctc > 0 ? Math.round(+f.ctc) : null, log: [] };
     j.plan = buildPlan(j, seed);
     j.job = newJob(j);
     return j;
@@ -127,13 +131,14 @@
     });
     /* invented joiners with a start date still to come */
     var NEW = [
-      ['ananya-kulkarni', 'Ananya Kulkarni', 'Software engineer', 'Engineering', 'Bengaluru', 'rahul', '2026-11-25'],
-      ['rohit-bansal', 'Rohit Bansal', 'Key account manager', 'Sales', 'Pune', 'aman', '2026-12-01'],
-      ['meenal-joshi', 'Meenal Joshi', 'Support quality analyst', 'Support', 'Bengaluru', 'divya', '2026-12-07'],
-      ['farhan-qadri', 'Farhan Qadri', 'Accountant', 'Finance', 'Bengaluru', 'rohit', '2026-12-14']
+      /* the last column is the annual CTC agreed at offer; Meenal Joshi's is not on record yet, so her letters wait for it */
+      ['ananya-kulkarni', 'Ananya Kulkarni', 'Software engineer', 'Engineering', 'Bengaluru', 'rahul', '2026-11-25', 1800000],
+      ['rohit-bansal', 'Rohit Bansal', 'Key account manager', 'Sales', 'Pune', 'aman', '2026-12-01', 1100000],
+      ['meenal-joshi', 'Meenal Joshi', 'Support quality analyst', 'Support', 'Bengaluru', 'divya', '2026-12-07', null],
+      ['farhan-qadri', 'Farhan Qadri', 'Accountant', 'Finance', 'Bengaluru', 'rohit', '2026-12-14', 960000]
     ];
     NEW.forEach(function (n, i) {
-      var j = make({ id: n[0], name: n[1], email: slug(n[1]).replace(/-/g, '.') + '@example.com', position: n[2], department: n[3], location: n[4], managerId: n[5], start: n[6], fromCandidate: false }, seedDone(i === 0 ? ['Order and set up the laptop', 'Create email and chat accounts', 'Write the 30-60-90 day plan'] : []));
+      var j = make({ id: n[0], name: n[1], email: slug(n[1]).replace(/-/g, '.') + '@example.com', position: n[2], department: n[3], location: n[4], managerId: n[5], start: n[6], ctc: n[7], fromCandidate: false }, seedDone(i === 0 ? ['Order and set up the laptop', 'Create email and chat accounts', 'Write the 30-60-90 day plan'] : []));
       log(j, D.me.name, 'added ' + first(n[1]) + ' to onboarding', 'Offer accepted', 'person'); j.log[0].iso = addDays(n[6], -24); j.log[0].when = label(addDays(n[6], -24));
       if (i === 0) { seedJob(j, 'waiting', ['welcome', 'laptop'], ['welcome']); log(j, 'Naya', 'drafted the welcome email and the laptop request', 'Nothing was sent. ' + D.me.name + ' sent the welcome email.', 'naya'); }
       O.joiners.push(j);
@@ -214,7 +219,7 @@
   O.addJoiner = function (f, by) {
     var err = O.validate(f); if (Object.keys(err).length) return { error: err };
     var id = slug(f.name), k = 1; while (O.joinerById(id) || personOf(id)) { k++; id = slug(f.name) + '-' + k; }
-    var j = make({ id: id, name: String(f.name).trim().replace(/\s+/g, ' '), email: String(f.email).trim().toLowerCase(), position: String(f.position).trim(), department: f.department, location: f.location, managerId: f.managerId, start: f.start, fromCandidate: !!f.fromCandidate });
+    var j = make({ id: id, name: String(f.name).trim().replace(/\s+/g, ' '), email: String(f.email).trim().toLowerCase(), position: String(f.position).trim(), department: f.department, location: f.location, managerId: f.managerId, start: f.start, ctc: f.ctc, fromCandidate: !!f.fromCandidate });
     log(j, by || D.me.name, 'added ' + first(j.name) + ' to onboarding', f.fromCandidate ? 'Hired through Hiring' : 'Added by hand', 'person');
     O.joiners.push(j);
     return { joiner: j };
@@ -258,7 +263,7 @@
     O.joiners.splice(idx, 1);
     if (c && c.onboarding) {
       c.onboarding = null;
-      if (c.activity) { line = { at: D.today + 'T09:00', who: by || D.me.name, what: 'Removed the onboarding plan' }; c.activity.unshift(line); }
+      if (c.activity) { line = { at: D.hiring && D.hiring.stamp ? D.hiring.stamp() : D.today + 'T09:00', who: by || D.me.name, what: 'Removed the onboarding plan' }; c.activity.unshift(line); }
     }
     return { ok: true, joiner: j, candidate: c, undo: function () {
       if (O.joinerById(id)) return { error: 'changed', message: 'Someone with this id is in onboarding again. Nothing was undone.' };
@@ -268,17 +273,27 @@
       return { ok: true };
     } };
   };
-  /* called by the Hiring area when a candidate is hired: c = { name, position, department, location, managerId, joinDate, email, fromCandidate } */
+  /* ---------- pay agreed at offer: the annual CTC a joiner's letters carry until payroll has the profile ---------- */
+  O.payProblem = function (v) { var n = +v; return !(n > 0) ? 'Enter the annual CTC in lakh, for example 9.6.' : n < 1e5 ? 'Check the amount. Enter the annual CTC in lakh, for example 9.6.' : n > 3e7 ? 'Check the amount. ₹300 L a year is the most Naya accepts.' : ''; };
+  O.setPay = function (id, ctc, by) {
+    var j = O.joinerById(id); if (!j) return { error: 'gone', message: 'This joiner is not in onboarding any more.' };
+    if (j.personId) return { error: 'employee', message: j.name + ' is already an employee. Change pay on the profile, under Compensation.' };
+    var bad = O.payProblem(ctc); if (bad) return { error: 'ctc', message: bad };
+    var prev = j.ctc; j.ctc = Math.round(+ctc);
+    log(j, by || D.me.name, prev ? 'changed the agreed annual CTC' : 'recorded the annual CTC agreed at offer', 'Letters for ' + first(j.name) + ' now carry the pay breakdown.', 'person'); var line = j.log[0];
+    return { ok: true, joiner: j, undo: function () { if (j.ctc !== Math.round(+ctc)) return { error: 'changed', message: 'The pay changed again since. Nothing was undone.' }; j.ctc = prev; var i = j.log.indexOf(line); if (i > -1) j.log.splice(i, 1); return { ok: true }; } };
+  };
+  /* called by the Hiring area when a candidate is hired: c = { name, position, department, location, managerId, joinDate, email, fromCandidate, ctc } */
   O.startFromCandidate = function (c) {
     c = c || {};
     var start = nextWorkday(c.joinDate && c.joinDate >= D.today ? c.joinDate : addDays(D.today, 14));
     var j = O.addJoiner({ name: c.name || 'New joiner', email: c.email || (slug(c.name || 'new-joiner').replace(/-/g, '.') + '@example.com'), position: c.position || 'To be confirmed', department: O.DEPARTMENTS.indexOf(c.department) > -1 ? c.department : 'Operations',
-      location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, fromCandidate: true }, 'Naya');
+      location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, ctc: c.ctc, fromCandidate: true }, 'Naya');
     var cid = typeof c.fromCandidate === 'string' ? c.fromCandidate : null;
     if (j.joiner) { j.joiner.candidateId = cid; if (c.joinDate && c.joinDate < D.today) log(j.joiner, 'Naya', 'moved the start date to ' + label(start), 'The date in the offer had passed.', 'naya'); return j.joiner; }
     /* the candidate has an email or name that already exists: keep the hire, drop the clash */
     var again = O.addJoiner({ name: c.name || 'New joiner', email: slug(c.name || 'joiner') + '.' + (O.joiners.length + 1) + '@example.com', position: c.position || 'To be confirmed', department: O.DEPARTMENTS.indexOf(c.department) > -1 ? c.department : 'Operations',
-      location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, fromCandidate: true }, 'Naya');
+      location: O.LOCATIONS.indexOf(c.location) > -1 ? c.location : 'Bengaluru', managerId: personOf(c.managerId) ? c.managerId : 'divya', start: start, ctc: c.ctc, fromCandidate: true }, 'Naya');
     if (again.joiner) again.joiner.candidateId = cid;
     if (again.joiner && c.joinDate && c.joinDate < D.today) log(again.joiner, 'Naya', 'moved the start date to ' + label(start), 'The date in the offer had passed.', 'naya');
     return again.joiner || null;
@@ -344,12 +359,12 @@
     log(j, by || job.waitOn, 'confirmed the tools for ' + first(j.name), 'Recorded by ' + D.me.name + '.', 'person'); return { ok: true, i: i };
   };
   /* drafts: the text is written from the joiner's details; edits are kept until sent */
-  var dayAt = function (j, off, time, what, mins) { return label(addDays(j.start, off)) + ', ' + time + '  ' + what + ' (' + mins + ' min)'; };
+  var dayAt = function (j, off, time, what, mins) { return label(addWorkdays(j.start, off)) + ', ' + time + '  ' + what + ' (' + mins + ' min)'; };
   O.draftOf = function (j, key) {
     var f = first(j.name), mgr = nameOf(j.managerId) || 'your manager', hr = first(D.me.name), start = label(j.start);
     var d = {
       welcome: { title: 'Welcome email', to: j.email || 'No email on file', via: 'Email from ' + D.me.name, text: 'Hi ' + f + ',\n\nWelcome to Meridian India. We are glad you are joining us as ' + j.position + ' in ' + j.department + ' on ' + start + '.\n\nPlease come to the ' + j.location + ' office by 9:30 am. ' + mgr + ' will meet you at reception, and your laptop and ID card will be ready.\n\nBefore then, please upload your Aadhaar, PAN and bank proof in Naya so your first salary is not delayed.\n\nSee you soon,\n' + hr },
-      laptop: { title: 'Laptop request', to: 'IT desk', via: 'Request', text: 'Laptop for ' + j.name + ', ' + j.position + ', ' + j.department + ' (' + j.location + ').\nNeeded by ' + label(addDays(j.start, -1)) + '. Standard build, charger and ID card for ' + start + '.' },
+      laptop: { title: 'Laptop request', to: 'IT desk', via: 'Request', text: 'Laptop for ' + j.name + ', ' + j.position + ', ' + j.department + ' (' + j.location + ').\nNeeded by ' + label(addWorkdays(j.start, -1)) + '. Standard build, charger and ID card for ' + start + '.' },
       accounts: { title: 'Accounts request', to: 'IT desk', via: 'Request', text: 'Create accounts for ' + j.name + ' from ' + start + ': email, chat, shared drive for ' + j.department + '.\nManager: ' + mgr + '.' },
       meetings: { title: 'Day-one meetings', to: j.name + ', ' + mgr, via: '4 calendar invites', text: [dayAt(j, 0, '10:00', 'Welcome with ' + mgr, 30), dayAt(j, 0, '11:00', 'HR induction and policies with ' + D.me.name, 60), dayAt(j, 0, '14:00', 'Team lunch', 60), dayAt(j, 1, '11:00', 'Buddy session', 45)].join('\n') }
     }[key];

@@ -15,6 +15,8 @@
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); };
   var managers = function () { return D.people.filter(function (p) { return p.secRole === 'Manager' || p.secRole === 'HR User'; }); };
 
+  /* a date in a table: the year shows when it isn't this year */
+  var dateY = function (api, k) { return api.dayLabel(k) + (String(k).slice(0, 4) !== D.today.slice(0, 4) ? ' ' + String(k).slice(0, 4) : ''); };
   function stat(label, value, hint) { return '<div class="n-kpi"><dt class="n-kpi__label">' + esc(label) + '</dt><dd class="n-kpi__value">' + value + '</dd>' + (hint ? '<dd class="n-kpi__hint">' + esc(hint) + '</dd>' : '') + '</div>'; }
 
   /* "Starting this week" as O.counts() counts it: from today to Sunday of this week (weeks run Monday to Sunday) */
@@ -35,7 +37,7 @@
         { k: 'name', label: 'Person', fixed: true, fmt: function (j) { return '<button type="button" class="n-tb__person" data-mact="plan" data-v="' + esc(j.id) + '">' + api.avatar(personOf(j), 'n-avatar--sm') + '<span>' + esc(j.name) + '</span></button>'; } },
         { k: 'position', label: 'Role', filter: true },
         { k: 'manager', label: 'Manager', filter: true, get: function (j) { return mgrName(j.managerId); } },
-        { k: 'start', label: 'Start date', fmt: function (j) { return esc(api.dayLabel(j.start)); }, csv: function (j) { return j.start; }, find: function (j) { return api.dayLabel(j.start) + ' ' + j.start; } },
+        { k: 'start', label: 'Start date', fmt: function (j) { return esc(dateY(api, j.start)); }, csv: function (j) { return j.start; }, find: function (j) { return dateY(api, j.start) + ' ' + j.start; } },
         { k: 'stage', label: 'Stage', filter: true, get: function (j) { return O.stageOf(j); }, fmt: function (j) { return api.badge(O.stageOf(j), STAGE_TONE[O.stageOf(j)]); } },
         { k: 'progress', label: 'Progress', get: function (j) { return O.progressOf(j).pct; }, fmt: function (j) { var p = O.progressOf(j); return esc(p.done + ' of ' + p.total + ' tasks'); }, csv: function (j) { var p = O.progressOf(j); return p.done + ' of ' + p.total; } },
         { k: 'blocked', label: 'Blocked on', get: function (j) { var b = O.blockedOn(j); return b ? b.who : 'Nothing'; }, fmt: function (j) { var b = O.blockedOn(j); return b ? '<span class="ob-block"><b>' + esc(b.who) + '</b><small>' + esc(b.what) + '</small></span>' : '<span class="n-muted">Nothing</span>'; }, csv: function (j) { var b = O.blockedOn(j); return b ? b.who + ': ' + b.what : ''; } }
@@ -54,7 +56,7 @@
         { k: 'role', label: 'Role', filter: true, get: function (e) { return D.person[e.id].position; } },
         { k: 'reason', label: 'Reason' },
         { k: 'notice', label: 'Notice period', get: function (e) { return e.notice + ' days'; } },
-        { k: 'lwd', label: 'Last working day', fmt: function (e) { return esc(api.dayLabel(e.lwd)) + ' ' + api.badge(e.lwdStatus, e.lwdStatus === 'Confirmed' ? 'success' : 'warning'); }, csv: function (e) { return e.lwd + ' ' + e.lwdStatus; }, find: function (e) { return api.dayLabel(e.lwd) + ' ' + e.lwd + ' ' + e.lwdStatus; } },
+        { k: 'lwd', label: 'Last working day', fmt: function (e) { return esc(dateY(api, e.lwd)) + ' ' + api.badge(e.lwdStatus, e.lwdStatus === 'Confirmed' ? 'success' : 'warning'); }, csv: function (e) { return e.lwd + ' ' + e.lwdStatus; }, find: function (e) { return api.dayLabel(e.lwd) + ' ' + e.lwd + ' ' + e.lwdStatus; } },
         { k: 'progress', label: 'Exit tasks', get: function (e) { return O.progressOf(e).pct; }, fmt: function (e) { var p = O.progressOf(e); return esc(p.done + ' of ' + p.total + ' done'); }, csv: function (e) { var p = O.progressOf(e); return p.done + ' of ' + p.total; } }
       ] });
     return tiles + '<section class="n-plate ob-table" aria-label="Exits">' + table + '</section>';
@@ -67,7 +69,8 @@
     return '<section class="n-plate ob-sum" aria-label="Joiner summary"><div class="ob-sum__top"><div class="ob-sum__who">' + api.avatar(personOf(j), '') + '<p class="n-muted">' + esc(j.position) + ' · ' + esc(j.department) + ' · ' + esc(j.location) + '</p></div>' +
       '<div class="ob-sum__tags">' + api.badge(s, STAGE_TONE[s]) + (j.fromCandidate ? api.badge('Hired through Hiring', 'plain') : '') + (j.personId ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="person-' + esc(j.personId) + '">Open profile</button>' : '<button type="button" class="n-btn n-btn--ghost n-btn--sm" data-mact="remove" id="ob-remove" aria-haspopup="dialog">Remove plan</button>') + '</div></div>' +
       '<dl class="n-dl n-dl--grid"><div><dt>Starts</dt><dd>' + esc(api.dayLabel(j.start)) + ', ' + startNote + '</dd></div><div><dt>Manager</dt><dd>' + esc(mgrName(j.managerId)) + '</dd></div><div><dt>Email</dt><dd>' + esc(j.email || 'Not set') + '</dd></div>' +
-      '<div><dt>Blocked on</dt><dd>' + (b ? esc(b.who) + ': ' + esc(b.what) : 'Nothing') + '</dd></div></dl>' +
+      '<div><dt>Blocked on</dt><dd>' + (b ? esc(b.who) + ': ' + esc(b.what) : 'Nothing') + '</dd></div>' +
+      (j.personId ? '' : '<div><dt>Annual CTC agreed at offer</dt><dd class="ob-pay">' + (j.ctc ? esc(api.money(j.ctc)) : '<span>Not on record. Letters wait for it.</span>') + '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-mact="pay" id="ob-pay" aria-haspopup="dialog">' + (j.ctc ? 'Change pay' : 'Record pay') + '</button></dd></div>') + '</dl>' +
       '<div data-prog>' + progress(per, O.overdueOf(j).length) + '</div></section>';
   }
   function progress(per, late) {
@@ -76,9 +79,9 @@
 
   function docsPlate(api, j) {
     var docs = D.docs ? D.docs.ofPerson(O.keyOf(j)) : [], open = docs.filter(function (d) { return d.status === 'Not submitted' || d.status === 'Needs check'; }).length;
-    return '<section class="n-plate" aria-labelledby="ob-docs"><div class="psec__top"><h2 class="psec__h" id="ob-docs">Documents to collect</h2>' + (open ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="documents-requests">Request documents</button>' : '') + '</div>' +
+    return '<section class="n-plate" aria-labelledby="ob-docs"><div class="psec__top"><h2 class="psec__h" id="ob-docs">Documents to collect</h2>' + (open ? '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="documents-request-' + esc(O.keyOf(j)) + '" aria-haspopup="dialog">Request documents</button>' : '') + '</div>' +
       (docs.length ? '<ul class="n-entries">' + docs.map(function (d) {
-        var w = D.docs.waitingOn(d), sub = d.status === 'Waiting for signature' && w ? 'Waiting for ' + w.name : d.date ? d.category + ' · ' + api.dayLabel(d.date) : d.category;
+        var w = D.docs.waitingOn(d), sub = d.status === 'Waiting for signature' && w ? 'Waiting for ' + w.name : d.date ? d.category + ' · ' + dateY(api, d.date) : d.category;
         return '<li><button type="button" class="n-entry" data-go="documents-doc-' + esc(d.id) + '"><span class="n-entry__t">' + esc(d.title) + '<small class="n-entry__s">' + esc(sub) + '</small></span>' + api.badge(d.status, DOC_TONE(d.status)) + '</button></li>';
       }).join('') + '</ul>' : api.nEmpty('No documents yet', 'Documents appear here once the employee record exists.')) + '</section>';
   }
@@ -96,9 +99,9 @@
     var j = O.joinerById(id);
     if (!j) return '<section class="screen" aria-label="Joiner">' + api.head('Joiner not found', '', { back: true }) + api.nEmpty('This joiner is not in onboarding', 'They may have been removed. Go back to the list.') + '</section>';
     var groups = j.plan.map(function (g, gi) { return '<div class="n-checklist ob-cl" id="cl-' + esc(j.id) + '-' + gi + '" data-gi="' + gi + '"></div>'; }).join('');
-    var start = api.dayLabel(j.start);
+    var start = dateY(api, j.start), win = O.windowOf(j);
     return '<section class="screen screen--onboard" aria-label="Joiner plan">' + api.head(j.name, 'Starts ' + start + ' · ' + j.position, { back: true }) + summary(api, j) +
-      '<div class="cols"><div class="col-main"><section aria-labelledby="ob-plan"><h2 class="psec__h" id="ob-plan">Plan by owner</h2><p class="psec__p muted">Due dates count from the start date: ' + esc(api.dayLabel(O.addDays(j.start, -10))) + ' to ' + esc(api.dayLabel(O.addDays(j.start, 30))) + '. Tick a task to record who did it and when. Drag the grip or use Move up and Move down to reorder.</p><div class="ob-groups">' + groups + '</div></section></div>' +
+      '<div class="cols"><div class="col-main"><section aria-labelledby="ob-plan"><h2 class="psec__h" id="ob-plan">Plan by owner</h2><p class="psec__p muted">' + (win ? 'Due dates count from the start date and fall on working days: ' + esc(dateY(api, win.from)) + ' to ' + esc(dateY(api, win.to)) + '. ' : '') + 'Tick a task to record who did it and when. Drag the grip or use Move up and Move down to reorder.</p><div class="ob-groups">' + groups + '</div></section></div>' +
       '<div class="col-side"><div class="ob-job" data-job aria-label="Naya welcome kit job"></div><div data-drafts>' + draftsPlate(api, j) + '</div>' + docsPlate(api, j) +
       '<section class="n-plate" aria-labelledby="ob-log"><h2 class="psec__h" id="ob-log">What happened</h2><ol class="ob-log" data-log aria-label="Activity on this joiner"></ol></section></div></div></section>';
   }
@@ -110,7 +113,7 @@
     var per = O.progressOf(e), conf = e.lwdStatus === 'Confirmed', lv = O.leaveBalance(e), ms = api.ms;
     var sum = '<section class="n-plate ob-sum" aria-label="Exit summary"><div class="ob-sum__top"><div class="ob-sum__who">' + api.avatar(p, '') + '<p class="n-muted">' + esc(p.position) + ' · ' + esc(p.department) + ' · reports to ' + esc(mgrName(p.managerId)) + '</p></div>' +
       '<div class="ob-sum__tags">' + api.badge(conf ? 'Last day confirmed' : 'Last day not confirmed', conf ? 'success' : 'warning') + (conf ? '' : '<button type="button" class="n-btn n-btn--primary" data-mact="lwd" id="lwd-btn">Confirm last working day</button>') + '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-go="person-' + esc(p.id) + '">Open profile</button></div></div>' +
-      '<dl class="n-dl n-dl--grid"><div><dt>Resigned</dt><dd>' + esc(api.dayLabel(e.resigned)) + '</dd></div><div><dt>Notice period</dt><dd>' + e.notice + ' days</dd></div><div><dt>Last working day</dt><dd>' + esc(api.dayLabel(e.lwd)) + ' ' + e.lwd.slice(0, 4) + '</dd></div><div><dt>Reason</dt><dd>' + esc(e.reason) + '</dd></div></dl><div data-prog>' + progress(per, O.overdueOf(e).length) + '</div></section>';
+      '<dl class="n-dl n-dl--grid"><div><dt>Resigned</dt><dd>' + esc(dateY(api, e.resigned)) + '</dd></div><div><dt>Notice period</dt><dd>' + e.notice + ' days</dd></div><div><dt>Last working day</dt><dd>' + esc(dateY(api, e.lwd)) + '</dd></div><div><dt>Reason</dt><dd>' + esc(e.reason) + '</dd></div></dl><div data-prog>' + progress(per, O.overdueOf(e).length) + '</div></section>';
     var groups = e.plan.map(function (g, gi) { return '<div class="n-checklist ob-cl" id="cl-x-' + esc(e.id) + '-' + gi + '" data-gi="' + gi + '"></div>'; }).join('');
     var ff = '<section class="n-plate" aria-labelledby="ob-ff"><h2 class="psec__h" id="ob-ff">Full and final settlement</h2><p class="psec__p">It goes into the <b>December payroll run</b>, paid with December salary. Naya works out pay up to ' + esc(api.dayLabel(e.lwd)) + ', leave encashment and any notice recovery inside that run.</p>' +
       '<dl class="n-dl"><div><dt>Earned leave on record</dt><dd>' + lv + ' days</dd></div><div><dt>Notice served</dt><dd>' + Math.max(0, Math.min(e.notice, O.diff(e.resigned, D.today))) + ' of ' + e.notice + ' days</dd></div></dl>' +
@@ -140,11 +143,19 @@
 
   /* ---------- dialogs ---------- */
   function addJoinerDialog(api) {
-    var ms = api.ms, v = ms.form || { name: '', email: '', position: '', department: 'Engineering', location: 'Bengaluru', managerId: 'rahul', start: O.addDays(D.today, 14) }, e = ms.err || {};
+    var ms = api.ms, v = ms.form || { name: '', email: '', position: '', department: 'Engineering', location: 'Bengaluru', managerId: 'rahul', start: O.nextWorkday(O.addDays(D.today, 14)) }, e = ms.err || {};
     var body = '<div class="n-dialog__body"><div class="n-form-grid">' + api.field('name', 'Full name', 'text', v.name, { required: true, error: e.name, attrs: ' autocomplete="off"' }) + api.field('email', 'Email', 'email', v.email, { required: true, error: e.email, hint: 'Where the welcome email goes.', attrs: ' autocomplete="off"' }) +
       api.field('position', 'Role', 'text', v.position, { required: true, error: e.position }) + api.field('department', 'Department', 'select', v.department, { options: O.DEPARTMENTS, error: e.department }) + api.field('location', 'Office', 'select', v.location, { options: O.LOCATIONS, error: e.location }) +
       api.field('managerId', 'Manager', 'select', v.managerId, { options: managers().map(function (m) { return [m.id, m.name]; }), error: e.managerId }) + api.field('start', 'Start date', 'date', v.start, { required: true, error: e.start, hint: 'Tasks get due dates from this day.' }) + '</div></div>';
     return api.dialog('Add joiner', '<form data-mform="addjoiner" novalidate>' + body + api.formFoot('Add joiner') + '</form>');
+  }
+  function payDialog(api) {
+    var j = O.joinerById(api.ms.ctx); if (!j) return '';
+    var v = api.ms.payVal != null ? api.ms.payVal : j.ctc ? String(Math.round(j.ctc / 1e4) / 10) : '';
+    var body = '<div class="n-dialog__body"><p>The annual cost to company agreed in ' + esc(first(j.name)) + '’s offer. The offer and appointment letters show it with the monthly breakdown that payroll uses, and they can be signed once it is on record.</p>' +
+      api.field('ctc', 'Annual CTC, in lakh', 'text', v, { required: true, error: api.ms.payErr, hint: 'For example 9.6 for ₹9,60,000 a year.', attrs: ' inputmode="decimal" autocomplete="off"' }) +
+      '<p class="n-note">' + api.icon('info', 'ic--sm') + '<span>Payroll is not changed. Pay starts from the employee profile created on the start date.</span></p></div>';
+    return api.dialog((j.ctc ? 'Change ' : 'Record ') + first(j.name) + '’s pay', '<form data-mform="setpay" novalidate>' + body + api.formFoot(j.ctc ? 'Save pay' : 'Record pay') + '</form>');
   }
   function reviewDialog(api) {
     var j = O.joinerById(api.ms.ctx), key = api.ms.key, d = j && O.draftOf(j, key); if (!d) return '';
@@ -170,7 +181,7 @@
   }
   function lwdDialog(api) {
     var e = O.exitById(api.ms.ctx), p = e && D.person[e.id]; if (!e) return '';
-    return api.dialog('Confirm ' + p.name + '’s last working day?', '<div class="n-dialog__body"><dl class="n-dl"><div><dt>Last working day</dt><dd>' + esc(api.dayLabel(e.lwd)) + ' ' + e.lwd.slice(0, 4) + '</dd></div><div><dt>Notice</dt><dd>' + e.notice + ' days from ' + esc(api.dayLabel(e.resigned)) + '</dd></div></dl>' +
+    return api.dialog('Confirm ' + p.name + '’s last working day?', '<div class="n-dialog__body"><dl class="n-dl"><div><dt>Last working day</dt><dd>' + esc(dateY(api, e.lwd)) + '</dd></div><div><dt>Notice</dt><dd>' + e.notice + ' days from ' + esc(api.dayLabel(e.resigned)) + '</dd></div></dl>' +
       '<ul class="ob-what"><li>' + esc(first(p.name)) + ' stays on payroll and in the app until this day.</li><li>The IT desk and ' + esc(mgrName(p.managerId)) + ' see the date and can plan asset return, access removal and handover.</li><li>Full and final settlement goes into the December payroll run. Payroll is not changed here.</li><li>Nobody is emailed. You issue the relieving letter from Documents.</li></ul><p class="n-note">' + api.icon('info', 'ic--sm') + '<span>You can undo this right after, and while the date is still ahead.</span></p></div>' +
       '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--secondary" data-mact="dclose">Cancel</button><button type="button" class="n-btn n-btn--primary" data-mact="lwd-yes">Confirm last working day</button></div>');
   }
@@ -244,7 +255,7 @@
     },
     overlay: function (api) {
       var d = api.ms.dialog; if (!d) return '';
-      return d === 'add' ? addJoinerDialog(api) : d === 'review' ? reviewDialog(api) : d === 'answer' ? answerDialog(api) : d === 'lwd' ? lwdDialog(api) : d === 'remove' ? removeDialog(api) : '';
+      return d === 'pay' ? payDialog(api) : d === 'add' ? addJoinerDialog(api) : d === 'review' ? reviewDialog(api) : d === 'answer' ? answerDialog(api) : d === 'lwd' ? lwdDialog(api) : d === 'remove' ? removeDialog(api) : '';
     },
     after: function (api, arg) {
       editor = null;
@@ -280,6 +291,7 @@
         ms.dialog = null; ms.ctx = null;
         api.rerender('.ob-sum'); api.toast('Last working day confirmed. Settlement goes into the December run.', 'Undo', function () { var u = r4.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Back to not confirmed.'); });
       }
+      else if (name === 'pay') { ms.dialog = 'pay'; ms.ctx = api.st.route.slice('onboarding-plan-'.length); ms.payVal = null; ms.payErr = null; ms.from = '#ob-pay'; api.focusNext(); api.render(); }
       else if (name === 'remove') { ms.dialog = 'remove'; ms.ctx = api.st.route.slice('onboarding-plan-'.length); ms.from = '#ob-remove'; api.focusNext(); api.render(); }
       else if (name === 'remove-yes') {
         /* the rule is enforced again here: the data layer refuses after the start date, with a done task or once something was sent */
@@ -307,6 +319,14 @@
         ms.dialog = null; ms.form = null; ms.err = null; var j = r.joiner;
         api.go('onboarding-plan-' + j.id);
         api.toast('Added ' + j.name + '. The standard plan has ' + O.tasksOf(j).length + ' tasks.', 'Undo', function () { var u = O.undoAdd(j.id); if (u && u.error) { api.toast(msgOf(u)); return; } if (api.st.route === 'onboarding-plan-' + j.id) api.go('onboarding-joiners'); else api.render(); api.toast('Removed ' + j.name + '.'); });
+      }
+      else if (name === 'setpay') {
+        var raw = val('ctc').replace(/,/g, ''), lakh = +raw, pj = O.joinerById(ms.ctx);
+        if (!pj) { ms.dialog = null; api.render(); api.toast('This joiner is not in onboarding any more. Nothing was saved.'); return; }
+        var rp = raw && lakh > 0 ? O.setPay(pj.id, Math.round(lakh * 1e5), D.me.name) : { error: 'ctc', message: O.payProblem(0) };
+        if (rp.error) { if (rp.error !== 'ctc') { api.toast(msgOf(rp)); return; } ms.payVal = raw; ms.payErr = rp.message; api.render(); api.refocus('form[data-mform="setpay"] [aria-invalid="true"]'); return; }
+        ms.dialog = null; ms.payVal = null; ms.payErr = null; api.rerender('#ob-pay');
+        api.toast('Recorded ' + first(pj.name) + '’s pay. The letters now carry it.', 'Undo', function () { var u = rp.undo(); if (u && u.error) { api.toast(msgOf(u)); return; } api.render(); api.toast('Pay taken off again.'); });
       }
       else if (name === 'senddraft') {
         var jid = ms.ctx, key = ms.key, sj = O.joinerById(jid), sd = sj && O.draftOf(sj, key);
