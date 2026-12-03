@@ -46,7 +46,8 @@ Grids (owner request 1 Dec 2026, one standard everywhere): every table (NayaTabl
 compact), 12px side padding, 14px text and 96px minimum columns; every tile grid (stats, time-off cards, report KPIs, directory
 cards) uses a 16px gap and 20px tile padding; panel grids use a 16 to 24px gap. Never restyle a table or tile per screen.
 Visual regression: `npm run visual` renders the 11 shell routes in 4 looks/widths and diffs against `tests/visual/golden`, checks the area
-routes (`AREAS` in `tests/visual/visual.mjs`) by pixel hash; it also checks every
+routes (`AREAS` in `tests/visual/visual.mjs`) against 16px-cell colour fingerprints in `golden/areas.json` (exact hashes flaked: glass
+blur rounds edge pixels by one level between runs); it also checks every
 section of `library.html` and `foundations.html` against pixel hashes in `golden/pages.json` (a changed section lands in `tests/visual/out`);
 `npm run visual -- --update` rewrites the goldens after you have looked at the diffs. Profile photos: `app/img/people/<id>.jpg`
 (AI-generated faces supplied by the owner), set in `data.js` (`PHOTO`); only faces that fit the person's name, gender and age.
