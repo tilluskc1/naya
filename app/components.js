@@ -21,14 +21,16 @@
   var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
   /* ---------- toasts ---------- */
-  function toast(msg, action) {
+  /* toast(msg) or toast(msg, actionLabel, onAction): the action button calls onAction (e.g. a real undo). At most 3 stay on screen. */
+  function toast(msg, action, onAction) {
     var region = $('#n-toasts');
     if (!region) { region = document.createElement('div'); region.id = 'n-toasts'; region.className = 'n-toasts'; region.setAttribute('role', 'status'); region.setAttribute('aria-live', 'polite'); document.body.appendChild(region); }
     var t = document.createElement('div'); t.className = 'n-toast';
     t.innerHTML = '<span>' + esc(msg) + '</span>' + (action ? '<button type="button">' + esc(action) + '</button>' : '');
     region.appendChild(t);
-    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () { t.remove(); toast('Undone'); });
-    setTimeout(function () { t.remove(); }, 4200);
+    var b = t.querySelector('button'); if (b) b.addEventListener('click', function () { t.remove(); if (typeof onAction === 'function') onAction(); else toast('Undone'); });
+    while (region.children.length > 3) region.removeChild(region.firstChild);
+    setTimeout(function () { t.remove(); }, action ? 8000 : 4200);
   }
 
   /* ---------- overlays: dialog, drawer, palette ---------- */
