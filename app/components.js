@@ -579,21 +579,31 @@
       var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
       /* the name is built from the visible text (aria-labelledby lists the text spans of the node and of its team in screen order, never the avatar initials), so it always contains what is shown inside the item */
       return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
-        '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
-          '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
-          '<span data-nm><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span>' +
-          (n.status ? '<span data-nm class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
+        ' <div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
+          '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + ' data-i="' + esc(initials) + '"></span>' +
+          '<span data-nm><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span> ' +
+          (n.status ? '<span data-nm class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span> ' : '') +
           (kids.length ? '<span data-nm class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
         '</div>' +
         (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
     }
     tree.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + node(cfg.root, 1, true) + '</ul>';
     var nmN = 0; Array.prototype.forEach.call(tree.querySelectorAll('[data-nm]'), function (x) { x.id = el.id + '-m' + (++nmN); });
-    Array.prototype.forEach.call(tree.querySelectorAll('[role="treeitem"]'), function (li) { li.setAttribute('aria-labelledby', Array.prototype.map.call(li.querySelectorAll('[data-nm]'), function (x) { return x.id; }).join(' ')); });
+    /* each item is named by the text spans it shows (its own and those of any open team below it), so the name always holds what is on screen */
+    function relabel() {
+      Array.prototype.forEach.call(tree.querySelectorAll('[role="treeitem"]'), function (li) {
+        var ids = Array.prototype.filter.call(li.querySelectorAll('[data-nm]'), function (x) {
+          for (var p = x.closest('[role="treeitem"]'); p && p !== li; p = p.parentNode.closest('[role="treeitem"]')) { var q = p.parentNode.closest('[role="treeitem"]'); if (q && q.getAttribute('aria-expanded') === 'false') return false; }
+          return true;
+        }).map(function (x) { return x.id; });
+        li.setAttribute('aria-labelledby', ids.join(' '));
+      });
+    }
+    relabel();
     var items = function () { return Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { var p = li.parentNode.closest('[role="treeitem"]'); while (p) { if (p.getAttribute('aria-expanded') === 'false') return false; p = p.parentNode.closest('[role="treeitem"]'); } return true; }); };
     function focusItem(li) { tree.querySelectorAll('[role="treeitem"]').forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); }
     var firstItem = tree.querySelector('[role="treeitem"]'); firstItem.tabIndex = 0;
-    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); }
+    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); relabel(); }
     function centre(li) { var n = li.querySelector('.n-node'), r = n.getBoundingClientRect(), t = tree.getBoundingClientRect(); tree.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
     function open(li) { var person = byId[li.id]; if (!person || person.open) return; if (cfg.onOpen) cfg.onOpen(person); el.dispatchEvent(new CustomEvent('n-org-open', { bubbles: true, detail: { person: person } })); }
     tree.addEventListener('click', function (e) {
@@ -619,6 +629,7 @@
       var hit = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { return li.getAttribute('data-name').indexOf(q) > -1; })[0];
       if (!hit) { out.textContent = 'No one matches "' + find.value + '".'; return; }
       var p = hit.parentNode.closest('[role="treeitem"]'); while (p) { p.setAttribute('aria-expanded', 'true'); p = p.parentNode.closest('[role="treeitem"]'); }
+      relabel();
       hit.querySelector('.n-node').classList.add('is-hit'); hit.scrollIntoView({ block: 'nearest', inline: 'center' });
       out.textContent = 'Found ' + hit.querySelector('b').textContent + '.';
     });

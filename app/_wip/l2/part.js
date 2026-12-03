@@ -184,7 +184,7 @@
       h += '<div class="n-agent-top">' + badge(b[0], b[1]) + byNaya() + '</div>';
       h += '<h3 class="n-agent-title" id="' + id + '-t" tabindex="-1">' + esc(c.title) + '</h3>';
       if (c.affects) h += '<p class="n-agent-meta">' + esc(c.affects) + '</p>';
-      if (c.before != null || c.after != null) h += '<dl class="n-compare n-action__diff"><div><dt>' + esc(c.beforeLabel || 'Now') + '</dt><dd>' + esc(c.before) + '</dd></div><div><dt>' + esc(st.state === 'done' ? (c.afterDoneLabel || 'Now') : (c.afterLabel || 'After you confirm')) + '</dt><dd>' + esc(c.after) + '</dd></div></dl>';
+      if (c.before != null || c.after != null) h += '<dl class="n-compare n-action__diff"><div><dt>' + esc(st.state === 'done' ? (c.beforeDoneLabel || 'Before') : (c.beforeLabel || 'Now')) + '</dt><dd>' + esc(c.before) + '</dd></div><div><dt>' + esc(st.state === 'done' ? (c.afterDoneLabel || 'Now') : (c.afterLabel || 'After you confirm')) + '</dt><dd>' + esc(c.after) + '</dd></div></dl>';
       if (st.text != null) {
         if (st.state === 'editing') h += '<div class="n-field"><label class="n-label" for="' + id + '-ta">' + esc(c.draftLabel || 'Draft') + '</label><textarea class="n-textarea" id="' + id + '-ta" rows="4" data-na="text">' + esc(st.text) + '</textarea></div>';
         else h += '<div class="n-field"><p class="n-agent-label" id="' + id + '-dl">' + esc(c.draftLabel || 'Draft') + '</p><p class="n-action__text" aria-labelledby="' + id + '-dl">' + esc(st.text) + '</p></div>';

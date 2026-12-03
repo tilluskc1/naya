@@ -27,12 +27,14 @@
 .n-agent-collapsed p{flex:1 1 12rem}
 .n-agent-collapsed .n-btn{margin-left:auto}
 
-/* source chip variants (the base chip is .n-source) */
+/* source chip variants (the base chip is .n-source; its pill is drawn by ::before) */
 .n-source__note{font-weight:var(--fw-regular)}
 .n-source__note::before{content:"·";margin-right:6px}
-.n-source--denied{background:var(--surface-3);color:var(--text);cursor:default}
+.n-source--denied{color:var(--text);cursor:default}
+.n-source--denied::before{background:var(--surface-3)}
 .n-source--denied:hover{text-decoration:none}
-.n-source--stale{background:var(--warning-bg);color:var(--warning-ink)}
+.n-source--stale{color:var(--warning-ink)}
+.n-source--stale::before{background:var(--warning-bg)}
 
 /* 1. streamed answer: lives inside .n-bubble */
 .n-answer{display:flex;flex-direction:column;gap:var(--s-3);min-width:0}
@@ -49,7 +51,8 @@
 
 /* 3-6. agent cards: solid plates, no border */
 .n-action,.n-approval,.n-agentrun,.n-agentfail{display:flex;flex-direction:column;gap:var(--s-4);min-width:0;padding:var(--s-5);border-radius:var(--r-xl);background:var(--surface);color:var(--text);box-shadow:var(--e-1)}
-.n-action .n-compare{margin-top:0}
+.n-action .n-compare{margin-top:0;gap:var(--s-2);grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr))}
+.n-action .n-compare > div{background:var(--surface-2)}
 .n-action .n-compare dd{font-weight:var(--fw-semibold)}
 .n-action__text{padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);color:var(--text-strong);font-size:var(--fs-md);white-space:pre-line;margin:0}
 .n-action .n-note,.n-agentfail .n-note{font-size:var(--fs-sm)}

@@ -309,48 +309,58 @@
   }
 
   /* ---------- 5. goal tree ----------
-     cfg: label, goals [{ id, title, owner, kind ('Company goal'), status ('not'|'on'|'off'|'done'), progress (0-100, leaves), children }]
-     A goal with children shows the average of its children (roll-up). Returns { setProgress(id, value) }. */
+     cfg: label, goals [{ id, title, owner, kind ('Company goal'), status ('not'|'on'|'off'|'done'), progress (0-100, leaves), children, open }]
+     A goal with children shows the average of its children (roll-up). Keyboard and fold/unfold as NayaOrg.
+     Built as a flat ARIA tree (aria-level, aria-setsize, aria-posinset) so each item's name is only its own row.
+     Returns { setProgress(id, value, status), roll(id) }. */
   var GSTATUS = { not: ['Not started', ''], on: ['On track', 'success'], off: ['Off track', 'danger'], done: ['Completed', 'info'] };
   function NayaGoals(el, cfg) {
-    var count = 0, focusId = null;
+    var focusId = null, base = el.id || 'goals';
     var roll = function (g) { return g.children && g.children.length ? Math.round(g.children.reduce(function (a, c) { return a + roll(c); }, 0) / g.children.length) : (g.progress || 0); };
-    function node(g, level) {
-      count++; if (g.id == null) g.id = 'g' + count; if (g.open == null) g.open = level === 1;
-      var kids = g.children || [], p = roll(g), st = GSTATUS[g.status] || GSTATUS.not, id = (el.id || 'goals') + '-' + g.id;
-      var sub = esc(g.owner) + (g.kind ? ' · ' + esc(g.kind) : '') + (kids.length ? ' · rolled up from ' + kids.length + (kids.length === 1 ? ' goal' : ' goals') : '');
-      return '<li role="treeitem" id="' + id + '" data-g="' + esc(g.id) + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + g.open + '"' : '') +
-        ' aria-label="' + esc(g.title + ', ' + sub + ', ' + st[0] + ', ' + pl + ' ' + p + '%') + '">' +
-        '<div class="n-goal" style="--lvl:' + (level - 1) + '" aria-hidden="true">' +
+    function walk(list, level, parent, hidden, out) {
+      list.forEach(function (g, i) {
+        if (g.id == null) g.id = 'g' + out.length; if (g.open == null) g.open = level === 1;
+        out.push({ g: g, level: level, pos: i + 1, size: list.length, parent: parent, hidden: hidden });
+        if (g.children && g.children.length) walk(g.children, level + 1, g, hidden || !g.open, out);
+      });
+      return out;
+    }
+    function row(x) {
+      var g = x.g, kids = g.children || [], p = roll(g), st = GSTATUS[g.status] || GSTATUS.not;
+      var sub = g.owner + (g.kind ? ' · ' + g.kind : ''), pl = kids.length ? 'Average of ' + kids.length + (kids.length === 1 ? ' goal' : ' goals') : 'Progress';
+      return '<li role="treeitem" id="' + base + '-' + esc(g.id) + '" data-g="' + esc(g.id) + '"' + (x.parent ? ' data-parent="' + esc(x.parent.id) + '"' : '') + ' tabindex="-1" aria-level="' + x.level + '" aria-setsize="' + x.size + '" aria-posinset="' + x.pos + '"' +
+        (kids.length ? ' aria-expanded="' + !!g.open + '"' : '') + (x.hidden ? ' hidden' : '') +
+        ' aria-label="' + esc(g.title + ', ' + g.owner + (g.kind ? ', ' + g.kind : '') + ', ' + st[0] + ', ' + pl + ' ' + p + '%') + '">' +
+        '<div class="n-goal" style="--lvl:' + (x.level - 1) + '" aria-hidden="true">' +
           '<span class="n-goal__toggle">' + (kids.length ? icon('chev-d', 'ic--sm') : '') + '</span>' +
-          '<span class="n-goal__main"><span class="n-avatar"' + (level > 1 ? ' data-tint="' + ((level % 3) + 1) + '"' : '') + '>' + esc(initials(g.owner)) + '</span><span><b>' + esc(g.title) + '</b><small>' + sub + '</small></span></span>' +
+          '<span class="n-goal__main"><span class="n-avatar"' + (x.level > 1 ? ' data-tint="' + ((x.level % 3) + 1) + '"' : '') + '>' + esc(initials(g.owner)) + '</span><span><b>' + esc(g.title) + '</b><small>' + esc(sub) + '</small></span></span>' +
           '<span class="n-badge' + (st[1] ? ' n-badge--' + st[1] : '') + '">' + st[0] + '</span>' +
-          '<span class="n-progress"><span class="n-progress__top"><span>' + (kids.length ? 'Roll-up' : 'Progress') + '</span><b>' + p + '%</b></span><span class="n-bar' + (st[1] === 'danger' ? ' n-bar--danger' : st[1] === 'info' ? ' n-bar--success' : '') + '"><i style="width:' + p + '%"></i></span></span>' +
-        '</div>' + (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1); }).join('') + '</ul>' : '') + '</li>';
+          '<span class="n-progress"><span class="n-progress__top"><span>' + pl + '</span><b>' + p + '%</b></span><span class="n-bar' + (st[1] === 'danger' ? ' n-bar--danger' : st[1] === 'info' ? ' n-bar--success' : '') + '"><i style="width:' + p + '%"></i></span></span>' +
+        '</div></li>';
     }
     function find(list, id) { for (var i = 0; i < list.length; i++) { if (String(list[i].id) === String(id)) return list[i]; var r = find(list[i].children || [], id); if (r) return r; } return null; }
-    function draw() {
-      count = 0;
-      el.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + cfg.goals.map(function (g) { return node(g, 1); }).join('') + '</ul>';
-      var f = focusId && $('[data-g="' + focusId + '"]', el); (f || $('[role="treeitem"]', el)).tabIndex = 0;
+    function draw(refocus) {
+      el.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + walk(cfg.goals, 1, null, false, []).map(row).join('') + '</ul>';
+      var f = focusId && $('[data-g="' + focusId + '"]:not([hidden])', el); f = f || $('[role="treeitem"]', el); f.tabIndex = 0;
+      if (refocus) f.focus();
     }
-    var visible = function () { return $$('[role="treeitem"]', el).filter(function (li) { var p = li.parentNode.closest('[role="treeitem"]'); while (p) { if (p.getAttribute('aria-expanded') === 'false') return false; p = p.parentNode.closest('[role="treeitem"]'); } return true; }); };
+    var visible = function () { return $$('[role="treeitem"]:not([hidden])', el); };
     function focusItem(li) { $$('[role="treeitem"]', el).forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); focusId = li.getAttribute('data-g'); }
-    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; var g = find(cfg.goals, li.getAttribute('data-g')); g.open = v == null ? li.getAttribute('aria-expanded') !== 'true' : v; li.setAttribute('aria-expanded', String(g.open)); }
-    el.addEventListener('click', function (e) { var r = e.target.closest('.n-goal'); if (!r) return; var li = r.parentNode; toggle(li); focusItem(li); });
+    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; var g = find(cfg.goals, li.getAttribute('data-g')); g.open = v == null ? !g.open : v; focusId = g.id; draw(true); }
+    el.addEventListener('click', function (e) { var r = e.target.closest('.n-goal'); if (!r) return; var li = r.parentNode; focusId = li.getAttribute('data-g'); if (li.hasAttribute('aria-expanded')) toggle(li); else focusItem(li); });
     el.addEventListener('keydown', function (e) {
       var li = e.target.closest('[role="treeitem"]'); if (!li || li !== e.target) return;
       var vis = visible(), i = vis.indexOf(li), exp = li.getAttribute('aria-expanded');
       if (e.key === 'ArrowDown' && i < vis.length - 1) { e.preventDefault(); focusItem(vis[i + 1]); }
       else if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); focusItem(vis[i - 1]); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); if (exp === 'false') toggle(li, true); else if (exp === 'true') focusItem($('[role="treeitem"]', li)); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); if (exp === 'true') toggle(li, false); else { var p = li.parentNode.closest('[role="treeitem"]'); if (p) focusItem(p); } }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); if (exp === 'false') toggle(li, true); else if (exp === 'true') focusItem(vis[i + 1]); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); if (exp === 'true') toggle(li, false); else { var p = li.getAttribute('data-parent'); if (p) focusItem($('[data-g="' + p + '"]', el)); } }
       else if (e.key === 'Home') { e.preventDefault(); focusItem(vis[0]); }
       else if (e.key === 'End') { e.preventDefault(); focusItem(vis[vis.length - 1]); }
       else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(li); }
     });
     draw();
-    return { setProgress: function (id, v, status) { var g = find(cfg.goals, id); if (!g) return; g.progress = v; if (status) g.status = status; var had = el.contains(document.activeElement); draw(); if (had && focusId) { var f = $('[data-g="' + focusId + '"]', el); if (f) f.focus(); } }, roll: function (id) { return roll(find(cfg.goals, id)); } };
+    return { setProgress: function (id, v, status) { var g = find(cfg.goals, id); if (!g) return; g.progress = v; if (status) g.status = status; draw(el.contains(document.activeElement)); }, roll: function (id) { return roll(find(cfg.goals, id)); } };
   }
 
   /* ---------- 6. 1:1 agenda and action items ----------
