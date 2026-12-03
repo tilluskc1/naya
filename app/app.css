@@ -27,11 +27,12 @@ body{background:var(--canvas);min-height:100vh;min-height:100dvh}
 .ring__ok{stroke:var(--ring-ok)}
 .ring__left{stroke:var(--ring-left);stroke-linecap:round}
 .ring text{fill:var(--canvas-ink);font:var(--fw-semibold) 12.5px var(--font)}
-.ring .ring__sub{font:var(--fw-medium) 8px var(--font)}
+.ring .ring__n{font:var(--fw-semibold) 20px var(--font-display)}
+.ring .ring__sub{font:var(--fw-medium) 11px var(--font)}
 
 /* ---------- stacked cards: back card, hero, peek row ---------- */
 .stack{--tuck:1.5rem;display:flex;flex-direction:column}
-.back-card,.peek{position:relative;z-index:0;margin:0 var(--s-5);display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:auto;border:0;background:var(--frost-bg);color:var(--text-strong);font-size:var(--fs-sm);font-weight:var(--fw-semibold);text-align:left;-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
+.back-card,.peek{position:relative;z-index:var(--z-base,0);margin:0 var(--s-5);display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:auto;border:0;background:var(--frost-bg);color:var(--text-strong);font-size:var(--fs-sm);font-weight:var(--fw-semibold);text-align:left;-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .back-card{min-height:calc(2.75rem + var(--tuck));padding:var(--s-3) var(--s-4) calc(var(--tuck) + var(--s-2));border-radius:var(--r-xl) var(--r-xl) 0 0}
 .peek{margin-top:calc(-1 * var(--tuck));min-height:calc(2.75rem + var(--tuck));padding:calc(var(--tuck) + var(--s-3)) var(--s-4) var(--s-3);border-radius:0 0 var(--r-xl) var(--r-xl)}
 .peek span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -40,7 +41,7 @@ body{background:var(--canvas);min-height:100vh;min-height:100dvh}
 [data-look="flat"] .back-card,[data-look="flat"] .peek{background:var(--container-bg);color:var(--container-ink)}
 [data-transparency="reduced"] .back-card,[data-transparency="reduced"] .peek{background:var(--surface-3)}
 
-.hero{position:relative;z-index:1;background:var(--frost-strong-bg);color:var(--text);border-radius:var(--r-2xl);padding:var(--s-6) var(--s-5);box-shadow:var(--frost-sheen),var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
+.hero{position:relative;z-index:var(--z-raised,1);background:var(--frost-strong-bg);color:var(--text);border-radius:var(--r-2xl);padding:var(--s-6) var(--s-5);box-shadow:var(--frost-sheen),var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .stack .hero{margin-top:calc(-1 * var(--tuck))}
 .eyebrow{font-size:var(--fs-sm);color:var(--text)}
 .hero h2{margin-top:var(--s-2);color:var(--text-strong);font:var(--fw-regular) 1.625rem/1.2 var(--font-display);letter-spacing:-0.01em}
@@ -145,7 +146,7 @@ a.linkbtn{display:inline-flex;align-items:center}
 .ptabs{scrollbar-width:none}
 
 /* ---------- bottom dock: floating frosted pill ---------- */
-.dock{position:sticky;bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));z-index:30;margin-top:auto;margin-bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));align-self:center;display:flex;gap:var(--s-1);padding:var(--s-1);border-radius:var(--r-pill);background:var(--frost-strong-bg);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
+.dock{position:sticky;bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));z-index:var(--z-dock,30);margin-top:auto;margin-bottom:calc(var(--s-3) + env(safe-area-inset-bottom,0px));align-self:center;display:flex;gap:var(--s-1);padding:var(--s-1);border-radius:var(--r-pill);background:var(--frost-strong-bg);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .dock__item{min-width:2.75rem;height:2.75rem;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
 .dock__item:hover{color:var(--text-strong)}
 .dock__item[aria-current="page"]{padding:0 var(--s-4);background:var(--feature-pill-bg);color:var(--feature-pill-ink);box-shadow:var(--e-1)}
@@ -467,3 +468,36 @@ a.linkbtn{display:inline-flex;align-items:center}
 /* preferences panel: identity line and a way out to all settings */
 .pop__who{margin:calc(-1 * var(--s-2)) 0 var(--s-3);font-size:var(--fs-sm);color:var(--text)}
 .pop__all{width:100%;margin-top:var(--s-3)}
+
+/* skip link: first focusable thing on the page */
+.skip{position:fixed;top:var(--s-2);left:var(--s-2);z-index:var(--z-toast,70);min-height:2.75rem;padding:0 var(--s-4);border:0;border-radius:var(--r-pill);background:var(--action);color:var(--on-action);font-weight:var(--fw-semibold);transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* phone: sizes that hold at 125% text (rem would grow past the 390px column) */
+@media (max-width:1023.98px){
+  .strip{padding:4px;gap:2px}
+  .month{padding:4px}
+  .month__dow,.month__grid{gap:1px}
+  .day,.mday{min-width:44px}
+  .dock{max-width:100%}
+  .dock__item{min-width:44px;height:44px;padding:0 var(--s-2)}
+  .dock__item[aria-current="page"]{padding:0 var(--s-3)}
+  .tocards{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4)}
+  .tocards > .tocard{padding:var(--s-4)}
+  .cal__bar>.n-seg{flex:1 1 100%}
+}
+.calfilt{display:flex;flex-direction:column;gap:var(--s-1);margin:var(--s-4) 0 0;border:0;padding:0}
+
+/* calendar: pending time off has a dashed edge, approved a solid one; hatching stays the time-off mark */
+.n-ev--pending{outline:1px dashed var(--ev);outline-offset:-1px}
+.n-ev--approved{outline:1px solid var(--ev);outline-offset:-1px}
+.month--web .mday{min-height:7.5rem}
+.month--web .mday__evs .n-ev{overflow:hidden}
+
+/* reports overview: period and export, a link from each chart to its table */
+.rep-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s-3)}
+.rep-period{display:flex;flex-direction:column;gap:var(--s-1);font-size:var(--fs-sm);color:var(--canvas-ink)}
+.rep-period .n-select{min-width:12rem}
+.rep-chart{display:flex;flex-direction:column;gap:var(--s-2);min-width:0}
+.rep-open{align-self:flex-start;gap:var(--s-1)}
+.app .n-seg button,.app .n-filter{min-width:2.75rem}
