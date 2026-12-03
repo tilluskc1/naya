@@ -46,7 +46,9 @@
     '<symbol id="ni-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>' +
     '<symbol id="ni-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>' +
     '<symbol id="ni-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>' +
+    '<symbol id="ni-grip" viewBox="0 0 24 24"><circle cx="9" cy="6.5" r="1.1"/><circle cx="15" cy="6.5" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="9" cy="17.5" r="1.1"/><circle cx="15" cy="17.5" r="1.1"/></symbol>' +
+    '<symbol id="ni-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>' +
     '</svg>';
-  window.NayaIcons = { names: ["alert", "back", "bell", "calendar", "card", "chat", "check", "chev", "chev-d", "chev-l", "chev-r", "columns", "down", "download", "edit", "file", "filter", "grid", "info", "leave", "list", "lock", "mail", "mic", "more", "next", "ok", "pause", "pay", "people", "phone", "play", "plus", "search", "send", "settings", "stop", "tasks", "today", "up", "upload", "user", "x"], mount: function () { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', S); } };
+  window.NayaIcons = { names: ["alert", "back", "bell", "calendar", "card", "chat", "check", "chev", "chev-d", "chev-l", "chev-r", "columns", "down", "download", "edit", "file", "filter", "grid", "grip", "info", "leave", "list", "lock", "mail", "mic", "minus", "more", "next", "ok", "pause", "pay", "people", "phone", "play", "plus", "search", "send", "settings", "stop", "tasks", "today", "up", "upload", "user", "x"], mount: function () { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', S); } };
   if (document.body) window.NayaIcons.mount(); else document.addEventListener('DOMContentLoaded', window.NayaIcons.mount);
 })();
