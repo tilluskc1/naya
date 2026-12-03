@@ -1131,6 +1131,9 @@
       return d ? d[1] : 'Today';
     }
     function render() {
+      rendering = true; try { renderNow(); } finally { rendering = false; }
+    }
+    function renderNow() {
       if (opts.hash && D.persist) D.persist.schedule(); /* every change ends in a render: save once things settle */
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = isHR() ? 'people' : 'me'; arg = ''; }
@@ -1140,7 +1143,8 @@
       var nav = dock();
       var dl = root.querySelector('.dock__list'), dlTop = dl ? dl.scrollTop : -1; /* the sidebar list keeps its scroll position across renders */
       root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (M && M.overlay && !st.drawer && !st.dialog ? M.overlay(mapi, arg) || '' : '') + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
-      dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; } }
+      dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; }
+        var cue = function () { var up = dl.scrollTop > 2, down = dl.scrollTop + dl.clientHeight < dl.scrollHeight - 2; dl.setAttribute('data-more', (up ? 'up ' : '') + (down ? 'down' : '')); }; dl.onscroll = cue; cue(); } /* the list fades where more areas are hidden */
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       if (name === 'chat') mountChat();
       if (M && M.after && !opts.inert) {
@@ -1157,6 +1161,13 @@
       if (pa) { var r1 = pt.getBoundingClientRect(), r2 = pa.getBoundingClientRect(); pt.scrollLeft += r2.left - r1.left - (r1.width - r2.width) / 2; }
       if (focusNext) { focusNext = false; var mo = M && (mapi.ms.dialog || mapi.ms.drawer); var h = root.querySelector(st.dialog || (mo && mapi.ms.dialog) ? '.n-dialog h2' : st.drawer || mo ? '.n-drawer h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
     }
+    /* the address follows the screen. A move inside the app adds a browser history entry, so Back and Forward step through pages,
+       tabs and detail pages; when the browser itself moved (Back, Forward, a typed address) the entry already exists. */
+    var fromHistory = false, rendering = false;
+    function setHash(r, keep) {
+      if (!opts.hash) return;
+      try { if (location.hash.slice(1) === r) return; if (keep) history.replaceState(null, '', '#' + r); else history.pushState(null, '', '#' + r); } catch (e) { /* hash optional */ }
+    }
     function go(target, push) {
       if (!target) return;
       var name = target.split('-')[0];
@@ -1164,8 +1175,9 @@
       if (name !== 'person') MODS.forEach(function (m) { st.mod[m.id].dialog = null; st.mod[m.id].drawer = null; });
       if (name === 'person') { st.drawer = target.slice(7); st.ptab = st.ptab || 'job'; if (st.route.indexOf('person-') === 0) st.route = 'people'; focusNext = true; render(); return; }
       if (push !== false && target !== st.route) st.back.push(st.route);
+      var Mg = modOf(name); if (Mg && target === name && Mg.state && st.mod[name]) st.mod[name].tab = Mg.state(D).tab; /* an area's own address opens its first tab */
       st.route = target; st.drawer = null; st.why = false; st.ap = false; focusNext = true;
-      if (opts.hash) { try { history.replaceState(null, '', '#' + target); } catch (e) { /* hash optional */ } }
+      setHash(target, fromHistory);
       render(); window.scrollTo(0, 0);
     }
     function toast(msg) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg); } /* library n-toasts: lives in <body>, so it survives re-renders */
@@ -1189,7 +1201,7 @@
         dialog: function (title, body, foot, cls) { return m2(dialog(title, body, foot, cls)); },
         formFoot: function (saveLabel) { return m2(formFoot(saveLabel)); },
         go: go, render: render, rerender: rerender, refocus: refocus,
-        route: function (r) { st.route = r; if (opts.hash) { try { history.replaceState(null, '', '#' + r); } catch (e) { /* hash optional */ } } }, /* name the current tab in the address without moving focus */
+        route: function (r) { st.route = r; setHash(r, rendering); }, /* name the current tab in the address without moving focus; a tab click adds a history entry, a correction made while rendering does not */
         toast: function (msg, actionLabel, fn) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn); else toast(msg); },
         focusNext: function () { focusNext = true; } };
       var api = Object.create(MAPI); api.ms = st.mod[M.id]; api.mod = M; return api;
@@ -1417,7 +1429,7 @@
     }
     if (opts.hash && D.persist) ['change', 'click'].forEach(function (ev) { root.addEventListener(ev, function () { D.persist.schedule(); }); }); /* changes that skip a render (a notification switch) */
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
-    if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });
+    if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) { fromHistory = true; try { go(h, true); } finally { fromHistory = false; } } });
     /* command palette (library n-palette): pages and people, Ctrl/Cmd+K or the sidebar Search button */
     if (window.NayaUI && window.NayaUI.init && typeof document !== 'undefined' && document.body && document.createElement && !document.getElementById('n-palette')) {
       var host = document.createElement('div');

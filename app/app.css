@@ -202,6 +202,10 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
   .dock>*{flex-shrink:0}
   .dock__list{display:flex;flex-direction:column;gap:var(--s-1);flex:1 1 auto;min-height:5.75rem;margin:0 calc(var(--s-2) * -1);padding:0 var(--s-2);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
   .dock__foot{display:flex;flex-direction:column;gap:var(--s-1);padding-top:var(--s-3)}
+  /* the list fades out on the side where more areas are hidden (the mask is alpha only, not a colour) */
+  .dock__list[data-more~="down"]{-webkit-mask-image:linear-gradient(to bottom,black calc(100% - 2.25rem),transparent);mask-image:linear-gradient(to bottom,black calc(100% - 2.25rem),transparent)}
+  .dock__list[data-more~="up"]{-webkit-mask-image:linear-gradient(to top,black calc(100% - 2.25rem),transparent);mask-image:linear-gradient(to top,black calc(100% - 2.25rem),transparent)}
+  .dock__list[data-more="up down"]{-webkit-mask-image:linear-gradient(to bottom,transparent,black 2.25rem,black calc(100% - 2.25rem),transparent);mask-image:linear-gradient(to bottom,transparent,black 3.5rem,black calc(100% - 2.25rem),transparent)}
   .dock__item{flex-shrink:0;justify-content:flex-start;padding:0 var(--s-3);height:2.75rem}
   .dock__item:not([aria-current="page"]) .dock__lab{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .dock__item[aria-current="page"]{padding:0 var(--s-3)}
