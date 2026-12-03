@@ -70,16 +70,15 @@
   function nudgeSlot(api) {
     var c = P.counts(), rem = P.toRemind().filter(function (g) { return !g.reminded; });
     if (!rem.length) return '';
-    if (api.ms.nudge === 'later') return '<div class="n-nudge is-collapsed" role="region" aria-label="Naya suggestion, hidden"><div class="n-agent-collapsed"><p tabindex="-1" id="pf-nudge-later">Hidden until tomorrow, 9 am.</p><button type="button" class="n-btn n-btn--ghost n-btn--sm" data-mact="nudgeback">Undo</button></div></div>';
     return '<div class="pf-nudge" data-pf-nudge></div>';
   }
   function nudgeCfg(api) {
     var rem = P.toRemind().filter(function (g) { return !g.reminded; }), n = rem.reduce(function (a, g) { return a + g.reviews.length; }, 0);
     return { from: 'Naya noticed', title: plural(n, 'manager review is', 'manager reviews are') + ' due ' + P.day(P.cycle.managerDue) + '. Remind the ' + plural(rem.length, 'manager', 'managers') + '?', due: dueText(api, P.cycle.managerDue),
       consequence: 'Calibration on ' + P.day(P.cycle.calStart) + ' starts without ' + (n === 1 ? 'this person' : 'these ' + n + ' people'), action: 'Review the reminders',
-      laterText: 'Hidden until tomorrow, 9 am.',
+      laterText: 'Hidden until tomorrow, 9 am.', state: api.ms.nudge === 'later' ? 'later' : 'open',
       onAction: function () { openDialog(api, 'remind', '[data-pf-nudge] [data-na="act"]'); },
-      onLater: function () { api.ms.nudge = 'later'; api.rerender('[data-mact="nudgeback"]'); } };
+      onChange: function (state) { api.ms.nudge = state; } };
   }
   function overview(api) {
     var c = P.counts(), esc = api.esc;
@@ -142,7 +141,7 @@
     var opts = [1, 2, 3, 4, 5].map(function (n) { return '<label class="n-rating__opt"><input type="radio" name="r-' + c.id + '" value="' + n + '"' + (v === n && !na ? ' checked' : '') + (na ? ' disabled' : '') + '><span>' + n + '</span>' + (n === 1 ? '<span class="sr">, well below expectations</span>' : n === 5 ? '<span class="sr">, well above expectations</span>' : '') + '</label>'; }).join('');
     return '<fieldset class="n-rating' + (err ? ' is-error' : '') + (na ? ' is-na' : '') + '" id="' + fid + '" aria-describedby="' + fid + '-h"><legend>' + esc(c.name) + '</legend>' +
       '<p class="n-hint" id="' + fid + '-h">' + esc(c.behaviours.join('. ')) + '.' + (sv ? ' ' + esc(first(person(r.person))) + ' rated ' + (sv === 'Not applicable' ? 'this not applicable' : 'this ' + sv) + ' in the self review.' : '') + '</p>' +
-      '<div class="n-rating__track"><div class="n-rating__scale">' + opts + '</div>' + (na ? '' : '<div class="n-rating__ends" aria-hidden="true"><span>Well below</span><span>Well above</span></div>') + '</div>' +
+      '<div class="n-rating__track"><div class="n-rating__scale">' + opts + '</div><div class="n-rating__ends" aria-hidden="true"><span>Well below</span><span>Well above</span></div></div>' +
       '<p class="n-error" data-rating-error' + (err ? '' : ' hidden') + '>' + api.icon('alert', 'ic--sm') + esc(err || 'Pick a score, or mark it Not applicable.') + '</p>' +
       '<label class="n-check n-rating__na"><input type="checkbox" data-na name="na-' + c.id + '"' + (na ? ' checked' : '') + '>Not applicable this cycle</label>' +
       '<div class="n-field n-rating__comment"><label class="n-label" for="' + fid + '-c">Comment <span class="n-opt">(optional)</span></label><textarea class="n-textarea" id="' + fid + '-c" name="c-' + c.id + '" rows="2">' + esc(d.comments[c.id] || '') + '</textarea></div></fieldset>';
@@ -258,11 +257,6 @@
     var rollOf = function (n) { return n.children ? Math.round(n.children.reduce(function (a, c) { return a + rollOf(c); }, 0) / n.children.length) : (n.progress || 0); };
     return walk(P.goalTree());
   }
-  /* NayaGoals has no "At risk" status yet: relabel those badges after each draw */
-  function patchRisk(el, tree) {
-    var st = {}; (function w(l) { l.forEach(function (n) { st[n.id] = n.status; if (n.children) w(n.children); }); })(tree);
-    el.querySelectorAll('[role="treeitem"]').forEach(function (li) { if (st[li.getAttribute('data-g')] !== 'risk') return; var b = li.querySelector('.n-badge'); if (b) { b.className = 'n-badge n-badge--warning'; b.textContent = 'At risk'; } });
-  }
 
   /* ---------- 1:1s ---------- */
   function pair(api) { var ms = api.ms; if (!ms.pair) ms.pair = { m: 'rohit', r: 'aarav' }; return ms.pair; }
@@ -363,7 +357,7 @@
       var dEl = root.querySelector('[data-pchart="dist"]');
       if (dEl && window.NayaChart && NayaChart.dist) {
         var dv = P.distribution(null, 'manager'), n = dv.reduce(function (a, b) { return a + b; }, 0), gd = P.guide(n);
-        NayaChart.dist(dEl, { title: 'Ratings so far', xLabel: 'Rating', categories: P.RATINGS.map(function (x) { return x[0] + ' ' + x[1].replace(' expectations', ''); }), shortCategories: ['1', '2', '3', '4', '5'], series: [{ name: 'People', values: dv }], target: gd, targetName: 'Company guideline',
+        NayaChart.dist(dEl, { title: 'Ratings so far', xLabel: 'Rating', categories: P.RATINGS.map(function (x) { return x[0] + ' ' + x[1].replace(' expectations', ''); }), shortCategories: ['1', '2', '3', '4', '5'], series: [{ name: 'People', values: dv }], target: gd, targetName: 'Company guideline', words: { same: 'at guideline', over: 'above', under: 'below', noun: 'guideline' },
           format: function (v) { return plural(v, 'person', 'people'); }, tick: function (v) { return v % 1 ? '' : String(v); }, summary: 'Bar chart of ' + n + ' manager ratings. ' + dv.map(function (v, i) { return 'Rating ' + (i + 1) + ': ' + v + ', guideline ' + gd[i]; }).join('. ') + '.' });
       }
       var sEl = root.querySelector('[data-pchart="stack"]');
@@ -404,8 +398,7 @@
               ms.naya[id] = 'done'; finish();
             },
             onUndo: function () { var u = ms.nayaUndo; if (u && u.id === id) { u.undo(); if (ms.form[id]) ms.form[id].summary = u.was; var ta = root.querySelector('form[data-mform="review"] [name="summary"]'); if (ta) ta.value = u.was; } ms.naya[id] = 'draft'; },
-            onDismiss: function () { ms.naya[id] = 'dismissed'; } });
-          nay.addEventListener('click', function (e) { if (e.target.closest('[data-na="restore"]')) ms.naya[id] = 'draft'; });
+            onDismiss: function () { ms.naya[id] = 'dismissed'; }, onRestore: function () { ms.naya[id] = 'draft'; } });
         }
         var cEl = root.querySelector('[data-pf-comments]');
         if (cEl && window.NayaComments && r && P.inCycle(r)) {
@@ -419,10 +412,8 @@
       var gEl = root.querySelector('[data-pf-goals]');
       if (gEl && window.NayaGoals) {
         var tree = treeData(api);
-        NayaGoals(gEl, { label: 'Meridian India goals, Q4 2026', goals: tree }); patchRisk(gEl, tree);
-        if (window.MutationObserver) new MutationObserver(function () { patchRisk(gEl, tree); }).observe(gEl, { childList: true });
-        gEl.addEventListener('click', function (e) { var li = e.target.closest('[role="treeitem"]'); if (!li || li.hasAttribute('aria-expanded')) return; var g = P.goal(li.getAttribute('data-g')); if (!g || g.level !== 'person') return; ms.goal = g.id; ms.gErr = ms.gVals = null; api.render(); api.refocus('[data-pf-slider] input'); });
-        gEl.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; var li = e.target.closest('[role="treeitem"]'); if (!li || li.hasAttribute('aria-expanded')) return; var g = P.goal(li.getAttribute('data-g')); if (!g || g.level !== 'person') return; ms.goal = g.id; ms.gErr = ms.gVals = null; api.render(); api.refocus('[data-pf-slider] input'); });
+        NayaGoals(gEl, { label: 'Meridian India goals, Q4 2026', goals: tree,
+          onSelect: function (node) { var g = P.goal(node.id); if (!g || g.level !== 'person') return; ms.goal = g.id; ms.gErr = ms.gVals = null; api.render(); api.refocus('[data-pf-slider] input'); } });
       }
       var sl = root.querySelector('[data-pf-slider]'); if (sl && NayaUI.slider) NayaUI.slider(sl);
       /* 1:1 checklists: the arrays belong to D.perf, so ticks, adds and moves survive a re-render */
@@ -435,14 +426,13 @@
       if (nb && window.NayaNineBox) {
         var dn2 = dept(api), people = P.inDept(dn2).filter(P.ready).map(function (r) { var b = P.boxOf(r), p = person(r.person); return { id: p.id, name: p.name, role: p.position, perf: b.perf, pot: b.pot }; });
         var closed = P.depts[dn2].closed;
-        NayaNineBox(nb, { title: dn2 + ' calibration, H2 2026', label: dn2 + ' calibration', view: ms.nbView || undefined, people: people, targets: { '3-3': 10, '1-1': 10 },
+        NayaNineBox(nb, { title: dn2 + ' calibration, H2 2026', label: dn2 + ' calibration', view: ms.nbView || undefined, onView: function (v) { ms.nbView = v; }, people: people, targets: { '3-3': 10, '1-1': 10 },
           note: plural(people.length, 'person', 'people') + '. Starting point: manager ratings and potential. ' + (closed ? 'Calibration is closed, so no one can move.' : 'Every move asks for a reason and goes into the log.'),
           onMove: function (p, from, to) {
             if (closed) return dn2 + ' calibration is closed. Reopen it to move people.';
             setTimeout(function () { ms.pending = { id: p.id, from: from.key, to: to.key }; ms.dVal = ''; openDialog(api, 'move', '[data-pf-nb] [data-person="' + p.id + '"], [data-pf-nb] [data-nb-move="' + p.id + '"]'); }, 0);
             return true;
           } });
-        nb.addEventListener('click', function (e) { var v = e.target.closest('[data-nb-view]'); if (v) ms.nbView = v.getAttribute('data-nb-view'); });
       }
     },
     act: function (api, name, v, el) {
@@ -450,7 +440,6 @@
       if (name === 'tab') { ms.tab = v; api.route('performance-' + v); api.rerender('[data-mact="tab"][data-v="' + v + '"]'); return; }
       if (name === 'view') { var pts = v.split(':'); ms.view = pts[1]; ms.viewMgr = pts[2] || null; ms.viewDept = pts[3] || null; goTab(api, 'reviews', '[data-mact="tab"][data-v="reviews"]'); return; }
       if (name === 'tab2' || name === 'cal') { if (name === 'cal') ms.dept = v; goTab(api, name === 'cal' ? 'calibration' : v, '[data-mact="tab"][data-v="' + (name === 'cal' ? 'calibration' : v) + '"]'); return; }
-      if (name === 'nudgeback') { ms.nudge = 'open'; api.rerender('[data-pf-nudge] [data-na="act"]'); return; }
       if (name === 'side') { ms.side = v; var c = api.root.querySelector('.n-compare--text'); if (c) { c.setAttribute('data-side', v); c.querySelectorAll('.n-compare__switch button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); }); } return; }
       if (name === 'goalof') { ms.goal = v; ms.tab = 'goals'; api.go('performance-goals'); return; }
       if (name === 'dlg') { if (rid) grab(api, rid); if (v === 'addgoal') ms.dVals = null; ms.dVal = ''; openDialog(api, v, '[data-mact="dlg"][data-v="' + v + '"]'); return; }

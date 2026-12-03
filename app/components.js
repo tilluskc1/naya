@@ -265,7 +265,8 @@
      cfg: label, rows, cols [{ k, label, get(r), fmt(r), csv(r) export value, find(r) search text if not the export value, filter, hidden, fixed, num, money, total, nosort, sr }],
           views [[id, label, fn]], sort, dir, size (50), rowHeader, select + bulk ['Remind', ...], rowId(r),
           status 'loading' | 'error', empty.
-          col.edit { type: 'select' | 'text' | 'number', options: ['A', ...] or [{ value, label }] }: the cell becomes a button (Enter or click opens the editor
+          col.edit { type: 'select' | 'text' | 'number', options: ['A', ...] or [{ value, label }], can(row) -> false keeps that cell plain,
+            why(row) -> reason read after the value by screen readers ('Nothing to correct: approved leave') }: the cell becomes a button (Enter or click opens the editor
           in place, Enter saves, Esc or leaving cancels, focus returns to the cell). The table fires a bubbling CustomEvent 'n-table-edit' on the cell:
           detail { key (table key), rowId, col (col.k), value, previous }. NayaTable.mount writes the value back to cfg.rows when the col has no get();
           other hosts update their data in a listener and re-render.
@@ -317,7 +318,8 @@
     var cell0 = function (c, r) { return c.money && !t.pay ? mask : c.fmt ? c.fmt(r) : c.money ? inr(val(c, r)) : esc(val(c, r)); };
     var cell = function (c, r) {
       if (!c.edit || (c.money && !t.pay)) return cell0(c, r);
-      var o = (c.edit.options || []).map(function (x) { return typeof x === 'object' ? x : { value: x, label: x }; });
+      if (c.edit.can && !c.edit.can(r)) { var why = c.edit.why ? c.edit.why(r) : ''; return cell0(c, r) + (why ? '<span class="sr">. ' + esc(why) + '</span>' : ''); } /* per-cell decision: plain content, reason for screen readers */
+      var o =(c.edit.options || []).map(function (x) { return typeof x === 'object' ? x : { value: x, label: x }; });
       return '<button type="button" class="n-tb__edit" data-tedit="' + key + '" data-id="' + esc(rid(r)) + '" data-c="' + esc(c.k) + '" data-type="' + esc(c.edit.type || 'text') + '" data-l="' + esc(c.label) + '" data-val="' + esc(val(c, r)) + '" data-opts="' + esc(JSON.stringify(o)) + '"><span>' + cell0(c, r) + '</span>' + icon('edit', 'ic--sm n-tb__pen') + '<span class="sr">Edit ' + esc(c.label) + '</span></button>';
     };
     var fc = function (j) { return j === 0 ? ' n-tb__first' : ''; };
@@ -387,8 +389,8 @@
     var S = {}, key = el.id || 'table'; S[key] = tState(cfg);
     function draw(sel) { el.innerHTML = tRender(key, cfg, S[key], key); if (sel) { var f = el.querySelector(sel); if (f) f.focus(); } }
     function on(e) { var r = tHandle(e, S); if (!r) return; if (r.retry) cfg.status = null; if (r.toast && window.NayaUI) toast(r.toast); if (!r.stay) draw(r.focus); }
-    ['click', 'change', 'input'].forEach(function (ev) { el.addEventListener(ev, on); });
-    el.addEventListener('n-table-edit', function (e) {
+    ['click', 'change', 'input'].forEach(function (ev) { bind(el, ev, on); }); /* mounting again replaces the handlers */
+    bind(el, 'n-table-edit', function (e) {
       var d = e.detail; if (d.key !== key) return;
       var col = cfg.cols.filter(function (c) { return c.k === d.col; })[0], rid = tRid(cfg);
       if (col && !col.get) cfg.rows.forEach(function (r) { if (String(rid(r)) === String(d.rowId)) r[col.k] = d.value; });
@@ -443,18 +445,38 @@
     return '<div class="n-table-wrap" tabindex="0" role="region" aria-label="' + esc(cfg.title) + ' as a table"><table class="n-table"><thead><tr><th scope="col">' + esc(cfg.xLabel || '') + '</th>' + cfg.series.map(function (s) { return '<th scope="col" class="n-r">' + esc(s.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       cfg.categories.map(function (c, i) { return '<tr><th scope="row">' + esc(c) + '</th>' + cfg.series.map(function (s) { return '<td class="n-r">' + esc(cfg.format(s.values[i])) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
+  /* Chart or Table switch ([data-view] with buttons data-v="chart"|"table"), shared by every chart.
+     cfg.view 'chart'|'table' sets the first view, so a re-mount keeps it; cfg.onView(view) and the bubbling 'n-chart-view' {view} report a switch.
+     Mounting again on the same figure replaces its handlers and resize observer. */
+  function chartView(el, cfg, render) {
+    var toggle = $('[data-view]', el), st = { table: cfg.view === 'table' };
+    if (toggle) {
+      $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'table') === st.table)); });
+      bind(toggle, 'click', function (e) {
+        var b = e.target.closest('button'); if (!b) return; var v = b.getAttribute('data-v') === 'table' ? 'table' : 'chart';
+        $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        if (st.table === (v === 'table')) return; st.table = v === 'table'; cfg.view = v; render();
+        if (cfg.onView) cfg.onView(v); el.dispatchEvent(new CustomEvent('n-chart-view', { bubbles: true, detail: { view: v } }));
+      });
+    }
+    return st;
+  }
+  function chartResize(el, plot, render) {
+    if (el._nRO) el._nRO.disconnect(); if (!window.ResizeObserver) return;
+    var last = 0, ro = el._nRO = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot);
+  }
   function mountChart(el, cfg, drawSvg) {
     cfg.format = cfg.format || function (v) { return INR.format(v); };
-    var plot = $('.n-chart__plot', el), lg = $('[data-legend]', el), toggle = $('[data-view]', el), showTable = false;
+    var plot = $('.n-chart__plot', el), lg = $('[data-legend]', el), st;
     if (lg) lg.innerHTML = legend(cfg.series);
     function render() {
-      if (showTable) { plot.innerHTML = tableView(cfg); return; }
+      if (st.table) { plot.innerHTML = tableView(cfg); return; }
       var w = Math.max(280, plot.clientWidth || 600);
       plot.innerHTML = drawSvg(w) + '<div class="n-ctip" hidden></div>';
       wireTip(plot, cfg);
     }
-    if (toggle) toggle.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; showTable = b.getAttribute('data-v') === 'table'; $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); render(); });
-    if (window.ResizeObserver) { var last = 0, ro = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot); }
+    st = chartView(el, cfg, render);
+    chartResize(el, plot, render);
     render();
   }
   function wireTip(plot, cfg) {
@@ -525,18 +547,40 @@
       return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" tabindex="0" aria-label="' + esc(cfg.summary) + ' Use left and right arrows for values.">' + svg + '</svg>';
     });
   }
+  /* heat: a month of daily shares (0-1, null = no working day), Monday first.
+     cfg: values, firstWeekday (0 = Monday), month ('Nov', used in labels), label(v, day) -> text for one day ('3 Nov: 80% present'),
+          emptyText ('no working day'), legend [low, high] (['Fewer present', 'More present']), title (names the table view),
+          columns [day, value] (['Day', 'Present']), format(v) ('80%'), table() -> HTML to show instead of the built-in table,
+          view 'chart'|'table', onView(view) (also 'n-chart-view'). The figure's [data-view] switch shows the table. */
   function heat(el, cfg) {
     var plot = $('.n-chart__plot', el), steps = ['--seq-100', '--seq-200', '--seq-300', '--seq-400', '--seq-500', '--seq-600'];
-    var cells = '', lead = cfg.firstWeekday;
-    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach(function (d) { cells += '<i class="is-empty" aria-hidden="true" style="font-weight:600;color:var(--chart-ink-soft)">' + d + '</i>'; });
-    for (var k = 0; k < lead; k++) cells += '<i class="is-empty" aria-hidden="true"></i>';
-    cfg.values.forEach(function (v, i) {
-      if (v == null) { cells += '<i role="img" aria-label="' + (i + 1) + ' Nov: no working day" style="background:var(--surface-3);color:var(--text-muted)">' + (i + 1) + '</i>'; return; }
-      var s = steps[Math.min(steps.length - 1, Math.floor(v * steps.length))], dark = steps.indexOf(s) >= 3;
-      cells += '<i role="img" aria-label="' + (i + 1) + ' Nov: ' + Math.round(v * 100) + '% present" title="' + (i + 1) + ' Nov · ' + Math.round(v * 100) + '% present" style="background:var(' + s + ');color:' + (dark ? 'var(--n-0)' : 'var(--n-950)') + '">' + (i + 1) + '</i>';
-    });
-    plot.innerHTML = '<div class="n-heat" style="grid-template-columns:repeat(7,minmax(0,2.75rem))">' + cells + '</div>';
-    var lg = $('[data-legend]', el); if (lg) lg.innerHTML = '<div class="n-heat-legend"><span>Fewer present</span>' + steps.map(function (s) { return '<i style="background:var(' + s + ')"></i>'; }).join('') + '<span>More present</span></div>';
+    var month = cfg.month || 'Nov', empty = cfg.emptyText || 'no working day', words = cfg.legend || ['Fewer present', 'More present'];
+    var fmt = cfg.format || function (v) { return Math.round(v * 100) + '%'; };
+    var label = cfg.label || function (v, day) { return day + ' ' + month + ': ' + Math.round(v * 100) + '% present'; };
+    var cols = cfg.columns || ['Day', 'Present'], st;
+    function grid() {
+      var cells = '', lead = cfg.firstWeekday || 0;
+      ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach(function (d) { cells += '<i class="is-empty" aria-hidden="true" style="font-weight:600;color:var(--chart-ink-soft)">' + d + '</i>'; });
+      for (var k = 0; k < lead; k++) cells += '<i class="is-empty" aria-hidden="true"></i>';
+      cfg.values.forEach(function (v, i) {
+        if (v == null) { cells += '<i role="img" aria-label="' + esc((i + 1) + ' ' + month + ': ' + empty) + '" style="background:var(--surface-3);color:var(--text-muted)">' + (i + 1) + '</i>'; return; }
+        var s = steps[Math.min(steps.length - 1, Math.floor(v * steps.length))], dark = steps.indexOf(s) >= 3, l = label(v, i + 1);
+        cells += '<i role="img" aria-label="' + esc(l) + '" title="' + esc(l.replace(': ', ' · ')) + '" style="background:var(' + s + ');color:' + (dark ? 'var(--n-0)' : 'var(--n-950)') + '">' + (i + 1) + '</i>';
+      });
+      return '<div class="n-heat" style="grid-template-columns:repeat(7,minmax(0,2.75rem))">' + cells + '</div>';
+    }
+    function table() {
+      if (cfg.table) return cfg.table();
+      return '<div class="n-table-wrap" tabindex="0" role="region" aria-label="' + esc((cfg.title || month) + ' as a table') + '"><table class="n-table"><thead><tr><th scope="col">' + esc(cols[0]) + '</th><th scope="col" class="n-r">' + esc(cols[1]) + '</th></tr></thead><tbody>' +
+        cfg.values.map(function (v, i) { return '<tr><th scope="row">' + (i + 1) + ' ' + esc(month) + '</th><td class="n-r">' + esc(v == null ? empty.charAt(0).toUpperCase() + empty.slice(1) : fmt(v)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    var lg = $('[data-legend]', el);
+    function render() {
+      plot.innerHTML = st.table ? table() : grid();
+      if (lg) lg.innerHTML = st.table ? '' : '<div class="n-heat-legend"><span>' + esc(words[0]) + '</span>' + steps.map(function (s) { return '<i style="background:var(' + s + ')"></i>'; }).join('') + '<span>' + esc(words[1]) + '</span></div>';
+    }
+    st = chartView(el, cfg, render);
+    render();
   }
 
 
@@ -885,10 +929,19 @@
           actions [{ label, primary, onClick, toast }], speed (ms per word, 40), think (ms, 1200), onDone(state)
    NayaAgent.answer(el, cfg)       static answer in cfg.state ('thinking'|'streaming'|'done'|'stopped'), cfg.shown 0..1 for streaming
    NayaAgent.action(el, cfg)       action card (n-action, n-action--pay) -> { set(state) }
+     cfg.state (draft|editing|confirming|done|dismissed|expired|denied), restoreTo (state Undo brings back from dismissed, 'draft'),
+     onConfirm(data, finish), onDone(data), onDismiss(), onRestore(state), onUndo(); every state change fires bubbling 'n-action-change' {state, prev}
    NayaAgent.approval(el, cfg)     approval request (n-approval) -> { set(state) }
+     cfg.state (you|other|approved|sentback|withdrawn), comments [{ who, when, text }], resultText, note, undo (false: no Undo in the card,
+     the page offers it; true: a re-mount after a decision keeps Undo), onApprove(info), onSendBack(note, info), onComment(comment, comments),
+     onUndo(fromState), onChange(change); change { action 'approve'|'sendback'|'comment'|'undo', state, comments, ... } also fires as 'n-approval-change'
    NayaAgent.run(el, cfg)          multi-step job (n-agentrun) -> { step(i, status, note), start(), pause(), resume(), cancel() }
+     cfg.state (ready|running|paused|waiting|failed|done|cancelled; 'paused' holds the running step), when (time of cancelling), handed (hand-off text),
+     restart { label } (a button in the cancelled state) + onRestart(), onStart, onPause(i), onResume(i), onCancel, onDecide(i), onRetry(i), onHand(text),
+     onChange(change); change { action, step, state } also fires as 'n-run-change'
    NayaAgent.fail(el, cfg)         error and hand-off (n-agentfail--retry|permission|scope); cfg.badge [tone, word], cfg.state 'handed'|'fixed' + cfg.result, onHand(result), onUndo
-   NayaAgent.nudge(el, cfg)        agent-started nudge (n-nudge)
+   NayaAgent.nudge(el, cfg)        agent-started nudge (n-nudge); cfg.state 'open'|'later', facts [[term, detail]] before Due and If not,
+     onAction, onLater, onUndo, onChange(state); 'n-nudge-change' {state}
    NayaAgent.log(el, rows)         activity log rows (n-agentlog)
    NayaAgent.sources(list)         source chip HTML;  NayaAgent.init(root) mounts <script type="application/json" data-agent="kind">
    Every card takes cfg.me (the signed-in person, default Aarav Rao) and on* callbacks; without them the demo behaviour runs. */
@@ -903,6 +956,8 @@
   var safeUrl = function (v) { return window.NayaUI && window.NayaUI.safeHref ? window.NayaUI.safeHref(v) : '#'; };
   /* one handler per event type per element: mounting a card on the same element again replaces the old handler */
   function bind(el, type, fn) { var h = el._naH || (el._naH = {}); if (h[type]) el.removeEventListener(type, h[type]); h[type] = fn; el.addEventListener(type, fn); }
+  /* every card reports its changes as a bubbling event too, so a page can listen once on a container */
+  var emit = function (el, name, detail) { el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail })); };
   var seq = 0;
   var uid = function (p) { seq += 1; return 'na-' + p + '-' + seq; };
   var first = function (n) { return String(n || '').split(' ')[0]; };
@@ -1039,7 +1094,7 @@
   function action(el, c) {
     c = c || {};
     var id = uid('act'), me = c.me || 'Aarav Rao', undoTimer = null;
-    var st = { state: c.state || 'draft', prev: 'draft', text: c.draft == null ? null : String(c.draft), reason: '', attest: false, err: '', when: c.when || clock(), undo: true };
+    var st = { state: c.state || 'draft', prev: c.restoreTo || 'draft', text: c.draft == null ? null : String(c.draft), reason: '', attest: false, err: '', when: c.when || clock(), undo: true };
     var dead = false; if (el._naStop) el._naStop(); el._naStop = function () { dead = true; clearTimeout(undoTimer); };
     var view = shell(el, 'n-action' + (c.pay ? ' n-action--pay' : ''), id);
     var gateOk = function () { return !c.pay || (c.need === 'attest' ? st.attest : st.reason.trim().length >= 3); };
@@ -1078,7 +1133,7 @@
       return h + gate() + acts();
     }
     function render(focus) { el.classList.toggle('is-collapsed', st.state === 'dismissed'); paint(el, view, html(), focus); }
-    function set(state, focus) { if (state !== 'dismissed') st.prev = state; st.state = state; render(focus); }
+    function set(state, focus) { var was = st.state; if (state !== 'dismissed') st.prev = state; st.state = state; render(focus); if (was !== state) emit(el, 'n-action-change', { state: state, prev: was }); }
     function finish() {
       if (dead) return; st.when = clock(); st.undo = true; set('done', '[data-na-focus]'); say(el, doneText());
       clearTimeout(undoTimer);
@@ -1096,8 +1151,8 @@
       } else if (a === 'edit') { set('editing', 'textarea'); }
       else if (a === 'save') { var ta = $('textarea', view); st.text = ta.value; set('draft', '[data-na="edit"]'); say(el, 'Draft saved. It has not been sent.'); }
       else if (a === 'cancel') { set('draft', '[data-na="edit"]'); }
-      else if (a === 'dismiss') { st.prev = st.state; st.state = 'dismissed'; render('[data-na="restore"]'); say(el, 'Dismissed. Nothing was sent.'); if (typeof c.onDismiss === 'function') c.onDismiss(); }
-      else if (a === 'restore') { set(st.prev, '#' + id + '-t'); }
+      else if (a === 'dismiss') { var was = st.state; st.prev = st.state; st.state = 'dismissed'; render('[data-na="restore"]'); say(el, 'Dismissed. Nothing was sent.'); if (typeof c.onDismiss === 'function') c.onDismiss(); emit(el, 'n-action-change', { state: 'dismissed', prev: was }); }
+      else if (a === 'restore') { set(st.prev, '#' + id + '-t'); if (typeof c.onRestore === 'function') c.onRestore(st.state); }
       else if (a === 'undo') { clearTimeout(undoTimer); set('draft', '#' + id + '-t'); say(el, c.undoText || 'Undone. Nothing was changed.'); if (typeof c.onUndo === 'function') c.onUndo(); }
     });
     bind(el, 'input', function (ev) {
@@ -1118,6 +1173,7 @@
     var id = uid('apr'), undoTimer = null;
     var chain = (c.chain || []).map(function (p) { var q = {}; for (var k in p) q[k] = p[k]; return q; });
     var st = { state: c.state || 'you', compose: null, note: c.note || '', err: '', attest: false, comments: (c.comments || []).slice(), result: c.resultText || '', undo: false };
+    var report = function (action, more) { var d = { action: action, state: st.state, comments: st.comments.slice() }; for (var k in more) d[k] = more[k]; if (typeof c.onChange === 'function') c.onChange(d); emit(el, 'n-approval-change', d); };
     var dead = false; if (el._naStop) el._naStop(); el._naStop = function () { dead = true; clearTimeout(undoTimer); };
     var view = shell(el, 'n-approval', id);
     var mine = function () { return chain.filter(function (p) { return p.you; })[0]; };
@@ -1161,7 +1217,8 @@
     }
     function render(focus) { paint(el, view, html(), focus); }
     function grab() { var ta = $('[data-na="note"]', view); if (ta) st.note = ta.value; }
-    function undoable() { st.undo = true; clearTimeout(undoTimer); undoTimer = setTimeout(function () { st.undo = false; render(); }, c.undoFor || 30000); }
+    function undoable() { if (c.undo === false) return; st.undo = true; clearTimeout(undoTimer); undoTimer = setTimeout(function () { st.undo = false; render(); }, c.undoFor || 30000); }
+    if (c.undo === true && (st.state === 'approved' || st.state === 'sentback')) undoable(); /* a re-mount right after a decision keeps its Undo */
     bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na'), me = mine(), when = clock();
@@ -1175,7 +1232,8 @@
           var nx = chain.filter(function (p) { return p.status === 'next'; })[0]; if (nx) nx.status = 'current';
           st.state = 'approved'; st.err = ''; st.result = 'Approved by you, ' + when + '. ' + (nx ? nx.name + ' approves next.' : 'All approvals are in.'); undoable();
           render('[data-na-focus]'); say(el, st.result);
-          if (typeof c.onApprove === 'function') c.onApprove();
+          report('approve', { when: when, result: st.result });
+          if (typeof c.onApprove === 'function') c.onApprove({ when: when, result: st.result });
         }, 700);
       } else if (a === 'back' || a === 'comment') { st.compose = a; st.err = ''; render('[data-na="note"]'); }
       else if (a === 'close') { grab(); var was = st.compose; st.compose = null; st.err = ''; render('[data-na="' + was + '"]'); }
@@ -1183,16 +1241,21 @@
         grab();
         if (!st.note.trim()) { st.err = a === 'send-back' ? 'Write what ' + first(req.name) + ' needs to change. A note is required to send this back.' : 'Write a comment first.'; render('[data-na="note"]'); return; }
         st.err = '';
-        if (a === 'post') { st.comments.push({ who: 'You', when: when, text: st.note.trim() }); st.note = ''; st.compose = null; render('[data-na="comment"]'); say(el, 'Comment added.'); return; }
+        if (a === 'post') {
+          var cm = { who: 'You', when: when, text: st.note.trim() }; st.comments.push(cm); st.note = ''; st.compose = null; render('[data-na="comment"]'); say(el, 'Comment added.');
+          if (typeof c.onComment === 'function') c.onComment(cm, st.comments.slice()); report('comment', { comment: cm }); return;
+        }
         if (me) { me.status = 'back'; me.when = when; }
         st.compose = null; st.state = 'sentback'; st.note = st.note.trim(); st.result = 'Sent back to ' + req.name + ' by you, ' + when + '.'; undoable();
         render('[data-na-focus]'); say(el, st.result + ' Note: ' + st.note);
-        if (typeof c.onSendBack === 'function') c.onSendBack(st.note);
+        report('sendback', { note: st.note, when: when, result: st.result });
+        if (typeof c.onSendBack === 'function') c.onSendBack(st.note, { when: when, result: st.result });
       } else if (a === 'undo') {
         clearTimeout(undoTimer);
         if (me) { me.status = 'current'; me.when = ''; }
         chain.forEach(function (p) { if (!p.you && p.status === 'current') p.status = 'next'; });
-        st.state = 'you'; st.attest = false; st.undo = false; render('#' + id + '-t'); say(el, 'Undone. The request is waiting on you again.');
+        var from = st.state; st.state = 'you'; st.attest = false; st.undo = false; render('#' + id + '-t'); say(el, 'Undone. The request is waiting on you again.');
+        report('undo', { from: from }); if (typeof c.onUndo === 'function') c.onUndo(from);
       }
     });
     bind(el, 'input', function (ev) {
@@ -1213,7 +1276,9 @@
     var id = uid('run'), timer = null;
     var steps = (c.steps || []).map(function (s) { return { label: s.label, note: s.note || '', status: s.status || 'todo', ms: s.ms || 1400, wait: s.wait, fail: s.fail, doneNote: s.doneNote }; });
     var handName = nameOf(c.handTo);
-    var st = { state: c.state || 'running', result: c.when || '' };
+    var st = { state: c.state || 'running', result: c.when || '', handed: c.handed || '' };
+    if (st.state === 'paused') steps.some(function (s) { if (s.status === 'running') { s.status = 'paused'; return true; } return false; }); /* cfg.state 'paused' wins over a running step */
+    var report = function (action, i) { var d = { action: action, step: i == null ? -1 : i, state: st.state }; if (typeof c.onChange === 'function') c.onChange(d); emit(el, 'n-run-change', d); };
     if (el._naStop) el._naStop(); el._naStop = function () { clearTimeout(timer); st.state = 'cancelled'; };
     var view = shell(el, 'n-agentrun', id);
     var names = function (f) { return steps.filter(f).map(function (s) { return s.label; }); };
@@ -1248,7 +1313,7 @@
           (wt.href ? '<a class="n-btn n-btn--primary" href="' + esc(safeUrl(wt.href)) + '" data-na="decide">' + esc(wt.label || 'Open the decision') + '</a>' : btn('primary', 'decide', esc(wt.label || 'Open the decision'))) + btn('ghost', 'cancel', 'Cancel job') + '</div>';
       }
       if (s === 'failed') h += summary() + (st.handed ? done(st.handed) : '<div class="n-agent-acts">' + btn('primary', 'retry', 'Retry ' + esc(lowerFirst(names(function (x) { return x.status === 'failed'; })[0] || 'the step'))) + (handName ? btn('secondary', 'hand', 'Hand to ' + esc(handName)) : '') + '</div>');
-      if (s === 'cancelled') h += summary();
+      if (s === 'cancelled') h += summary() + (c.restart ? '<div class="n-agent-acts">' + btn('secondary', 'restart', esc(c.restart.label || 'Start again')) + '</div>' : '');
       if (s === 'done') h += '<div class="n-agent-done">' + icon('check', 'ic--sm') + '<p tabindex="-1" data-na-focus>' + esc(c.doneText || 'Done. Nothing changes until a person approves it.') + '</p></div>' + (c.open ? '<div class="n-agent-acts"><a class="n-btn n-btn--primary" href="' + esc(safeUrl(c.open.href || '#')) + '">' + esc(c.open.label) + '</a></div>' : '');
       return h;
     }
@@ -1275,18 +1340,22 @@
     bind(el, 'click', function (ev) {
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na'), i = cur();
-      if (a === 'start') { st.state = 'running'; render('#' + id + '-t'); advance(); if (typeof c.onStart === 'function') c.onStart(); }
-      else if (a === 'pause') { clearTimeout(timer); if (i > -1) steps[i].status = 'paused'; derive(); render('[data-na="resume"]'); say(el, steps[i].label + ': paused.'); }
-      else if (a === 'resume') { if (i > -1) steps[i].status = 'running'; derive(); render('[data-na="pause"]'); say(el, steps[i].label + ': in progress.'); advance(); }
-      else if (a === 'cancel') { clearTimeout(timer); steps.forEach(function (x) { if (x.status !== 'done') x.status = 'skipped'; }); st.state = 'cancelled'; st.result = clock(); render('[data-na-focus]'); if (typeof c.onCancel === 'function') c.onCancel(); }
+      if (a === 'start') { st.state = 'running'; render('#' + id + '-t'); advance(); report('start', 0); if (typeof c.onStart === 'function') c.onStart(); }
+      else if (a === 'pause') { clearTimeout(timer); if (i > -1) steps[i].status = 'paused'; st.state = 'paused'; derive(); render('[data-na="resume"]'); if (i > -1) say(el, steps[i].label + ': paused.'); report('pause', i); if (typeof c.onPause === 'function') c.onPause(i); }
+      else if (a === 'resume') { if (i > -1) steps[i].status = 'running'; st.state = 'running'; derive(); render('[data-na="pause"]'); if (i > -1) say(el, steps[i].label + ': in progress.'); advance(); report('resume', i); if (typeof c.onResume === 'function') c.onResume(i); }
+      else if (a === 'cancel') { clearTimeout(timer); steps.forEach(function (x) { if (x.status !== 'done') x.status = 'skipped'; }); st.state = 'cancelled'; st.result = clock(); render('[data-na-focus]'); report('cancel', i); if (typeof c.onCancel === 'function') c.onCancel(); }
+      else if (a === 'restart') {
+        report('restart', -1); if (typeof c.onRestart === 'function') { c.onRestart(); return; }
+        steps.forEach(function (x) { x.status = 'todo'; x.waited = x.failed = false; }); st.state = 'ready'; st.handed = ''; render('[data-na="start"]'); say(el, 'Ready to start again.');
+      }
       else if (a === 'decide') {
         if (t.tagName === 'A' && typeof c.onDecide !== 'function' && !c.demo) return;
         if (t.tagName === 'A') ev.preventDefault();
-        if (typeof c.onDecide === 'function') { c.onDecide(i); return; }
+        report('decide', i); if (typeof c.onDecide === 'function') { c.onDecide(i); return; }
         steps[i].status = 'running'; steps[i].note = steps[i].wait && steps[i].wait.after || steps[i].note; derive(); render('#' + id + '-t'); say(el, steps[i].label + ': in progress.'); advance();
       }
-      else if (a === 'retry') { if (typeof c.onRetry === 'function') { c.onRetry(i); return; } steps[i].status = 'running'; steps[i].note = 'Second try'; derive(); render('#' + id + '-t'); say(el, steps[i].label + ': in progress, second try.'); advance(); }
-      else if (a === 'hand') { st.handed = 'Handed to ' + handName + ', ' + clock() + ', with the steps above. Naya won\'t retry.'; render('.n-agent-done [data-na-focus]'); say(el, st.handed); if (typeof c.onHand === 'function') c.onHand(); }
+      else if (a === 'retry') { report('retry', i); if (typeof c.onRetry === 'function') { c.onRetry(i); return; } steps[i].status = 'running'; steps[i].note = 'Second try'; derive(); render('#' + id + '-t'); say(el, steps[i].label + ': in progress, second try.'); advance(); }
+      else if (a === 'hand') { st.handed = 'Handed to ' + handName + ', ' + clock() + ', with the steps above. Naya won\'t retry.'; render('.n-agent-done [data-na-focus]'); say(el, st.handed); report('hand', i); if (typeof c.onHand === 'function') c.onHand(st.handed); }
     });
     render();
     return { step: step, start: function () { st.state = 'running'; render(); advance(); }, pause: function () { var b = $('[data-na="pause"]', view); if (b) b.click(); }, resume: function () { var b = $('[data-na="resume"]', view); if (b) b.click(); }, cancel: function () { var b = $('[data-na="cancel"]', view); if (b) b.click(); }, el: el };
@@ -1334,14 +1403,15 @@
   /* ---------- 7. nudge ---------- */
   function nudge(el, c) {
     c = c || {};
-    var id = uid('ndg'), st = { state: 'open' };
+    var id = uid('ndg'), st = { state: c.state === 'later' ? 'later' : 'open' };
+    var report = function (state) { if (typeof c.onChange === 'function') c.onChange(state); emit(el, 'n-nudge-change', { state: state }); };
     var view = shell(el, 'n-nudge', id);
     el.setAttribute('role', 'region');
     function html() {
       if (st.state === 'later') return '<div class="n-agent-collapsed"><p tabindex="-1" data-na-focus id="' + id + '-t">' + esc(c.laterText || 'Hidden until tomorrow, 9 am.') + '</p>' + btn('ghost n-btn--sm', 'undo', 'Undo') + '</div>';
       return '<span class="n-mark" aria-hidden="true">N</span><div class="n-nudge__body"><p class="n-agent-meta">' + esc(c.from || 'Naya noticed') + '</p>' +
         '<h3 class="n-agent-title" id="' + id + '-t" tabindex="-1">' + esc(c.title) + '</h3>' +
-        '<dl class="n-nudge__facts">' + (c.due ? '<div><dt>Due</dt><dd>' + esc(c.due) + '</dd></div>' : '') + (c.consequence ? '<div><dt>If not</dt><dd>' + esc(c.consequence) + '</dd></div>' : '') + '</dl>' +
+        '<dl class="n-nudge__facts">' + (c.facts || []).map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + (c.due ? '<div><dt>Due</dt><dd>' + esc(c.due) + '</dd></div>' : '') + (c.consequence ? '<div><dt>If not</dt><dd>' + esc(c.consequence) + '</dd></div>' : '') + '</dl>' +
         '<div class="n-agent-acts">' + btn('secondary', 'act', esc(c.action || 'Open')) + btn('ghost', 'later', 'Not now') + '</div></div>';
     }
     function render(focus) { el.classList.toggle('is-collapsed', st.state === 'later'); paint(el, view, html(), focus); }
@@ -1349,8 +1419,8 @@
       var t = ev.target.closest('[data-na]'); if (!t || !el.contains(t)) return;
       var a = t.getAttribute('data-na');
       if (a === 'act') { if (typeof c.onAction === 'function') c.onAction(); else toast(c.actionToast || 'Draft ready. Review it before it goes.'); }
-      else if (a === 'later') { st.state = 'later'; render('[data-na="undo"]'); if (typeof c.onLater === 'function') c.onLater(); }
-      else if (a === 'undo') { st.state = 'open'; render('[data-na="act"]'); }
+      else if (a === 'later') { st.state = 'later'; render('[data-na="undo"]'); if (typeof c.onLater === 'function') c.onLater(); report('later'); }
+      else if (a === 'undo') { st.state = 'open'; render('[data-na="act"]'); if (typeof c.onUndo === 'function') c.onUndo(); report('open'); }
     });
     render();
     return { el: el };
@@ -1432,16 +1502,21 @@
   function registry() {
     var list = [];
     function prune() { list = list.filter(function (x) { if (x.el.isConnected) { x.seen = true; return true; } return !x.seen; }); }
-    return { add: function (el, fn) { prune(); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
+    return { add: function (el, fn) { prune(); list = list.filter(function (x) { return x.el !== el; }); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
   }
   var dockReg = registry();
+  /* on: one handler per element, part and event type, so mounting a part again replaces its handlers instead of doubling them */
+  function on(el, part, type, fn) { var h = el._nOn || (el._nOn = {}), k = part + ':' + type; if (h[k]) el.removeEventListener(type, h[k]); h[k] = fn; el.addEventListener(type, fn); }
+  var fire = function (el, name, detail, cancelable) { var ev = new CustomEvent(name, { bubbles: true, cancelable: !!cancelable, detail: detail }); el.dispatchEvent(ev); return !ev.defaultPrevented; };
 
   /* ---------- 1. multi-select people picker ----------
      Markup: .n-field.n-combo.n-combo--multi > label.n-label[for] + .n-combo__box > (ul.n-combo__chips + input[role=combobox])
              + ul.n-listbox[role=listbox][aria-multiselectable=true] + p.n-combo__count
-     cfg: options [{ id, label, sub, group }] (or data-options), selected [ids], max (or data-max), noun ['person', 'people'], onChange(ids) */
+     cfg: options [{ id, label, sub, group }] (or data-options), selected [ids], max (or data-max), noun ['person', 'people'], onChange(ids)
+     Every change also fires bubbling 'n-combo-change' {ids, note} (and the older 'n-change' with the ids, now bubbling too).
+     Calling multi again on a wired element applies the new cfg (options, selected, max, noun, onChange) and keeps the handlers. */
   function multi(el, cfg) {
-    if (el._nMulti) return el._nMulti;
+    if (el._nMulti) { if (cfg) el._nMulti.configure(cfg); return el._nMulti; }
     cfg = cfg || {};
     var opts = cfg.options || JSON.parse(el.getAttribute('data-options') || '[]');
     opts.forEach(function (o) { if (o.id == null) o.id = o.label; });
@@ -1484,7 +1559,7 @@
       var a = active > -1 && $('#' + list.id + '-' + active); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
     }
     function open(v) { list.hidden = !v; input.setAttribute('aria-expanded', String(!!v)); if (!v) { active = -1; input.setAttribute('aria-activedescendant', ''); } }
-    function changed(msg) { note = msg || ''; render(); if (cfg.onChange) cfg.onChange(sel.slice()); el.dispatchEvent(new CustomEvent('n-change', { detail: sel.slice() })); }
+    function changed(msg) { note = msg || ''; render(); if (cfg.onChange) cfg.onChange(sel.slice()); el.dispatchEvent(new CustomEvent('n-change', { bubbles: true, detail: sel.slice() })); fire(el, 'n-combo-change', { ids: sel.slice(), note: note }); }
     function toggle(i) {
       var r = rows[i]; if (!r) return; var s = rowState(r);
       if (s.off) { changed('You can choose up to ' + max + '. Remove someone first.'); return; }
@@ -1509,7 +1584,12 @@
     chips.addEventListener('click', function (e) { var b = e.target.closest('[data-multi-rm]'); if (b) { remove(b.getAttribute('data-multi-rm')); input.focus(); } });
     $('.n-combo__box', el).addEventListener('click', function (e) { if (e.target === e.currentTarget) input.focus(); });
     build(''); render(); open(false);
-    el._nMulti = { get: function () { return sel.slice(); }, set: function (ids) { sel = ids.slice(); build(input.value); changed(''); } };
+    el._nMulti = { get: function () { return sel.slice(); }, set: function (ids) { sel = ids.slice(); build(input.value); changed(''); },
+      configure: function (c) {
+        cfg = c; if (c.options) { opts = c.options; opts.forEach(function (o) { if (o.id == null) o.id = o.label; }); }
+        if (c.max != null) max = c.max; if (c.noun) noun = c.noun; if (c.selected) sel = c.selected.slice();
+        build(input.value); render();
+      } };
     return el._nMulti;
   }
 
@@ -1566,27 +1646,44 @@
   }
 
   /* ---------- 10. e-sign block (opens the n-sign pattern in a dialog) ----------
-     button[data-esign="dialog-id"] inside .n-doc__sign; the dialog holds input[type=checkbox] + button[data-esign-confirm]. */
+     button[data-esign="dialog-id"] inside .n-doc__sign; the dialog holds input[type=checkbox] + button[data-esign-confirm].
+     NayaUI.esign(root, opts) wires them. opts (optional, also applied on a later call): onSign(info) with info { signer, when, block, dialog },
+       return false to keep the page in charge (the block is left as it is and the dialog closes); toast (text after signing,
+       'Offer letter signed. A copy goes to HR.'; false for none). Before the block changes, a cancelable bubbling 'n-esign-sign'
+       event with the same info fires on the block: preventDefault() does what onSign returning false does.
+     NayaUI.esignBlock(o) -> markup for one signer: o { id, name, label (shown name, default name), role, state 'waiting'|'signed'|'declined',
+       badge [word, tone], html (trusted markup after the badge: buttons, hints) }. State-driven pages build their blocks with it. */
   var esignFor = null;
-  function esign(root) {
+  function esignBlock(o) {
+    var id = o.id || nid('sg'), st = o.state || 'waiting';
+    var line = st === 'signed' ? '<span class="n-doc__sig" aria-hidden="true">' + esc(o.name) + '</span><span class="sr">Signed by ' + esc(o.name) + '</span>' : st === 'declined' ? 'Not signed' : 'Sign here';
+    return '<section class="n-doc__sign" data-state="' + esc(st) + '" data-signer="' + esc(o.name) + '" aria-labelledby="' + esc(id) + '"><div class="n-doc__sign-line">' + line + '</div>' +
+      '<p class="n-doc__sign-who"><b id="' + esc(id) + '">' + esc(o.label || o.name) + '</b><small>' + esc(o.role || '') + '</small></p>' +
+      '<div class="n-doc__sign-act">' + (o.badge ? '<span class="n-badge n-badge--' + esc(o.badge[1] || 'plain') + '">' + esc(o.badge[0]) + '</span>' : '') + (o.html || '') + '</div></section>';
+  }
+  function esign(root, opts) {
     $$('[data-esign]', root).forEach(function (b) {
+      if (opts) b._nEsign = opts;
       if (b._nWired) return; b._nWired = true;
       b.addEventListener('click', function () {
         var dlg = document.getElementById(b.getAttribute('data-esign')); if (!dlg) return;
-        esignFor = b.closest('.n-doc__sign');
+        esignFor = b.closest('.n-doc__sign'); dlg._nEsign = b._nEsign || {};
         var cb = $('input[type="checkbox"]', dlg), ok = $('[data-esign-confirm]', dlg); cb.checked = false; ok.disabled = true;
         if (!dlg._nWired) {
           dlg._nWired = true;
           cb.addEventListener('change', function () { ok.disabled = !cb.checked; });
           ok.addEventListener('click', function () {
             var blk = esignFor; if (!blk || !cb.checked) return;
-            var who = blk.getAttribute('data-signer') || 'Signer', when = dlg.getAttribute('data-today') || (new Date().getDate() + ' ' + MON[new Date().getMonth()]);
+            var o = dlg._nEsign || {}, who = blk.getAttribute('data-signer') || 'Signer', when = dlg.getAttribute('data-today') || (new Date().getDate() + ' ' + MON[new Date().getMonth()]);
+            var info = { signer: who, when: when, block: blk, dialog: dlg };
+            var go = fire(blk, 'n-esign-sign', info, true); if (go && o.onSign && o.onSign(info) === false) go = false;
+            NayaUI.close();
+            if (!go) return;
             blk.setAttribute('data-state', 'signed');
             $('.n-doc__sign-line', blk).innerHTML = '<span class="n-doc__sig" aria-hidden="true">' + esc(who) + '</span><span class="sr">Signed by ' + esc(who) + '</span>';
             $('.n-doc__sign-act', blk).innerHTML = '<span class="n-badge n-badge--success">Signed ' + esc(when) + '</span><span class="n-hint">A signed copy goes to ' + esc(who.split(' ')[0]) + ' and HR.</span>';
-            NayaUI.close();
             var st = $('.n-doc__sign-act', blk); st.tabIndex = -1; st.focus();
-            toast('Offer letter signed. A copy goes to HR.');
+            if (o.toast !== false) toast(o.toast || 'Offer letter signed. A copy goes to HR.');
           });
         }
         NayaUI.open(dlg, b);
@@ -1604,9 +1701,10 @@
     return '<div class="n-table-wrap" tabindex="0" role="region" aria-label="' + esc(cfg.title) + ' as a table"><table class="n-table"><thead><tr>' + head.map(function (h, i) { return '<th scope="col"' + (i ? ' class="n-r"' : '') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th>' + r.slice(1).map(function (v) { return '<td class="n-r">' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
+  /* cfg.view 'chart'|'table' sets the first view (a re-mount keeps it); cfg.onView(view) and bubbling 'n-chart-view' {view} report a switch */
   function chartMount(el, cfg, o) {
     cfg.format = cfg.format || function (v) { return NUM.format(v); };
-    var plot = $('.n-chart__plot', el), lg = $('[data-legend]', el), toggle = $('[data-view]', el), showTable = false;
+    var plot = $('.n-chart__plot', el), lg = $('[data-legend]', el), toggle = $('[data-view]', el), showTable = cfg.view === 'table';
     if (lg) lg.innerHTML = o.legend || '';
     function render() {
       if (showTable) { plot.innerHTML = o.table(); return; }
@@ -1614,8 +1712,17 @@
       plot.innerHTML = o.svg(w) + '<div class="n-ctip" hidden></div>';
       wireTip(plot, cfg.categories.length, o);
     }
-    if (toggle) toggle.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; showTable = b.getAttribute('data-v') === 'table'; $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
-    if (window.ResizeObserver) { var last = 0, ro = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot); }
+    if (toggle) {
+      $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String((x.getAttribute('data-v') === 'table') === showTable)); });
+      on(toggle, 'chart', 'click', function (e) {
+        var b = e.target.closest('button'); if (!b) return; var v = b.getAttribute('data-v') === 'table' ? 'table' : 'chart';
+        $$('button', toggle).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        if (showTable === (v === 'table')) return; showTable = v === 'table'; cfg.view = v; render();
+        if (cfg.onView) cfg.onView(v); fire(el, 'n-chart-view', { view: v });
+      });
+    }
+    if (el._nRO) el._nRO.disconnect();
+    if (window.ResizeObserver) { var last = 0, ro = el._nRO = new ResizeObserver(function () { if (!plot.isConnected) { ro.disconnect(); return; } var w = plot.clientWidth; if (Math.abs(w - last) > 8) { last = w; render(); } }); ro.observe(plot); }
     render();
   }
   function wireTip(plot, n, o) {
@@ -1644,10 +1751,13 @@
   var svgOpen = function (w, h, cfg, keys) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" tabindex="0" aria-label="' + esc(cfg.summary) + ' Use ' + (keys || 'left and right') + ' arrows for values.">'; };
   var swatch = function (name, i) { return '<span><i style="background:' + colorOf(i) + '"></i>' + esc(name) + '</span>'; };
 
-  /* dist: rating distribution. cfg.target [values per category], cfg.targetName ('Target'), cfg.shortCategories for narrow plots */
+  /* dist: rating distribution. cfg.target [values per category], cfg.targetName ('Target'), cfg.shortCategories for narrow plots.
+     Wording of the difference: cfg.words { same ('on target'), over ('over'), under ('under'), noun ('target', added in the long form) },
+     e.g. { same: 'at guideline', over: 'above', under: 'below', noun: 'guideline' } reads '3 above guideline'; or cfg.diffText(d, i, long) -> text. */
   function dist(el, cfg) {
     var s = cfg.series[0], tg = cfg.target || [], tName = cfg.targetName || 'Target', f = function (v) { return cfg.format(v); };
-    var diff = function (i, long) { var d = s.values[i] - tg[i]; if (tg[i] == null) return ''; return d === 0 ? 'on target' : Math.abs(d) + (d > 0 ? ' over' : ' under') + (long ? ' target' : ''); };
+    var wd = cfg.words || {}, W = { same: wd.same || 'on target', over: wd.over || 'over', under: wd.under || 'under', noun: wd.noun == null ? 'target' : wd.noun };
+    var diff = function (i, long) { var d = s.values[i] - tg[i]; if (tg[i] == null) return ''; if (cfg.diffText) return cfg.diffText(d, i, !!long); return d === 0 ? W.same : Math.abs(d) + ' ' + (d > 0 ? W.over : W.under) + (long && W.noun ? ' ' + W.noun : ''); };
     chartMount(el, cfg, {
       legend: '<div class="n-legend">' + swatch(s.name, 0) + '<span><i class="n-legend__line"></i>' + esc(tName) + '</span></div>',
       tip: function (i) { return '<b>' + esc(cfg.categories[i]) + '</b><span><i style="background:' + colorOf(0) + '"></i>' + esc(s.name) + ': ' + esc(f(s.values[i])) + '</span>' + (tg[i] != null ? '<span>' + esc(tName) + ': ' + esc(f(tg[i])) + ', ' + esc(diff(i, true)) + '</span>' : ''); },
@@ -1721,11 +1831,14 @@
   }
 
   /* ---------- 5. goal tree ----------
-     cfg: label, goals [{ id, title, owner, kind ('Company goal'), status ('not'|'on'|'off'|'done'), progress (0-100, leaves), children, open }]
+     cfg: label, goals [{ id, title, owner, kind ('Company goal'), status ('not'|'on'|'risk'|'off'|'done'), progress (0-100, leaves), children, open }],
+          selected (id of the chosen goal: aria-selected and a tinted row; leave it out for no selection).
      A goal with children shows the average of its children (roll-up). Keyboard and fold/unfold as NayaOrg.
+     Callbacks, each also a bubbling event on el: onSelect(goal) 'n-goal-select' {goal, id} when a goal without children is clicked
+          or gets Enter or Space; onToggle(goal, open) 'n-goal-toggle' {goal, id, open} when a goal folds or unfolds (g.open is kept in cfg.goals).
      Built as a flat ARIA tree (aria-level, aria-setsize, aria-posinset) so each item's name is only its own row.
-     Returns { setProgress(id, value, status), roll(id) }. */
-  var GSTATUS = { not: ['Not started', ''], on: ['On track', 'success'], off: ['Off track', 'danger'], done: ['Completed', 'info'] };
+     Mounting again on the same element replaces its handlers. Returns { setProgress(id, value, status), roll(id), select(id) }. */
+  var GSTATUS = { not: ['Not started', ''], on: ['On track', 'success'], risk: ['At risk', 'warning'], off: ['Off track', 'danger'], done: ['Completed', 'info'] };
   function NayaGoals(el, cfg) {
     var focusId = null, base = el.id || 'goals';
     var roll = function (g) { return g.children && g.children.length ? Math.round(g.children.reduce(function (a, c) { return a + roll(c); }, 0) / g.children.length) : (g.progress || 0); };
@@ -1740,7 +1853,7 @@
     function row(x) {
       var g = x.g, kids = g.children || [], p = roll(g), st = GSTATUS[g.status] || GSTATUS.not;
       var sub = g.owner + (g.kind ? ' · ' + g.kind : ''), pl = kids.length ? 'Average of ' + kids.length + (kids.length === 1 ? ' goal' : ' goals') : 'Progress';
-      return '<li role="treeitem" id="' + base + '-' + esc(g.id) + '" data-g="' + esc(g.id) + '"' + (x.parent ? ' data-parent="' + esc(x.parent.id) + '"' : '') + ' tabindex="-1" aria-level="' + x.level + '" aria-setsize="' + x.size + '" aria-posinset="' + x.pos + '"' +
+      return '<li role="treeitem" id="' + base + '-' + esc(g.id) + '" data-g="' + esc(g.id) + '"' + (x.parent ? ' data-parent="' + esc(x.parent.id) + '"' : '') + (cfg.selected != null ? ' aria-selected="' + (String(cfg.selected) === String(g.id)) + '"' : '') + ' tabindex="-1" aria-level="' + x.level + '" aria-setsize="' + x.size + '" aria-posinset="' + x.pos + '"' +
         (kids.length ? ' aria-expanded="' + !!g.open + '"' : '') + (x.hidden ? ' hidden' : '') +
         '>' +
         '<div class="n-goal" style="--lvl:' + (x.level - 1) + '">' +
@@ -1759,9 +1872,17 @@
     }
     var visible = function () { return $$('[role="treeitem"]:not([hidden])', el); };
     function focusItem(li) { $$('[role="treeitem"]', el).forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); focusId = li.getAttribute('data-g'); }
-    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; var g = find(cfg.goals, li.getAttribute('data-g')); g.open = v == null ? !g.open : v; focusId = g.id; draw(true); }
-    el.addEventListener('click', function (e) { var r = e.target.closest('.n-goal'); if (!r) return; var li = r.parentNode; focusId = li.getAttribute('data-g'); if (li.hasAttribute('aria-expanded')) toggle(li); else focusItem(li); });
-    el.addEventListener('keydown', function (e) {
+    function toggle(li, v) {
+      if (!li.hasAttribute('aria-expanded')) return; var g = find(cfg.goals, li.getAttribute('data-g')), was = !!g.open; g.open = v == null ? !g.open : v; focusId = g.id; draw(true);
+      if (!!g.open !== was) { if (cfg.onToggle) cfg.onToggle(g, !!g.open); fire(el, 'n-goal-toggle', { goal: g, id: g.id, open: !!g.open }); }
+    }
+    function select(li) {
+      var g = find(cfg.goals, li.getAttribute('data-g')); if (!g) return;
+      if (cfg.selected != null) { cfg.selected = g.id; $$('[role="treeitem"]', el).forEach(function (x) { x.setAttribute('aria-selected', String(x === li)); }); }
+      if (cfg.onSelect) cfg.onSelect(g); fire(el, 'n-goal-select', { goal: g, id: g.id });
+    }
+    on(el, 'goals', 'click', function (e) { var r = e.target.closest('.n-goal'); if (!r) return; var li = r.parentNode; focusId = li.getAttribute('data-g'); if (li.hasAttribute('aria-expanded')) toggle(li); else { focusItem(li); select(li); } });
+    on(el, 'goals', 'keydown', function (e) {
       var li = e.target.closest('[role="treeitem"]'); if (!li || li !== e.target) return;
       var vis = visible(), i = vis.indexOf(li), exp = li.getAttribute('aria-expanded');
       if (e.key === 'ArrowDown' && i < vis.length - 1) { e.preventDefault(); focusItem(vis[i + 1]); }
@@ -1770,17 +1891,29 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); if (exp === 'true') toggle(li, false); else { var p = li.getAttribute('data-parent'); if (p) focusItem($('[data-g="' + p + '"]', el)); } }
       else if (e.key === 'Home') { e.preventDefault(); focusItem(vis[0]); }
       else if (e.key === 'End') { e.preventDefault(); focusItem(vis[vis.length - 1]); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(li); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (exp) toggle(li); else select(li); }
     });
     draw();
-    return { setProgress: function (id, v, status) { var g = find(cfg.goals, id); if (!g) return; g.progress = v; if (status) g.status = status; draw(el.contains(document.activeElement)); }, roll: function (id) { return roll(find(cfg.goals, id)); } };
+    return { setProgress: function (id, v, status) { var g = find(cfg.goals, id); if (!g) return; g.progress = v; if (status) g.status = status; draw(el.contains(document.activeElement)); }, roll: function (id) { return roll(find(cfg.goals, id)); },
+      select: function (id) { cfg.selected = id; focusId = id; draw(el.contains(document.activeElement)); } };
   }
 
   /* ---------- 6. 1:1 agenda and action items ----------
-     cfg: label, today 'YYYY-MM-DD', me, people [names], items [{ id, text, owner, due 'YYYY-MM-DD', done }]
-     Reorder by drag (grip) or by Move up / Move down buttons; every change is announced. */
+     cfg: label, today 'YYYY-MM-DD', me, people [names], items [{ id, text, owner, due 'YYYY-MM-DD', done }],
+          removable (true: each row gets a Remove button; a removed item can be put back from the toast's Undo).
+     cfg.items is changed in place (ticks, adds, moves, removals), so items kept in the page's data survive a re-render.
+     Callbacks, each after the change: onToggle(item, done), onAdd(item), onMove(item, from, to), onRemove(item, index),
+          onRestore(item, index), and onChange(items, change) for all of them, change { type 'toggle'|'add'|'move'|'remove'|'restore', item, from, to, index }.
+          The same change also fires as bubbling 'n-checklist-change' {items, change} on el.
+     Reorder by drag (grip) or by Move up / Move down buttons; every change is announced. Mounting again on the same element replaces its handlers. */
   function NayaChecklist(el, cfg) {
     var base = el.id || nid('cl'), items = cfg.items, n = 0, live, dragId = null;
+    function changed(ch) {
+      var cb = { toggle: ['onToggle', [ch.item, ch.item.done]], add: ['onAdd', [ch.item]], move: ['onMove', [ch.item, ch.from, ch.to]], remove: ['onRemove', [ch.item, ch.index]], restore: ['onRestore', [ch.item, ch.index]] }[ch.type];
+      if (cb && cfg[cb[0]]) cfg[cb[0]].apply(null, cb[1]);
+      if (cfg.onChange) cfg.onChange(items.slice(), ch);
+      fire(el, 'n-checklist-change', { items: items.slice(), change: ch });
+    }
     items.forEach(function (it) { if (it.id == null) { n++; it.id = base + '-i' + n; } });
     var fmt = function (d) { var p = d.split('-'); return +p[2] + ' ' + MON[+p[1] - 1]; };
     var say = function (m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); };
@@ -1793,7 +1926,8 @@
         '<span class="n-checklist__due">' + (p ? '<span class="sr">Due </span><time class="n-date__tile" datetime="' + esc(it.due) + '"><span class="n-date__day">' + +p[2] + '</span><span class="n-date__mon">' + MON[+p[1] - 1] + '</span></time>' : '<span class="n-muted">No due date</span>') +
           (over ? '<span class="n-badge n-badge--danger">Overdue</span>' : today ? '<span class="n-badge n-badge--warning">Due today</span>' : '') + '</span>' +
         '<span class="n-checklist__move"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cl-move="-1" aria-label="Move up: ' + esc(it.text) + '"' + (first ? ' disabled' : '') + '>' + icon('chev') + '</button>' +
-          '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cl-move="1" aria-label="Move down: ' + esc(it.text) + '"' + (last ? ' disabled' : '') + '>' + icon('chev-d') + '</button></span></li>';
+          '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cl-move="1" aria-label="Move down: ' + esc(it.text) + '"' + (last ? ' disabled' : '') + '>' + icon('chev-d') + '</button>' +
+          (cfg.removable ? '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cl-rm aria-label="Remove: ' + esc(it.text) + '">' + icon('x') + '</button>' : '') + '</span></li>';
     }
     function draw(focus) {
       var done = items.filter(function (x) { return x.done; }).length;
@@ -1815,11 +1949,26 @@
       var sel = '[data-id="' + id + '"] [data-cl-move="' + d + '"]', other = '[data-id="' + id + '"] [data-cl-move="' + (-d) + '"]';
       draw(viaKeys ? ((d < 0 ? j > 0 : j < items.length - 1) ? sel : other) : null);
       say('Moved "' + it.text + '" to position ' + (j + 1) + ' of ' + items.length + '.');
+      changed({ type: 'move', item: it, from: i, to: j });
     }
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-cl-move]'); if (!b) return; move(b.closest('[data-id]').getAttribute('data-id'), +b.getAttribute('data-cl-move'), true); });
-    el.addEventListener('change', function (e) {
+    function remove(id) {
+      var i = items.map(function (x) { return x.id; }).indexOf(id); if (i < 0) return; var it = items.splice(i, 1)[0];
+      var next = items[Math.min(i, items.length - 1)];
+      draw(next ? '[data-id="' + next.id + '"] [data-cl-done]' : '#' + base + '-t'); say('Removed "' + it.text + '".');
+      changed({ type: 'remove', item: it, index: i });
+      toast('Removed "' + it.text + '"', 'Undo', function () {
+        if (!el.isConnected || items.indexOf(it) > -1) return; var at = Math.min(i, items.length); items.splice(at, 0, it);
+        draw('[data-id="' + it.id + '"] [data-cl-done]'); say('Put back "' + it.text + '".'); changed({ type: 'restore', item: it, index: at });
+      });
+    }
+    on(el, 'cl', 'click', function (e) {
+      var rm = e.target.closest('[data-cl-rm]'); if (rm) { remove(rm.closest('[data-id]').getAttribute('data-id')); return; }
+      var b = e.target.closest('[data-cl-move]'); if (!b) return; move(b.closest('[data-id]').getAttribute('data-id'), +b.getAttribute('data-cl-move'), true);
+    });
+    on(el, 'cl', 'change', function (e) {
       if (!e.target.hasAttribute('data-cl-done')) return; var id = e.target.closest('[data-id]').getAttribute('data-id'), it = items.filter(function (x) { return x.id === id; })[0];
       it.done = e.target.checked; draw('[data-id="' + id + '"] [data-cl-done]'); say((it.done ? 'Marked done: ' : 'Marked not done: ') + it.text);
+      changed({ type: 'toggle', item: it });
     });
     $('form', el).addEventListener('submit', function (e) {
       e.preventDefault(); var t = $('#' + base + '-t'), err = $('#' + base + '-e'), v = t.value.trim();
@@ -1828,32 +1977,38 @@
       n++; var it = { id: base + '-i' + n + 'x', text: v, owner: $('#' + base + '-o').value, due: $('#' + base + '-d').value || '', done: false };
       items.push(it); t.value = ''; draw(); t.focus();
       say('Added "' + v + '" for ' + (it.owner === cfg.me ? 'you' : it.owner) + (it.due ? ', due ' + fmt(it.due) : '') + '. Item ' + items.length + ' of ' + items.length + '.');
+      changed({ type: 'add', item: it, index: items.length - 1 });
     });
     /* drag: only from the grip; keyboard and touch use the Move buttons */
-    el.addEventListener('pointerdown', function (e) { var g = e.target.closest('.n-checklist__grip'); if (g) g.parentNode.draggable = true; });
+    on(el, 'cl', 'pointerdown', function (e) { var g = e.target.closest('.n-checklist__grip'); if (g) g.parentNode.draggable = true; });
     var undrag = function () { $$('[data-id]', el).forEach(function (x) { x.draggable = false; }); };
-    el.addEventListener('pointerup', undrag);
-    el.addEventListener('pointercancel', function () { setTimeout(function () { if (!dragId) undrag(); }, 60); }); /* a started drag also cancels the pointer; dragend cleans up then */
-    el.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-id]'); if (!li) return; dragId = li.getAttribute('data-id'); li.classList.add('is-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
-    el.addEventListener('dragover', function (e) { if (!dragId) return; var li = e.target.closest('[data-id]'); if (!li) return; e.preventDefault(); $$('.is-over', el).forEach(function (x) { x.classList.remove('is-over'); }); li.classList.add('is-over'); });
-    el.addEventListener('drop', function (e) {
+    on(el, 'cl', 'pointerup', undrag);
+    on(el, 'cl', 'pointercancel', function () { setTimeout(function () { if (!dragId) undrag(); }, 60); }); /* a started drag also cancels the pointer; dragend cleans up then */
+    on(el, 'cl', 'dragstart', function (e) { var li = e.target.closest && e.target.closest('[data-id]'); if (!li) return; dragId = li.getAttribute('data-id'); li.classList.add('is-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+    on(el, 'cl', 'dragover', function (e) { if (!dragId) return; var li = e.target.closest('[data-id]'); if (!li) return; e.preventDefault(); $$('.is-over', el).forEach(function (x) { x.classList.remove('is-over'); }); li.classList.add('is-over'); });
+    on(el, 'cl', 'drop', function (e) {
       if (!dragId) return; var li = e.target.closest('[data-id]'); e.preventDefault(); if (!li) return;
       var ids = items.map(function (x) { return x.id; }), from = ids.indexOf(dragId), to = ids.indexOf(li.getAttribute('data-id'));
-      if (from > -1 && to > -1 && from !== to) { var it = items.splice(from, 1)[0]; items.splice(to, 0, it); draw(); say('Moved "' + it.text + '" to position ' + (to + 1) + ' of ' + items.length + '.'); }
+      if (from > -1 && to > -1 && from !== to) { var it = items.splice(from, 1)[0]; items.splice(to, 0, it); draw(); say('Moved "' + it.text + '" to position ' + (to + 1) + ' of ' + items.length + '.'); changed({ type: 'move', item: it, from: from, to: to }); }
     });
-    el.addEventListener('dragend', function () { dragId = null; $$('[data-id]', el).forEach(function (x) { x.draggable = false; x.classList.remove('is-dragging', 'is-over'); }); });
+    on(el, 'cl', 'dragend', function () { dragId = null; $$('[data-id]', el).forEach(function (x) { x.draggable = false; x.classList.remove('is-dragging', 'is-over'); }); });
     draw();
-    return { items: function () { return items.slice(); }, move: move };
+    return { items: function () { return items.slice(); }, move: move, remove: remove };
   }
 
   /* ---------- 7. file viewer shell ----------
      Markup: figure.n-viewer[data-state][data-file] > .n-viewer__bar (file, tools: pages, zoom, download.n-viewer__dl) + .n-viewer__stage (.n-viewer__sheet ...)
-     States: ready | loading | error | unsupported. Returns { setState(state) }. */
+     States: ready | loading | error | unsupported. Returns { setState(state) }.
+     NayaViewer(el, cfg) cfg (optional; a later call updates it): page, zoom (index into 50, 75, 100, 125, 150, 200%, default 2) to restore a re-mount,
+       onRetry(done): the page loads the file again and calls done(true) when it opened or done(false) when it failed (default: a 0.9 s demo),
+       onPage(page) (0-based), onZoom(percent), onDownload(file). Each also fires bubbling 'n-viewer-retry' | 'n-viewer-page' {page} |
+       'n-viewer-zoom' {zoom} | 'n-viewer-download' {file}. */
   var ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-  function NayaViewer(el) {
-    if (el._nViewer) return el._nViewer;
+  function NayaViewer(el, cfg) {
+    if (el._nViewer) { if (cfg) el._nViewer.configure(cfg); return el._nViewer; }
+    cfg = cfg || {};
     var stage = $('.n-viewer__stage', el), file = el.getAttribute('data-file') || 'this file', ext = (file.split('.').pop() || '').toLowerCase();
-    var pageOut = $('[data-vw-page]', el), zoomOut = $('[data-vw-zoom]', el), live = $('[data-vw-live]', el), z = 2, page = 0;
+    var pageOut = $('[data-vw-page]', el), zoomOut = $('[data-vw-zoom]', el), live = $('[data-vw-live]', el), z = cfg.zoom != null ? Math.max(0, Math.min(ZOOMS.length - 1, cfg.zoom)) : 2, page = 0;
     var content = stage.innerHTML, dl = $('.n-viewer__dl', el);
     var sheets = function () { return $$('.n-viewer__sheet', stage); };
     var dlBtn = function () { return '<button type="button" class="n-btn n-btn--primary" data-toast="Downloaded ' + esc(file) + '">' + icon('download', 'ic--sm') + 'Download file</button>'; };
@@ -1874,23 +2029,37 @@
     }
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-vw]'); if (!b) return; var k = b.getAttribute('data-vw'), all = sheets();
-      if (k === 'in' || k === 'out') { z = Math.max(0, Math.min(ZOOMS.length - 1, z + (k === 'in' ? 1 : -1))); stage.style.setProperty('--zoom', ZOOMS[z]); syncTools(); if (live) live.textContent = 'Zoom ' + Math.round(ZOOMS[z] * 100) + '%'; if (b.disabled) $('[data-vw="' + (k === 'in' ? 'out' : 'in') + '"]', el).focus(); }
-      else if (k === 'prev' || k === 'next') { page = Math.max(0, Math.min(all.length - 1, page + (k === 'next' ? 1 : -1))); stage.scrollTop = all[page].offsetTop - stage.offsetTop - 16; syncTools(); if (live) live.textContent = 'Page ' + (page + 1) + ' of ' + all.length; if (b.disabled) $('[data-vw="' + (k === 'next' ? 'prev' : 'next') + '"]', el).focus(); }
-      else if (k === 'retry') { setState('loading'); if (live) live.textContent = 'Trying again'; setTimeout(function () { setState(content.trim() ? 'ready' : 'error'); if (live) live.textContent = content.trim() ? 'Opened ' + file : 'Still couldn’t open ' + file + '. Download it instead.'; var f = $('.n-viewer__state .n-btn', el) || stage; f.focus(); }, 900); }
+      if (k === 'in' || k === 'out') { z = Math.max(0, Math.min(ZOOMS.length - 1, z + (k === 'in' ? 1 : -1))); stage.style.setProperty('--zoom', ZOOMS[z]); syncTools(); if (live) live.textContent = 'Zoom ' + Math.round(ZOOMS[z] * 100) + '%'; if (b.disabled) $('[data-vw="' + (k === 'in' ? 'out' : 'in') + '"]', el).focus(); var zp = Math.round(ZOOMS[z] * 100); if (cfg.onZoom) cfg.onZoom(zp); fire(el, 'n-viewer-zoom', { zoom: zp, index: z }); }
+      else if (k === 'prev' || k === 'next') { page = Math.max(0, Math.min(all.length - 1, page + (k === 'next' ? 1 : -1))); stage.scrollTop = all[page].offsetTop - stage.offsetTop - 16; syncTools(); if (live) live.textContent = 'Page ' + (page + 1) + ' of ' + all.length; if (b.disabled) $('[data-vw="' + (k === 'next' ? 'prev' : 'next') + '"]', el).focus(); pageOut2(); }
+      else if (k === 'retry') {
+        setState('loading'); if (live) live.textContent = 'Trying again'; fire(el, 'n-viewer-retry', {});
+        var done = function (ok) { if (ok == null) ok = !!content.trim(); setState(ok ? 'ready' : 'error'); if (live) live.textContent = ok ? 'Opened ' + file : 'Still couldn’t open ' + file + '. Download it instead.'; var f = $('.n-viewer__state .n-btn', el) || stage; f.focus(); };
+        if (cfg.onRetry) cfg.onRetry(done); else setTimeout(function () { done(); }, 900);
+      }
     });
+    var lastPage = -1;
+    function pageOut2() { if (page === lastPage) return; lastPage = page; if (cfg.onPage) cfg.onPage(page); fire(el, 'n-viewer-page', { page: page }); }
     stage.addEventListener('scroll', function () {
       var all = sheets(), top = stage.scrollTop + stage.offsetTop + 40, p = 0;
       all.forEach(function (s, i) { if (s.offsetTop <= top) p = i; });
-      if (p !== page) { page = p; syncTools(); }
+      if (p !== page) { page = p; syncTools(); pageOut2(); }
     });
+    el.addEventListener('click', function (e) { var d = e.target.closest('.n-viewer__dl, [data-toast^="Downloaded"]'); if (!d) return; if (cfg.onDownload) cfg.onDownload(file); fire(el, 'n-viewer-download', { file: file }); });
     if (dl && !dl.hasAttribute('data-toast')) dl.setAttribute('data-toast', 'Downloaded ' + file);
     setState(el.getAttribute('data-state') || 'ready');
-    el._nViewer = { setState: setState };
+    function goPage(p) { var all = sheets(); if (!all.length) return; page = Math.max(0, Math.min(all.length - 1, p)); lastPage = page; stage.scrollTop = all[page].offsetTop - stage.offsetTop - 16; syncTools(); }
+    if (cfg.page) goPage(cfg.page);
+    el._nViewer = { setState: setState, page: function () { return page; }, zoom: function () { return Math.round(ZOOMS[z] * 100); },
+      configure: function (c) { cfg = c || {}; if (c && c.zoom != null) { z = Math.max(0, Math.min(ZOOMS.length - 1, c.zoom)); stage.style.setProperty('--zoom', ZOOMS[z]); syncTools(); } if (c && c.page != null) goPage(c.page); } };
     return el._nViewer;
   }
 
   /* ---------- 8. record comments with @mentions ----------
-     cfg: label, me, people [{ name, sub }], comments [{ id, author, time, text, mine, edited }], empty, placeholder */
+     cfg: label, me, now (time shown on new comments), people [{ name, sub }], comments [{ id, author, time, text, mine, edited }], empty, placeholder,
+          draft (text already in the new-comment box, so a re-mount keeps it) + onDraft(text) on every keystroke.
+     cfg.comments is changed in place. Callbacks, each after the change: onAdd(comment, mentions), onEdit(comment, previousText),
+          onDelete(comment, index), onRestore(comment, index) (Undo in the toast), and onChange(comments, change) for all of them,
+          change { type 'add'|'edit'|'delete'|'restore', comment, index, previous, mentions }; also bubbling 'n-comments-change' {comments, change}. */
   /* pure: every @Name in text, one pass, longest name first, on word boundaries -> [{ name, at }] (at = index of the @).
      "@Ravi Kumar" is one mention of "Ravi Kumar", never also of "Ravi". */
   function mentionScan(text, names) {
@@ -1928,6 +2097,14 @@
       '<p class="sr" aria-live="polite" data-cm-live></p></form>';
     var ta = $('#' + tid), lb = $('#' + lid), live = $('[data-cm-live]', el), wrap = $('[data-cm-list]', el);
     var say = function (m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); };
+    if (cfg.draft) ta.value = cfg.draft;
+    function changed(ch) {
+      var cb = { add: ['onAdd', [ch.comment, ch.mentions]], edit: ['onEdit', [ch.comment, ch.previous]], 'delete': ['onDelete', [ch.comment, ch.index]], restore: ['onRestore', [ch.comment, ch.index]] }[ch.type];
+      if (cb && cfg[cb[0]]) cfg[cb[0]].apply(null, cb[1]);
+      if (cfg.onChange) cfg.onChange(list.slice(), ch);
+      fire(el, 'n-comments-change', { comments: list.slice(), change: ch });
+    }
+    var draftOut = function () { cfg.draft = ta.value; if (cfg.onDraft) cfg.onDraft(ta.value); };
     function draw(focus) {
       $('#' + hid, el).textContent = (cfg.label || 'Comments') + (list.length ? ' · ' + list.length : '');
       wrap.innerHTML = list.length ? '<ol class="n-comments__list" aria-labelledby="' + hid + '">' + list.map(item).join('') + '</ol>'
@@ -1952,7 +2129,7 @@
       var v = ta.value, after = v.slice(ta.selectionStart), ins = '@' + p.name + ' ';
       ta.value = v.slice(0, t.start) + ins + after; var pos = t.start + ins.length; ta.setSelectionRange(pos, pos); closeList(); say('Mentioned ' + p.name + '.');
     }
-    ta.addEventListener('input', function () { act = 0; showList(); if (ta.value.trim()) { ta.removeAttribute('aria-invalid'); $('#' + base + '-e').hidden = true; } });
+    ta.addEventListener('input', function () { draftOut(); act = 0; showList(); if (ta.value.trim()) { ta.removeAttribute('aria-invalid'); $('#' + base + '-e').hidden = true; } });
     ta.addEventListener('keydown', function (e) {
       if (lb.hidden || !hits.length) { if (e.key === 'Escape' && !lb.hidden) { e.stopPropagation(); closeList(); } return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, hits.length - 1); showList(); }
@@ -1970,18 +2147,19 @@
       list.push(c); ta.value = ''; draw(); ta.focus();
       var who = []; mentionScan(v, names).forEach(function (m) { if (who.indexOf(m.name) < 0) who.push(m.name); });
       say('Comment posted.' + (who.length ? ' ' + who.join(' and ') + (who.length === 1 ? ' gets' : ' get') + ' a notification.' : ''));
+      draftOut(); changed({ type: 'add', comment: c, index: list.length - 1, mentions: who });
     });
     wrap.addEventListener('click', function (e) {
       var b = e.target.closest('[data-cm]'); if (!b) return; var li = b.closest('[data-c]'), id = li.getAttribute('data-c'), i = list.map(function (c) { return c.id; }).indexOf(id), c = list[i], a = b.getAttribute('data-cm');
       if (a === 'delete') {
-        list.splice(i, 1); draw(); ta.focus();
-        toast('Comment deleted', 'Undo', function () { list.splice(Math.min(i, list.length), 0, c); draw('[data-c="' + id + '"] [data-cm="edit"]'); say('Comment restored.'); });
+        list.splice(i, 1); draw(); ta.focus(); changed({ type: 'delete', comment: c, index: i });
+        toast('Comment deleted', 'Undo', function () { if (list.indexOf(c) > -1) return; var at = Math.min(i, list.length); list.splice(at, 0, c); draw('[data-c="' + id + '"] [data-cm="edit"]'); say('Comment restored.'); changed({ type: 'restore', comment: c, index: at }); });
       } else if (a === 'edit') {
         var eid = id + '-edit', txt = $('.n-comment__text', li);
         txt.outerHTML = '<div class="n-comment__edit"><label class="sr" for="' + eid + '">Edit your comment</label><textarea class="n-textarea" id="' + eid + '">' + esc(c.text) + '</textarea><div class="n-form-foot"><button type="button" class="n-btn n-btn--ghost" data-cm="cancel">Cancel</button><button type="button" class="n-btn n-btn--primary" data-cm="save">Save changes</button></div></div>';
         $('.n-comment__acts', li).hidden = true; var t = $('#' + eid); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       } else if (a === 'cancel') { draw('[data-c="' + id + '"] [data-cm="edit"]'); }
-      else if (a === 'save') { var nv = $('textarea', li).value.trim(); if (nv && nv !== c.text) { c.text = nv; c.edited = true; say('Comment updated.'); } draw('[data-c="' + id + '"] [data-cm="edit"]'); }
+      else if (a === 'save') { var nv = $('textarea', li).value.trim(), was = c.text, ed = nv && nv !== c.text; if (ed) { c.text = nv; c.edited = true; say('Comment updated.'); } draw('[data-c="' + id + '"] [data-cm="edit"]'); if (ed) changed({ type: 'edit', comment: c, index: i, previous: was }); }
     });
     draw();
     return { comments: function () { return list.slice(); } };
@@ -1993,7 +2171,7 @@
     $$('.n-compare--text', root).forEach(compareText);
     $$('.n-dockwrap', root).forEach(dock);
     $$('.n-slider', root).forEach(slider);
-    $$('.n-viewer', root).forEach(NayaViewer);
+    $$('.n-viewer', root).forEach(function (v) { NayaViewer(v); });
     $$('.n-combo--multi[data-options]', root).forEach(function (m) { multi(m); });
     esign(root);
   }
@@ -2001,7 +2179,7 @@
   var baseInit = UI.init;
   /* NayaUI.init also wires these parts (the base init skips .n-combo--multi) */
   UI.init = function (root) { if (baseInit) baseInit(root); parts(root); };
-  UI.multi = multi; UI.compareText = compareText; UI.dock = dock; UI.slider = slider; UI.esign = esign;
+  UI.multi = multi; UI.compareText = compareText; UI.dock = dock; UI.slider = slider; UI.esign = esign; UI.esignBlock = esignBlock;
   var C = window.NayaChart || (window.NayaChart = {});
   C.dist = dist; C.funnel = funnel; C.stack = stack;
   window.NayaGoals = NayaGoals;
@@ -2037,9 +2215,11 @@
   function registry() {
     var list = [];
     function prune() { list = list.filter(function (x) { if (x.el.isConnected) { x.seen = true; return true; } return !x.seen; }); }
-    return { add: function (el, fn) { prune(); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
+    return { add: function (el, fn) { prune(); list = list.filter(function (x) { return x.el !== el; }); list.push({ el: el, fn: fn, seen: !!el.isConnected }); }, each: function (a, b) { prune(); list.slice().forEach(function (x) { x.fn(a, b); }); }, size: function () { prune(); return list.length; } };
   }
   var selReg = registry(), dragReg = registry(), phoneReg = registry();
+  /* on: one handler per element, part and event type, so a second mount on the same element replaces the first one's */
+  function on(el, part, type, fn) { var h = el._nOn || (el._nOn = {}), k = part + ':' + type; if (h[k]) el.removeEventListener(type, h[k]); h[k] = fn; el.addEventListener(type, fn); }
   var phone = function () { return hasDoc && W.matchMedia && W.matchMedia('(max-width:760px)').matches; };
 
   /* ---------- dates and times (pure) ---------- */
@@ -2331,9 +2511,14 @@
 
   /* =====================================================================
      Kanban board
-     cfg: label, help, columns [{ id, title, note, cards [{ id, name, role, tag, tone, days, photo }] }],
+     cfg: label, help, columns [{ id, title, note, empty, cards [{ id, name, role, tag, tone, days, tint }] }],
           noun ['candidate', 'candidates'], staleDays (10), onMove(card, from, to, index) -> false | 'reason' to veto,
-          onOpen(card)
+          confirmMove(card, from, to, index, done): ask before a move lands. Return true to let it land now; otherwise the card waits
+            in the new place, marked as waiting (aria-busy), until the page calls done(true) to commit or done(false | 'reason') to put it back.
+            A re-mount meanwhile makes done a no-op (the page's data decides then).
+          onOpen(card): a click on a card or Enter opens it.
+     Each committed move also fires bubbling 'n-board-move' {card, from, to, index}; opening fires 'n-board-open' {card}.
+     Names wrap at spaces only; a single word too long for the card ends in an ellipsis.
      ===================================================================== */
   /* pure: move card id to column toCol at index; returns { from, to, index } or null */
   function place(columns, id, toCol, index) {
@@ -2350,7 +2535,10 @@
 
   function NayaBoard(el, cfg) {
     var uid = el.id || ('nbd' + (++seq)), cols = cloneCols(cfg.columns), noun = cfg.noun || ['candidate', 'candidates'], stale = cfg.staleDays || 10;
-    var lifted = null, rendering = false;
+    var lifted = null, rendering = false, pending = null, gen = (el._nBoardGen = (el._nBoardGen || 0) + 1);
+    var fireEv = function (name, d) { el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: d })); };
+    var words = function (s) { return String(s || '').split(/\s+/).filter(Boolean).map(function (w) { return '<span class="n-board__w">' + esc(w) + '</span>'; }).join(' '); };
+    function openCard(card) { if (cfg.onOpen) cfg.onOpen(card); fireEv('n-board-open', { card: card }); }
     el.classList.add('n-board'); el.setAttribute('role', 'region'); el.setAttribute('aria-label', cfg.label);
     el.innerHTML = '<p class="n-board__help" id="' + uid + '-help">' + esc(cfg.help || 'To move a card with the keyboard, focus it and press Space. Arrow keys move it between and within stages, Space drops it, Escape cancels. Or use the Move to menu on each card.') + '</p><div class="n-board__cols" data-cols></div>';
     var host = $('[data-cols]', el), say = liveRegion(el);
@@ -2360,12 +2548,13 @@
     function where(id) { var p = find(id); return cols[p.c].title + ', position ' + (p.i + 1) + ' of ' + cols[p.c].cards.length; }
     function cardHtml(card, c, i) {
       var n = cols[c].cards.length, isStale = card.days >= stale;
-      return '<li class="n-board__card' + (lifted && lifted.id === card.id ? ' is-lifted' : '') + '" data-card="' + esc(card.id) + '">' +
+      var wait = pending && pending.id === card.id;
+      return '<li class="n-board__card' + (lifted && lifted.id === card.id ? ' is-lifted' : '') + (wait ? ' is-pending' : '') + '" data-card="' + esc(card.id) + '"' + (wait ? ' aria-busy="true"' : '') + '>' +
         '<div class="n-board__grab" role="button" tabindex="0" aria-roledescription="movable card" aria-describedby="' + uid + '-help"' + (lifted && lifted.id === card.id ? ' aria-pressed="true"' : '') + '>' +
           '<span class="n-avatar"' + (card.tint ? ' data-tint="' + card.tint + '"' : '') + ' aria-hidden="true">' + esc(initials(card.name)) + '</span>' +
-          '<b>' + esc(card.name) + '</b><small>' + esc(card.role) + '</small>' +
+          '<b>' + words(card.name) + '</b><small>' + esc(card.role) + '</small>' +
           '<span class="n-board__meta">' + (card.tag ? '<span class="n-badge n-badge--' + (card.tone || 'plain') + '">' + esc(card.tag) + '</span>' : '') + (isStale ? '<span class="n-badge n-badge--warning">Waiting ' + card.days + ' days</span>' : '<span>' + daysText(card.days) + '</span>') + '</span>' +
-          '<span class="sr">. ' + esc(cols[c].title) + ', ' + (i + 1) + ' of ' + n + '.</span>' +
+          '<span class="sr">. ' + esc(cols[c].title) + ', ' + (i + 1) + ' of ' + n + '.' + (wait ? ' Waiting for a decision.' : '') + '</span>' +
         '</div>' +
         '<span class="n-board__grip" aria-hidden="true" data-grip>' + icon('grip') + '</span>' +
         '<button type="button" class="n-btn n-btn--ghost n-btn--icon" data-move-menu aria-haspopup="menu" aria-expanded="false" aria-label="Move ' + esc(card.name) + ' to another stage">' + icon('more') + '</button></li>';
@@ -2389,15 +2578,28 @@
     function commit(moved, before, focusMenu) {
       var card = moved.card, from = before[moved.from], to = cols[moved.to];
       if (moved.from === moved.to && moved.fromIndex === moved.index) { say(card.name + ' dropped. No change.'); render(card.id, focusMenu); return; }
-      var res = cfg.onMove ? cfg.onMove(card, from, to, moved.index) : true;
-      if (res === false || typeof res === 'string') {
+      function back(res) {
         cols = before; render(card.id, focusMenu);
         var why = typeof res === 'string' ? res : card.name + ' can’t move to ' + to.title + '.';
-        say(why + ' ' + card.name + ' is back in ' + where(card.id) + '.'); toast(why); return;
+        say(why + ' ' + card.name + ' is back in ' + where(card.id) + '.'); toast(why);
       }
-      if (moved.from !== moved.to) card.days = 0;
-      render(card.id, focusMenu);
-      say('Moved ' + card.name + ' to ' + where(card.id) + '.');
+      function land() {
+        var res = cfg.onMove ? cfg.onMove(card, from, to, moved.index) : true;
+        if (res === false || typeof res === 'string') { back(res); return; }
+        if (moved.from !== moved.to) card.days = 0;
+        render(card.id, focusMenu);
+        say('Moved ' + card.name + ' to ' + where(card.id) + '.');
+        fireEv('n-board-move', { card: card, from: from, to: to, index: moved.index });
+      }
+      if (!cfg.confirmMove) { land(); return; }
+      var settled = false, now;
+      now = cfg.confirmMove(card, from, to, moved.index, function (ok) {
+        if (settled || gen !== el._nBoardGen) return; settled = true; pending = null;
+        if (ok === true) land(); else back(ok);
+      });
+      if (settled) return;
+      if (now === true) { settled = true; land(); return; }
+      pending = { id: card.id }; render(card.id, focusMenu); say(card.name + ' waits in ' + to.title + ' for a decision.');
     }
     /* keyboard: Space picks up and drops, arrows move, Escape cancels */
     host.addEventListener('keydown', function (e) {
@@ -2408,7 +2610,7 @@
         if (!lifted) { lifted = { id: id, before: cloneCols(cols), from: p.c, fromIndex: p.i }; render(id); say('Picked up ' + p.card.name + '. ' + where(id) + '. Arrow keys move, Space drops, Escape cancels.'); }
         else drop();
       } else if (e.key === 'Enter') {
-        e.preventDefault(); if (lifted) drop(); else if (cfg.onOpen) cfg.onOpen(p.card);
+        e.preventDefault(); if (lifted) drop(); else openCard(p.card);
       } else if (e.key === 'Escape' && lifted) {
         e.preventDefault(); cancel();
       } else if (lifted && /^Arrow/.test(e.key)) {
@@ -2432,6 +2634,7 @@
     });
     /* Move to menu (the non-drag alternative) */
     host.addEventListener('click', function (e) {
+      var g = e.target.closest('.n-board__grab'); if (g && !lifted && !g.parentNode.classList.contains('is-pending')) { var pc = find(g.parentNode.getAttribute('data-card')); if (pc) openCard(pc.card); return; }
       var b = e.target.closest('[data-move-menu]'); if (!b) return;
       e.stopPropagation(); if (moveMenu.cur && moveMenu.cur.btn === b) { closeMoveMenu(); return; }
       var id = b.parentNode.getAttribute('data-card'), p = find(id);
@@ -2474,7 +2677,9 @@
   /* =====================================================================
      9-box (performance x potential)
      cfg: title, note, label, people [{ id, name, role, perf 1-3, pot 1-3 }], targets { 'PERF-POT': percent },
-          names { 'PERF-POT': 'Box name' }, view 'grid' | 'list', onMove(person, from, to) -> false | 'reason'
+          names { 'PERF-POT': 'Box name' }, view 'grid' | 'list', onMove(person, from, to) -> false | 'reason',
+          onView(view) when Grid or List is chosen (also bubbling 'n-ninebox-view' {view}; cfg.view is updated, pass it back on a re-mount).
+          Mounting again on the same element replaces its handlers.
      ===================================================================== */
   var NB_NAMES = { '1-1': 'Needs support', '2-1': 'Steady contributor', '3-1': 'Trusted expert', '1-2': 'Inconsistent', '2-2': 'Core contributor', '3-2': 'High performer', '1-3': 'Untapped potential', '2-3': 'Growing', '3-3': 'Future leader' };
   var LV = ['low', 'moderate', 'high'];
@@ -2547,9 +2752,13 @@
       say('Moved ' + p.name + ' to ' + boxName(toKey) + ', ' + axes(toKey) + '. ' + statText(toKey) + '.' + (t != null && s.share > t ? ' Over the ' + t + '% target.' : ''));
     }
     var spaceDown = false;
-    el.addEventListener('click', function (e) {
+    on(el, 'nb', 'click', function (e) {
       var v = e.target.closest('[data-nb-view]');
-      if (v) { view = v.getAttribute('data-nb-view'); table = null; render(); v.focus(); return; }
+      if (v) {
+        var nv = v.getAttribute('data-nb-view'), was = view; view = nv; cfg.view = nv; table = null; render(); v.focus();
+        if (nv !== was) { if (cfg.onView) cfg.onView(nv); el.dispatchEvent(new CustomEvent('n-ninebox-view', { bubbles: true, detail: { view: nv } })); }
+        return;
+      }
       var chip = e.target.closest('[data-person]'); if (!chip || chip.tagName !== 'BUTTON') return;
       e.stopPropagation(); if (spaceDown || lifted) return;
       if (moveMenu.cur && moveMenu.cur.btn === chip) { closeMoveMenu(); return; }
@@ -2557,11 +2766,11 @@
       var order = ['3-3', '2-3', '1-3', '3-2', '2-2', '1-2', '3-1', '2-1', '1-1'];
       moveMenu(el, chip, 'Move ' + p.name, order.map(function (k) { return { label: (k === cur ? 'In ' : 'Move to ') + boxName(k) + (k === cur ? ' now' : ''), sub: axes(k).charAt(0).toUpperCase() + axes(k).slice(1), value: k, disabled: k === cur }; }), function (k) { commit(p, cur, k, p.id); });
     });
-    el.addEventListener('change', function (e) {
+    on(el, 'nb', 'change', function (e) {
       var s = e.target.closest('[data-nb-move]'); if (!s) return;
       var p = byId(s.getAttribute('data-nb-move')); commit(p, keyOf(p), s.value, p.id);
     });
-    el.addEventListener('keydown', function (e) {
+    on(el, 'nb', 'keydown', function (e) {
       var chip = e.target.closest && e.target.closest('.n-nbox__chip'); if (!chip) return;
       var p = byId(chip.getAttribute('data-person'));
       if (e.key === ' ' || e.key === 'Spacebar') {
@@ -2578,7 +2787,7 @@
       }
     });
     /* Space on a button clicks on keyup; Space is pick up and drop here, so that click must not open the menu */
-    el.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Spacebar') { if (e.target.closest && e.target.closest('.n-nbox__chip')) e.preventDefault(); setTimeout(function () { spaceDown = false; }, 0); } });
+    on(el, 'nb', 'keyup', function (e) { if (e.key === ' ' || e.key === 'Spacebar') { if (e.target.closest && e.target.closest('.n-nbox__chip')) e.preventDefault(); setTimeout(function () { spaceDown = false; }, 0); } });
     function drop() { var l = lifted, p = byId(l.id), to = keyOf(p); lifted = null; var fp = l.from.split('-'); p.perf = +fp[0]; p.pot = +fp[1]; commit(p, l.from, to, p.id); }
     function cancel() { var l = lifted, p = byId(l.id), fp = l.from.split('-'); lifted = null; p.perf = +fp[0]; p.pot = +fp[1]; render(p.id); say('Move cancelled. ' + p.name + ' is back in ' + boxName(l.from) + '.'); }
     body.addEventListener('focusout', function (e) {
@@ -2603,7 +2812,11 @@
      cfg: label, date 'YYYY-MM-DD', view 'week' | 'day', days 5 | 7, start 8, end 19 (hours), today, now 'YYYY-MM-DDTHH:MM',
           events [{ date, start, end, title, note, type, allDay, until }], onSlot({ date, time, label }),
           mode 'pick': slots [{ date, start, end }], busy [{ date, start, end, label }], multiple, selected [keys],
-          sendLabel(n) -> label, onSend(list), onPick(list)
+          sendLabel(n) -> label, onSend(list), onPick(list),
+          onNavigate(date, view) when Previous, Next, Today, a phone day button or Day/Week changes what shows. Keep date and view
+            and pass them back on the next mount, so a page re-render stays on the same week (cfg.date and cfg.view are also updated).
+     Each callback also fires a bubbling event on el: 'n-timegrid-nav' {date, view}, 'n-timegrid-slot' {slot}, 'n-timegrid-pick' {slots},
+          'n-timegrid-send' {slots}. Mounting again on the same element replaces its handlers.
      ===================================================================== */
   /* pure: lanes for overlapping timed events in one day -> [{ ev, lane, lanes }] */
   function lanes(evs) {
@@ -2701,26 +2914,29 @@
       var all = allSlots(); if (!all.some(function (x) { return x.k === st.fslot; }) && all.length) { st.fslot = all[0].k; var b = $('[data-slot="' + st.fslot + '"]', body); if (b) b.tabIndex = 0; }
     }
     function focusNow(sel) { var f = $(sel, body); if (f) f.focus(); }
+    var tgFire = function (name, d) { el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: d })); };
+    function navigated() { cfg.date = st.date; cfg.view = st.view; if (cfg.onNavigate) cfg.onNavigate(st.date, st.view); tgFire('n-timegrid-nav', { date: st.date, view: st.view }); }
     body.addEventListener('click', function (e) {
       var b = e.target.closest('[data-tg]'), dsw = e.target.closest('[data-tg-day]'), slot = e.target.closest('[data-slot]'), cell = e.target.closest('td[role="gridcell"]');
       if (b) {
         var a = b.getAttribute('data-tg'), step = (st.view === 'day' || isPhone) ? 1 : 7;
         if (a === 'prev' || a === 'next') st.date = addDays(st.date, a === 'prev' ? -step : step);
         else if (a === 'today') st.date = today; else st.view = a;
-        render('[data-tg="' + a + '"]'); return;
+        render('[data-tg="' + a + '"]'); navigated(); return;
       }
-      if (dsw) { st.date = dsw.getAttribute('data-tg-day'); render('[data-tg-day="' + st.date + '"]'); return; }
+      if (dsw) { st.date = dsw.getAttribute('data-tg-day'); render('[data-tg-day="' + st.date + '"]'); navigated(); return; }
       if (slot) {
         var k = slot.getAttribute('data-slot'), on = !st.sel[k];
         if (!cfg.multiple) st.sel = {}; st.sel[k] = on; st.fslot = k;
-        render('[data-slot="' + k + '"]'); if (cfg.onPick) cfg.onPick(chosen()); return;
+        render('[data-slot="' + k + '"]'); if (cfg.onPick) cfg.onPick(chosen()); tgFire('n-timegrid-pick', { slots: chosen() }); return;
       }
       if (cell) { st.fd = +cell.getAttribute('data-d'); st.fr = +cell.getAttribute('data-r'); activate(); }
     });
     function activate() {
       var d = days()[st.fd], m = H0 + st.fr * 30;
       $$('td[role="gridcell"]', body).forEach(function (c) { c.tabIndex = (+c.getAttribute('data-d') === st.fd && +c.getAttribute('data-r') === st.fr) ? 0 : -1; });
-      if (cfg.onSlot) cfg.onSlot({ date: d, time: hhmm(m), label: dayShort(d) + ', ' + clock(m, true) });
+      var sl = { date: d, time: hhmm(m), label: dayShort(d) + ', ' + clock(m, true) };
+      if (cfg.onSlot) cfg.onSlot(sl); tgFire('n-timegrid-slot', { slot: sl });
     }
     body.addEventListener('keydown', function (e) {
       var cell = e.target.closest('td[role="gridcell"]'), slot = e.target.closest('[data-slot]');
@@ -2754,13 +2970,13 @@
         $('[data-slot="' + next.k + '"]', body).focus();
       }
     });
-    if (send) send.addEventListener('click', function () { if (cfg.onSend) cfg.onSend(chosen()); });
+    if (send) send.addEventListener('click', function () { if (cfg.onSend) cfg.onSend(chosen()); tgFire('n-timegrid-send', { slots: chosen() }); });
     if (hasDoc && W.matchMedia) {
       phoneReg.add(el, function () { render(); });
       if (!phoneReg.hooked) { phoneReg.hooked = true; var mq = W.matchMedia('(max-width:760px)'), fire = function () { phoneReg.each(); }; if (mq.addEventListener) mq.addEventListener('change', fire); else if (mq.addListener) mq.addListener(fire); }
     }
     render();
-    return { selected: chosen, setDate: function (d) { st.date = d; render(); }, setView: function (v) { st.view = v; render(); } };
+    return { selected: chosen, date: function () { return st.date; }, view: function () { return st.view; }, setDate: function (d) { st.date = d; cfg.date = d; render(); }, setView: function (v) { st.view = v; cfg.view = v; render(); } };
   }
   NayaTimeGrid.range = range;
   NayaTimeGrid.lanes = lanes;

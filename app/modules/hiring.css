@@ -1,8 +1,5 @@
 /* Naya module: Hiring. Layout only: library components keep their own look. Role tokens only. */
 
-/* the shell wraps a module page in .mod; let the page's .screen be the grid item of the web layout */
-.mod--hiring{display:contents}
-
 /* plates hold a heading row and their content */
 .hire .psec{gap:var(--s-4)}
 .hire .psec__top{flex-wrap:wrap}
@@ -13,7 +10,6 @@
 .hire-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
 .n-entry .hire-acts{justify-content:flex-end}
 /* keep a button's hidden label inside the button, so it cannot widen the page from inside a scrolling table */
-.hire .n-btn:has(.sr){position:relative}
 
 /* candidate summary under the header */
 .hire-sum{display:flex;flex-direction:column;gap:var(--s-3)}
@@ -38,7 +34,6 @@
 .hire-comp b{color:var(--text-strong)}
 .hire-sc__note{font-size:var(--fs-sm);color:var(--text)}
 .hire-scoreform{display:flex;flex-direction:column;gap:var(--s-5)}
-.n-dialog.hire-dlg--wide{width:min(44rem,calc(100vw - var(--s-8)))}
 
 /* dialogs: radio lists */
 .hire-radios{display:flex;flex-direction:column;gap:var(--s-1);border:0;margin:0;padding:0;min-width:0}

@@ -1,9 +1,6 @@
 /* Naya module layout: performance. Role tokens only; components come from app/components.css.
    Layout only: grids, gaps and widths. No colours, type sizes, shadows or borders here. */
 
-/* The shell wraps a module in .mod; let .screen take its own grid slot next to the web sidebar */
-.mod--performance{display:contents}
-
 .pf-lede{margin:0;max-width:60rem}
 .pf-cycle{display:flex;flex-direction:column;gap:var(--s-4)}
 .pf-cycle__top,.pf-form__top,.pf-tree__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3)}

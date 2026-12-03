@@ -193,20 +193,20 @@
         return { id: s[0], title: s[1], note: notes[s[0]], empty: 'No one in ' + s[1] + '.', cards: H.ofJob(jid).filter(function (c) { return c.stage === s[0]; }).map(function (c) { var t = tagOf(c); return { id: c.id, name: c.name, role: plural(c.years, 'year', 'years') + ' · ' + c.city, tag: t && t[0], tone: t && t[1], days: H.daysIn(c), tint: 1 }; }) };
       }),
       onOpen: function (card) { api.go(candRoute(card.id)); },
-      onMove: function (card, from, to, index) {
+      /* a move that needs a reason or a signed offer waits on the board while the dialog asks; the dialog's answer re-renders the board from the data */
+      confirmMove: function (card, from, to, index, done) {
+        if (from.id === to.id) return true;
+        var chk = H.canMove(card.id, to.id); if (chk.error) { done(chk.error); return; }
+        if (chk.code !== 'reason' && to.id !== 'hired') return true;
+        setTimeout(function () { openDlg(api, to.id === 'hired' && chk.code !== 'reason' ? 'hire' : 'move', { cid: card.id, to: to.id }, '[data-card="' + card.id + '"] .n-board__grab'); }, 0);
+      },
+      onMove: function (card, from, to) {
         if (from.id === to.id) { H.reorder(jid, to.id, to.cards.map(function (x) { return x.id; })); return true; }
-        var chk = H.canMove(card.id, to.id); if (chk.error) return chk.error;
-        var grab = '[data-card="' + card.id + '"] .n-board__grab';
-        if (chk.code === 'reason' || to.id === 'hired') {
-          setTimeout(function () { openDlg(api, to.id === 'hired' && chk.code !== 'reason' ? 'hire' : 'move', { cid: card.id, to: to.id }, grab); }, 0);
-          return true;
-        }
         var r = H.move(card.id, to.id); if (r.error) return r.error;
-        setTimeout(function () { afterMove(api, r, grab); }, 0);
+        setTimeout(function () { afterMove(api, r, '[data-card="' + card.id + '"] .n-board__grab'); }, 0);
         return true;
       }
     });
-    el.addEventListener('click', function (e) { var g = e.target.closest('.n-board__grab'); if (g && el.contains(g)) api.go(candRoute(g.parentNode.getAttribute('data-card'))); });
   }
   function afterMove(api, r, focusSel) {
     var c = H.cand[r.undo.cid];
@@ -318,11 +318,12 @@
   function letterDoc(api, c) {
     var o = c.offer, j = H.jobOf(c), text = o.letter || H.letterOf(c.id), sent = o.status === 'sent' || o.status === 'signed';
     var paras = text.split('\n\n').map(function (p) { return '<p>' + p.split('\n').map(api.esc).join('<br>') + '</p>'; }).join('');
-    var meSign = sent ? '<section class="n-doc__sign" data-state="signed" aria-labelledby="hs-1"><div class="n-doc__sign-line"><span class="n-doc__sig" aria-hidden="true">' + api.esc(D.me.name) + '</span><span class="sr">Signed by ' + api.esc(D.me.name) + '</span></div><p class="n-doc__sign-who"><b id="hs-1">' + api.esc(D.me.name) + '</b><small>HR, for Meridian India · signs first</small></p><div class="n-doc__sign-act">' + api.badge('Signed ' + H.day(o.sentAt.slice(0, 10)), 'success') + '</div></section>'
-      : '<section class="n-doc__sign" data-state="waiting" aria-labelledby="hs-1"><div class="n-doc__sign-line">Sign here</div><p class="n-doc__sign-who"><b id="hs-1">' + api.esc(D.me.name) + ' (you)</b><small>HR, for Meridian India · signs first</small></p><div class="n-doc__sign-act">' + api.badge('Waiting for you', 'warning') + sbtn('Sign and send', 'data-mact="sign"', 'n-btn--primary n-btn--sm') + '</div></section>';
-    var them = o.status === 'signed' ? '<section class="n-doc__sign" data-state="signed" aria-labelledby="hs-2"><div class="n-doc__sign-line"><span class="n-doc__sig" aria-hidden="true">' + api.esc(c.name) + '</span><span class="sr">Signed by ' + api.esc(c.name) + '</span></div><p class="n-doc__sign-who"><b id="hs-2">' + api.esc(c.name) + '</b><small>Candidate · signs second</small></p><div class="n-doc__sign-act">' + api.badge('Signed ' + H.day(o.signedAt.slice(0, 10)), 'success') + '</div></section>'
-      : '<section class="n-doc__sign" data-state="waiting" aria-labelledby="hs-2"><div class="n-doc__sign-line">Sign here</div><p class="n-doc__sign-who"><b id="hs-2">' + api.esc(c.name) + '</b><small>Candidate · signs second</small></p><div class="n-doc__sign-act">' +
-        (sent ? api.badge('Waiting for ' + first(c.name), 'warning') + '<span class="n-hint">Sent to ' + api.esc(c.email) + ' on ' + api.esc(H.day(o.sentAt.slice(0, 10))) + '.</span>' + demoTag() + sbtn('Record ' + api.esc(first(c.name)) + '’s signature', 'data-mact="recordsig"', 'n-btn--secondary n-btn--sm') : api.badge('Waiting', 'plain') + '<span class="n-hint">Opens for ' + api.esc(first(c.name)) + ' after you sign.</span>') + '</div></section>';
+    var eb = NayaUI.esignBlock, meRole = 'HR, for Meridian India · signs first', themRole = 'Candidate · signs second';
+    var meSign = sent ? eb({ id: 'hs-1', name: D.me.name, role: meRole, state: 'signed', badge: ['Signed ' + H.day(o.sentAt.slice(0, 10)), 'success'] })
+      : eb({ id: 'hs-1', name: D.me.name, label: D.me.name + ' (you)', role: meRole, badge: ['Waiting for you', 'warning'], html: sbtn('Sign and send', 'data-mact="sign"', 'n-btn--primary n-btn--sm') });
+    var them = o.status === 'signed' ? eb({ id: 'hs-2', name: c.name, role: themRole, state: 'signed', badge: ['Signed ' + H.day(o.signedAt.slice(0, 10)), 'success'] })
+      : sent ? eb({ id: 'hs-2', name: c.name, role: themRole, badge: ['Waiting for ' + first(c.name), 'warning'], html: '<span class="n-hint">Sent to ' + api.esc(c.email) + ' on ' + api.esc(H.day(o.sentAt.slice(0, 10))) + '.</span>' + demoTag() + sbtn('Record ' + api.esc(first(c.name)) + '’s signature', 'data-mact="recordsig"', 'n-btn--secondary n-btn--sm') })
+      : eb({ id: 'hs-2', name: c.name, role: themRole, badge: ['Waiting', 'plain'], html: '<span class="n-hint">Opens for ' + api.esc(first(c.name)) + ' after you sign.</span>' });
     return '<article class="n-doc hire-letter" aria-labelledby="hire-letter-t"><header class="n-doc__head"><div><h3 id="hire-letter-t" tabindex="-1">Offer letter · ' + api.esc(j.id.toUpperCase().replace('J', 'JOB-')) + '</h3><p class="n-muted">Meridian India Pvt Ltd · ' + api.esc(j.location) + '</p></div><div class="hire-letter__to"><b>' + api.esc(c.name) + '</b><p class="n-muted">' + api.esc(o.designation + ' · joins ' + H.day(o.joinDate)) + '</p></div></header>' + paras +
       '<dl class="n-dl"><div><dt>Annual cost to company</dt><dd>' + pay(api, o.ctc) + '</dd></div><div><dt>Fixed pay, monthly</dt><dd>' + pay(api, Math.round(o.ctc * 0.9 / 12)) + '</dd></div><div><dt>Employer PF and benefits, yearly</dt><dd>' + pay(api, Math.round(o.ctc * 0.1)) + '</dd></div></dl>' +
       '<div class="n-doc__signs">' + meSign + them + '</div><p class="n-doc__foot">Signers sign in order. Each one gets a signed copy by email.</p></article>';
@@ -386,13 +387,13 @@
       plate(api, 'h-when', 'Pick a time', '<p class="muted">Times show only where every interviewer is free. Busy blocks name who is busy.</p>' + grid);
   }
   function mountGrid(api) {
-    var old = api.root.querySelector('[data-htg]'); if (!old) return;
-    var el = old.cloneNode(false); old.parentNode.replaceChild(el, old);
-    var ms = api.ms, s = slotsFor(api), firstDate = ms.slot ? ms.slot.date : s.slots.length ? s.slots[0].date : H.today;
+    var el = api.root.querySelector('[data-htg]'); if (!el) return;
+    var ms = api.ms, s = slotsFor(api), firstDate = ms.tgDate || (ms.slot ? ms.slot.date : s.slots.length ? s.slots[0].date : H.today);
     if (!ms.panel || !ms.panel.length) { el.innerHTML = emptyPlate(api, 'Add an interviewer first', 'Free times appear once the panel has at least one person.'); return; }
     if (!s.slots.length) { el.innerHTML = emptyPlate(api, 'No time works for everyone', 'Nobody on this panel is free at the same time in the next two weeks. Try a smaller panel or swap someone.'); }
     else NayaTimeGrid(el, {
-      label: 'Free times', mode: 'pick', multiple: false, date: firstDate, days: 5, start: 10, end: 18, today: H.today, now: H.now,
+      label: 'Free times', mode: 'pick', multiple: false, date: firstDate, view: ms.tgView || 'week', days: 5, start: 10, end: 18, today: H.today, now: H.now,
+      onNavigate: function (date, view) { ms.tgDate = date; ms.tgView = view; },
       slots: s.slots, busy: s.busy, selected: ms.slot ? [ms.slot.date + 'T' + ms.slot.start] : [],
       sendLabel: function (n) { return n ? (ms.reschedIv ? 'Move to this time' : 'Book this time') : 'Pick a time first'; },
       onPick: function (list) { ms.slot = list[0] || null; },
@@ -454,7 +455,7 @@
         }).join('');
         var rec = '<fieldset class="n-rating n-rating--desc" data-rec><legend>Recommendation</legend><div class="n-rating__track"><div class="n-rating__scale">' + H.recs.map(function (r) { return '<label class="n-rating__opt"><input type="radio" name="rec" value="' + r[0] + '"><b>' + esc(r[1]) + '</b><span>' + esc({ 'strong-no': 'Clear no', no: 'Lean no', yes: 'Lean yes', 'strong-yes': 'Clear yes' }[r[0]]) + '</span></label>'; }).join('') + '</div></div><p class="n-error" data-rating-error hidden>' + api.icon('alert', 'ic--sm') + 'Choose hire or no hire.</p></fieldset>';
         return dlgForm(api, (me ? 'Your scorecard: ' : nm(dv.by) + '’s scorecard: ') + cc.name, 'score', (me ? '' : '<p class="n-note">' + demoTag() + '<span>In the real product ' + esc(nm(dv.by)) + ' fills this in. Entering it for them keeps the demo moving, and the activity says you entered it.</span></p>') +
-          '<p>' + esc(x.round + ' on ' + H.when(x)) + '. Scale 1 to 4: 3 meets the bar for ' + esc(H.jobOf(cc).title.toLowerCase()) + '.</p><div class="hire-scoreform">' + fs + rec + '</div><div class="n-field"><label class="n-label" for="hsc-note">Notes for the panel (optional)</label><textarea class="n-input n-textarea" id="hsc-note" name="note" rows="3"></textarea></div>', 'Submit scorecard', 'hire-dlg--wide');
+          '<p>' + esc(x.round + ' on ' + H.when(x)) + '. Scale 1 to 4: 3 meets the bar for ' + esc(H.jobOf(cc).title.toLowerCase()) + '.</p><div class="hire-scoreform">' + fs + rec + '</div><div class="n-field"><label class="n-label" for="hsc-note">Notes for the panel (optional)</label><textarea class="n-input n-textarea" id="hsc-note" name="note" rows="3"></textarea></div>', 'Submit scorecard', 'n-dialog--wide');
       }
       case 'book': {
         var s2 = ms.slot, x2 = ms.reschedIv && H.iv(ms.reschedIv), cc2 = H.cand[dv.cid];
@@ -499,7 +500,12 @@
     var cm = q('[data-hcomments]');
     if (cm && window.NayaComments && r.page === 'cand') {
       var c = H.cand[r.id], j = H.jobOf(c), team = [j.managerId, j.recruiterId, 'aarav', 'rohit'].concat(H.panelOf(c.id)).filter(function (id, i, a) { return P(id) && a.indexOf(id) === i; });
-      NayaComments(cm, { label: 'Comments', me: D.me.name, now: 'Mon 23 Nov, 9:00 am', comments: c.comments, people: team.map(function (id) { return { name: nm(id), sub: P(id).position }; }), empty: 'Ask a question or leave a note for the hiring team. Only people on this job see comments.' });
+      var logged = function (what) { c.activity.unshift({ at: H.now, who: D.me.name, what: what, naya: false }); };
+      var unlog = function (what) { var i = -1; c.activity.some(function (a, k) { if (a.who === D.me.name && a.what === what) { i = k; return true; } return false; }); if (i > -1) c.activity.splice(i, 1); };
+      NayaComments(cm, { label: 'Comments', me: D.me.name, now: 'Mon 23 Nov, 9:00 am', comments: c.comments, people: team.map(function (id) { return { name: nm(id), sub: P(id).position }; }), empty: 'Ask a question or leave a note for the hiring team. Only people on this job see comments.',
+        draft: (ms.cmDraft || {})[c.id] || '', onDraft: function (t) { (ms.cmDraft = ms.cmDraft || {})[c.id] = t; },
+        onAdd: function () { logged('Added a comment'); }, onEdit: function () { logged('Edited a comment'); },
+        onDelete: function () { logged('Deleted a comment'); }, onRestore: function () { unlog('Deleted a comment'); } });
     }
     if (r.page === 'cand') mountAgents(api, H.cand[r.id]);
     var mu = q('[data-hmulti]');
@@ -540,7 +546,9 @@
     var ap = q('[data-happroval]');
     if (ap) {
       var o = c.offer, j = H.jobOf(c), cur = H.approver(c.id), mine = cur.id === 'aarav';
+      var aprC = (ms.aprComments = ms.aprComments || {})[c.id] || [];
       NayaAgent.approval(ap, { state: mine ? 'you' : 'other', pay: mine, drafted: false, title: 'Offer for ' + c.name, due: H.day(addDays(H.today, 1)),
+        undo: false, comments: aprC, onComment: function (cm2, all) { ms.aprComments[c.id] = all; c.activity.unshift({ at: H.now, who: D.me.name, what: 'Commented on the offer approval', naya: false }); },
         attest: 'I checked the offer against the band and the panel’s scorecards.', approve: 'Approve offer',
         requester: { name: o.madeBy, role: o.madeBy === D.me.name ? 'HR' : 'Recruiter' },
         summary: [['Designation', o.designation], ['Joining', H.day(o.joinDate)], ['Band', band(api, j)], ['Expected by ' + first(c.name), payText(api, c.expectedCtc)], ['Annual CTC offered', payText(api, o.ctc), true]],

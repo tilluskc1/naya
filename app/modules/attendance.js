@@ -61,11 +61,10 @@
     if (!open.length) return '';
     var d = open[0].date, names = open.map(function (m) { return first(m.person); });
     var dec = open.map(function (m) { return m.decision; }).filter(Boolean);
-    if (ms.nudgeLater) return '<section class="n-nudge is-collapsed" role="region" aria-label="Naya"><div class="n-agent-collapsed"><p>Hidden until tomorrow, 9 am.</p><button type="button" class="n-btn n-btn--ghost n-btn--sm" data-mact="nudgeundo">Undo</button></div></section>';
-    return '<section class="n-nudge" role="region" aria-labelledby="att-nudge-' + api.uid + '"><span class="n-mark" aria-hidden="true">N</span><div class="n-nudge__body"><p class="n-agent-meta">Naya noticed</p>' +
-      '<h3 class="n-agent-title" id="att-nudge-' + api.uid + '">' + esc(plural(open.length, 'missing check-out')) + ' on ' + esc(fmt(d)) + ' ' + (open.length === 1 ? 'blocks' : 'block') + ' the November run</h3>' +
-      '<dl class="n-nudge__facts"><div><dt>Who</dt><dd>' + esc(names.join(' and ')) + '</dd></div><div><dt>Due</dt><dd>Tue 12 pm</dd></div><div><dt>If not</dt><dd>' + esc(open.length === 1 ? names[0] + ' is paid as present' : 'Both are paid as present') + (dec.length ? '' : ' unless Neha says otherwise') + '</dd></div></dl>' +
-      '<div class="n-agent-acts"><button type="button" class="n-btn n-btn--secondary" data-go="tasks">Open the tasks</button><button type="button" class="n-btn n-btn--ghost" data-mact="nudgelater">Not now</button></div></div></section>';
+    ms.nudgeCfg = { from: 'Naya noticed', title: plural(open.length, 'missing check-out') + ' on ' + fmt(d) + ' ' + (open.length === 1 ? 'blocks' : 'block') + ' the November run',
+      facts: [['Who', names.join(' and ')]], due: 'Tue 12 pm', consequence: (open.length === 1 ? names[0] + ' is paid as present' : 'Both are paid as present') + (dec.length ? '' : ' unless Neha says otherwise'),
+      action: 'Open the tasks', laterText: 'Hidden until tomorrow, 9 am.', state: ms.nudgeLater ? 'later' : 'open' };
+    return '<section class="att-nudge" data-att-nudge></section>';
   }
   function todayTab(api) {
     var ms = api.ms, k = ms.day, future = k > D.today, S = A.summary(k), none = A.isNoWorkDay(k), body = '';
@@ -105,7 +104,8 @@
     var cols = [{ k: 'name', label: 'Person', fixed: true, get: function (r) { return person(r.person).name; }, fmt: function (r) { return '<button type="button" class="n-tb__person" data-go="person-' + esc(r.person) + '">' + api.avatar(person(r.person), 'n-avatar--sm') + '<span>' + esc(person(r.person).name) + '</span></button>'; } }];
     days.forEach(function (k, i) {
       var editable = canEdit && rows.some(function (r) { return r.w.days[i].editable; });
-      cols.push({ k: 'd' + i, label: fmt(k), get: function (r) { var d = r.w.days[i]; return d.in ? d.in + '-' + (d.out || '') : ''; }, csv: function (r) { return csvDay(r.w.days[i]); }, find: function (r) { return csvDay(r.w.days[i]); }, fmt: function (r) { return dayCell(r.w.days[i]); }, edit: editable ? { type: 'text' } : undefined });
+      cols.push({ k: 'd' + i, label: fmt(k), get: function (r) { var d = r.w.days[i]; return d.in ? d.in + '-' + (d.out || '') : ''; }, csv: function (r) { return csvDay(r.w.days[i]); }, find: function (r) { return csvDay(r.w.days[i]); }, fmt: function (r) { return dayCell(r.w.days[i]); },
+        edit: editable ? { type: 'text', can: function (r) { return r.w.days[i].editable; }, why: function (r) { return 'Nothing to correct: ' + whyFixed(r.w.days[i]) + ' for ' + first(r.person); } } : undefined });
     });
     cols.push({ k: 'hours', label: 'Hours', num: true, get: function (r) { return r.w.hours; }, fmt: function (r) { return esc(A.hoursText(r.w.mins)); }, csv: function (r) { return r.w.hours; } });
     cols.push({ k: 'ot', label: 'Overtime', num: true, get: function (r) { return r.w.overtime; }, fmt: function (r) { return r.w.otMins ? esc(A.hoursText(r.w.otMins)) : 'None'; }, csv: function (r) { return r.w.overtime; } });
@@ -124,7 +124,7 @@
   }
   function heatFigure(api, pid) {
     var ms = api.ms, m = A.monthOf(pid), p = person(pid);
-    var seg = api.seg('heatview', [['chart', 'Chart'], ['table', 'Table']], ms.heat, 'Show month as');
+    var seg = '<div class="n-seg" data-view role="group" aria-label="Show month as"><button type="button" data-v="chart" aria-pressed="' + (ms.heat !== 'table') + '">Chart</button><button type="button" data-v="table" aria-pressed="' + (ms.heat === 'table') + '">Table</button></div>';
     return '<figure class="n-chart att-heat" id="att-heat" data-pid="' + esc(pid) + '"><div class="n-chart__head"><div><h3>' + esc(p.name) + ', November</h3><p>Share present each working day. Weekends, holidays and leave are greyed.</p></div>' + seg + '</div><div class="n-chart__plot"></div><div data-legend></div></figure>';
   }
   function heatValues(pid) {
@@ -162,11 +162,12 @@
     var pad = function (t) { return t ? (t.length === 4 ? '0' + t : t) : t; };
     return { in: pad(m[1]), out: pad(m[2]) };
   }
+  function whyFixed(day) { return day.status === 'leave' ? 'approved leave' : day.status === 'holiday' ? 'a holiday' : day.status === 'weekend' ? 'a weekend' : day.status === 'scheduled' ? 'still ahead' : 'not a working day'; }
   function onTableEdit(api, e) {
     var d = e.detail; if (d.key !== 'attendance-ts') return;
     var ms = api.ms, pid = d.rowId, k = A.addDays(ms.tsWeek, +String(d.col).slice(1)), day = A.dayOf(pid, k), pt = parseTimes(d.value);
     ms.from = '[data-tedit="attendance-ts"][data-id="' + pid + '"][data-c="' + d.col + '"]';
-    if (!day.editable) { api.toast(fmt(k) + ' is ' + (day.status === 'leave' ? 'approved leave' : day.status === 'holiday' ? 'a holiday' : day.status === 'weekend' ? 'a weekend' : day.status === 'scheduled' ? 'still ahead' : 'not a working day') + ' for ' + first(pid) + '. There is nothing to correct.'); api.rerender(ms.from); return; }
+    if (!day.editable) { api.toast(fmt(k) + ' is ' + whyFixed(day) + ' for ' + first(pid) + '. There is nothing to correct.'); api.rerender(ms.from); return; }
     if (day.task) { openDialog(api, 'taskday', { person: pid, date: k, task: day.task }, ms.from); return; }
     if (!pt) { api.toast('Type the times like 09:30-18:30.'); api.rerender(ms.from); return; }
     var nin = pt.in || day.in, nout = pt.out || day.out;
@@ -398,19 +399,22 @@
       var ms = api.ms, mod = api.root.querySelector('[data-mod="attendance"]');
       if (mod && !mod._attEdit) { mod._attEdit = true; mod.addEventListener('n-table-edit', function (e) { onTableEdit(api, e); }); }
       if (ms.tab === 'reports') mountReports(api);
+      var nd = api.root.querySelector('[data-att-nudge]');
+      if (nd && window.NayaAgent && ms.nudgeCfg) {
+        var nc = ms.nudgeCfg; nc.onAction = function () { api.go('tasks'); }; nc.onChange = function (state) { ms.nudgeLater = state === 'later'; };
+        NayaAgent.nudge(nd, nc);
+      }
       if (ms.tab === 'timesheets' && ms.tsScope === 'person' && ms.tsView === 'month' && window.NayaChart) {
-        var fig = api.root.querySelector('#att-heat'); if (fig) { var plot = fig.querySelector('.n-chart__plot'); if (ms.heat === 'table') plot.innerHTML = monthTable(ms.tsPerson); else NayaChart.heat(fig, { values: heatValues(ms.tsPerson), firstWeekday: 6 }); }
+        var fig = api.root.querySelector('#att-heat'), pid = ms.tsPerson;
+        if (fig) NayaChart.heat(fig, { values: heatValues(pid), firstWeekday: 6, month: 'Nov', title: person(pid).name + ', November', view: ms.heat, onView: function (v) { ms.heat = v; }, table: function () { return monthTable(pid); } });
       }
     },
     act: function (api, name, v, el) {
       var ms = api.ms, sel = '[data-mact="' + name + '"]' + (v != null ? '[data-v="' + v + '"]' : '');
       if (name === 'tab') { ms.tab = v; api.route('attendance-' + v); api.rerender('[data-mact="tab"][data-v="' + v + '"]'); return; }
       if (name === 'day') { ms.day = v === 'prev' ? stepDay(ms.day, -1) : v === 'next' ? stepDay(ms.day, 1) : v; api.rerender(v === 'prev' || v === 'next' ? sel : '[data-mact="day"][data-v="' + ms.day + '"]'); return; }
-      if (name === 'nudgelater') { ms.nudgeLater = true; api.rerender('[data-mact="nudgeundo"]'); return; }
-      if (name === 'nudgeundo') { ms.nudgeLater = false; api.rerender('[data-mact="nudgelater"]'); return; }
       if (name === 'tsscope') { ms.tsScope = v; if (v === 'team') ms.tsView = 'week'; api.rerender('[data-mact="tsscope"][data-v="' + v + '"]'); return; }
       if (name === 'tsview') { ms.tsView = v; api.rerender('[data-mact="tsview"][data-v="' + v + '"]'); return; }
-      if (name === 'heatview') { ms.heat = v; api.rerender('[data-mact="heatview"][data-v="' + v + '"]'); return; }
       if (name === 'tsnav') { var nx = A.addDays(ms.tsWeek, v === 'prev' ? -7 : 7); if (nx >= '2026-11-02' && nx <= '2026-11-30') ms.tsWeek = nx; api.rerender(sel); return; }
       if (name === 'undolog') { var u = A.undoCorrect(v); api.toast(u.error ? 'Could not undo. The day changed again.' : 'Correction undone.'); api.rerender('[data-mact="tab"][data-v="timesheets"]'); return; }
       if (name === 'rgopen') { openDialog(api, 'decide', { id: v, back: false, note: '', err: {} }, sel); return; }

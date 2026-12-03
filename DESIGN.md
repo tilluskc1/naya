@@ -207,9 +207,9 @@ Use the library first. If a screen needs something the library lacks, add it to 
 |---|---|---|
 | Page sections (Overview, Payroll runs ...) | `n-tabs` (`role=tablist/tab/tabpanel`) | arrow keys, Home, End; scrolls sideways, never wraps |
 | A view switch inside a section (Day/Week/Month, List/Directory/Org chart, Chart/Table) | segmented control, `aria-pressed` | never wraps |
-| Any data table | `NayaTable` | views, search, per-column filters, columns, export, 50 per page; empty state with its own "Clear search and filters"; first column sticks below 640px; inline cell edit with `edit:{type,options}` (fires `n-table-edit`); `cfg.status` loading or error |
-| Charts | `NayaChart.bar/line/hbar/heat/dist/funnel/stack` | every chart has a table view; show an empty state instead of an empty plot |
-| Dialogs | `n-dialog` | focus trapped, Esc closes, focus returns |
+| Any data table | `NayaTable` | views, search, per-column filters, columns, export, 50 per page; empty state with its own "Clear search and filters"; first column sticks below 640px; inline cell edit with `edit:{type,options,can,why}` (fires `n-table-edit`; `can(row)` false keeps a cell plain and `why(row)` gives screen readers the reason); `cfg.status` loading or error |
+| Charts | `NayaChart.bar/line/hbar/heat/dist/funnel/stack` | every chart has a table view (`view`, `onView`, `n-chart-view` keep Chart or Table); show an empty state instead of an empty plot. `heat`: `month`, `label(v, day)`, `legend`, `columns`, `format`, `emptyText`, `table()`. `dist`: `words {same, over, under, noun}` or `diffText` |
+| Dialogs | `n-dialog`; `n-dialog--wide` (44rem) for a form in two columns | focus trapped, Esc closes, focus returns |
 | Search and jump | `n-palette` | Ctrl/Cmd+K or sidebar Search; items `{label, kind, icon, group, keywords}` grouped as Actions, Pages, People, Tasks; 50 rows at most |
 | Calendar events | `n-ev--TYPE` | type colours from `--ev-*`; time off is hatched, `n-ev--pending` dashed edge, `n-ev--approved` solid |
 | Calendar (day, week, month, agenda) | `NayaCalendar(el, cfg)` | `cfg.view`/`views`, `date`, `today`, `now` (current-time line, `--now-line`), `types`, `events` `{date,end,type,title,note,time,state,badge}`, `marks` (Payday), `search`, `filter`; all-day first, then timed in order; arrow keys, Home/End, Page Up/Down; `onSelect`/`onView`/`onNavigate`/`onOpen`/`onSearch`/`onFilter`, also fired as `n-cal-select`, `n-cal-view`, `n-cal-nav`, `n-cal-open`, `n-cal-search`, `n-cal-filter`; below 720px (or `compact`) a week strip, a month of dots and the selected day's list. Helpers `NayaCalendar.days/shift/title/time/clock/on` |
@@ -226,25 +226,25 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Chat | `n-thread`, `n-msg--me`, `n-msg--naya`, `n-bubble`, `n-mark`, `n-composer` | |
 | An answer Naya writes | `n-answer` via `NayaAgent.stream` | says what it is reading, streams, Stop and Esc, sources underneath; no sources shows "No records found for this" |
 | A record Naya read | `n-source` (`--stale`, `--denied`) | goes to the record |
-| A change Naya proposes | `n-action`; `n-action--pay` for anything that moves or holds pay | before and after, sources, Confirm that names the action, Edit, Dismiss, Undo; the pay variant needs a typed reason or a ticked check and never focuses Confirm |
-| A request several people approve | `n-approval` | approver chain, due time, Approve, Send back with a note (note required) |
-| A multi-step job Naya runs | `n-agentrun` | each step has a status word; pause, cancel, waiting on a person |
+| A change Naya proposes | `n-action`; `n-action--pay` for anything that moves or holds pay | before and after, sources, Confirm that names the action, Edit, Dismiss, Undo; the pay variant needs a typed reason or a ticked check and never focuses Confirm; `restoreTo` + `onRestore`, `n-action-change` |
+| A request several people approve | `n-approval` | approver chain, due time, Approve, Send back with a note (note required); `comments` from the page + `onComment`, `onApprove`, `onSendBack`, `onUndo`, `onChange` / `n-approval-change`; `undo:false` when the page owns Undo |
+| A multi-step job Naya runs | `n-agentrun` | each step has a status word; pause, cancel, waiting on a person; `state:'paused'`, `restart {label}` + `onRestart`, `onPause`/`onResume`/`onHand`, `onChange` / `n-run-change` |
 | Naya failed or cannot do it | `n-agentfail` (`--retry`, `--permission`, `--scope`) | what failed, what was not done, Retry or hand to a named person |
-| Naya starts the conversation | `n-nudge` | reason, deadline, consequence, one action, Not now; neutral surface |
+| Naya starts the conversation | `n-nudge` | reason, deadline, consequence, one action, Not now; neutral surface; `state:'later'` survives a re-render, `facts`, `onUndo`, `onChange` / `n-nudge-change` |
 | Who did what | `n-agentlog` | tells "by Aarav" from "by Naya for Aarav" |
-| Review scores | `n-rating` (`NayaRating`) | native radios, Not applicable, comment, read-only form |
+| Review scores | `n-rating` (`NayaRating`) | native radios, Not applicable (fades the options only; the end labels keep full contrast), comment, read-only form |
 | Long formatted answers | `NayaEditor` | bold, italic, lists, links; paste as plain text; autosave state |
-| Stages people or cards move through | `NayaBoard` | drag, keyboard (Space, arrows, Space) and a Move to menu; a stage can refuse a move and say why |
-| Calibration | `NayaNineBox` | grid and sortable list; phones open in List |
-| A week of time, slot picking | `NayaTimeGrid` | one day on phones |
-| Picking several people | `n-combo--multi` (`NayaUI.multi`) | chips, select a whole team, max count |
+| Stages people or cards move through | `NayaBoard` | drag, keyboard (Space, arrows, Space) and a Move to menu; a stage can refuse a move and say why; `confirmMove(card, from, to, index, done)` holds a card (dashed, `aria-busy`) until the page decides; a click on the name opens the card; names wrap at word breaks; 5 columns fit 1440 without scrolling |
+| Calibration | `NayaNineBox` | grid and sortable list; phones open in List; `onView` / `n-ninebox-view` |
+| A week of time, slot picking | `NayaTimeGrid` | one day on phones; `onNavigate(date, view)` / `n-timegrid-nav`: pass `date` and `view` back to stay on the week |
+| Picking several people | `n-combo--multi` (`NayaUI.multi`) | chips, select a whole team, max count; a second call applies new cfg; `n-combo-change` |
 | Two long texts side by side | `n-compare--text` | one column with a switch on phones |
 | Facts beside a form | `n-drawer--docked` (`NayaUI.dock`) | not modal; bottom sheet on phones |
-| Goals | `NayaGoals`, `n-slider` | roll-up progress, check-in slider |
-| 1:1 agenda and action items | `NayaChecklist` | reorder by grip or Move up and Move down |
-| Reading a file in place | `NayaViewer` | pages, zoom, download |
-| Comments with mentions | `NayaComments` | edit, delete with undo |
-| Signing a document | `n-doc__signs` (`NayaUI.esign`) | signer order, attestation before signing |
+| Goals | `NayaGoals`, `n-slider` | roll-up progress, check-in slider; status `risk` (At risk); `selected`, `onSelect` / `n-goal-select`, `onToggle` / `n-goal-toggle` |
+| 1:1 agenda and action items | `NayaChecklist` | reorder by grip or Move up and Move down; `removable` with toast Undo; `onToggle`/`onAdd`/`onMove`/`onRemove`/`onRestore`/`onChange`, `n-checklist-change` |
+| Reading a file in place | `NayaViewer` | pages, zoom, download; `NayaViewer(el, {page, zoom, onRetry(done), onPage, onZoom, onDownload})`, `n-viewer-*` |
+| Comments with mentions | `NayaComments` | edit, delete with undo; `draft` + `onDraft`, `onAdd(comment, mentions)`/`onEdit`/`onDelete`/`onRestore`/`onChange`, `n-comments-change` |
+| Signing a document | `n-doc__signs` (`NayaUI.esign`, `NayaUI.esignBlock`) | signer order, attestation before signing; `esign(root, {onSign, toast})` (return false to keep the page in charge), cancelable `n-esign-sign`; state-driven pages build blocks with `esignBlock` |
 | Buttons | `n-btn` + `--primary/--secondary/--ghost/--glass/--soft`, `--sm/--lg`, `--icon`, `--block`, `n-btn__meta` | `--glass` on the canvas, `--soft` on plates |
 | Filters | `n-filter` (`aria-pressed`) | |
 | Toasts | `NayaUI.toast(msg)` or `NayaUI.toast(msg, 'Undo', onUndo)` | lives in `<body>`, survives re-renders; the action really reverses the change; 3 on screen at most |
@@ -252,6 +252,8 @@ Use the library first. If a screen needs something the library lacks, add it to 
 Moved onto the library (3 Dec 2026, v1.5): the app's Calendar screen uses `NayaCalendar` (day, week and month) and the People org chart uses `NayaOrg`; their app-local grids (`.month`, `.week`, `.org`) are gone. Still app-local: the Today week strip (`.strip`) and the Time off mini month (`.mini`), which are small read-only summaries. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
 
 Demo state (3 Dec 2026): the demo keeps a person's changes in this browser only, saved as one key, `naya:demo-state` (`D.persist` in `data.js`). Settings → Company → Demo data says this and offers "Reset demo data", which opens an `n-dialog` saying what is lost before it clears the key and reloads. Appearance settings are separate and stay. A screen never saves on its own: `render()` schedules the save. A new data module adds one line at its end, `if (D.persist) D.persist.register('hiring');`, or passes `{ get, set }` when its state lives in a closure.
+
+Callbacks and saved state (3 Dec 2026): every part reports changes through `cfg.onX` and a bubbling `n-*` event, takes its state back through cfg, and replaces its handlers when mounted again on the same element. Modules keep that state in their module state and pass it back in `after()`; no MutationObservers, cloned nodes or hand-built copies of library markup. The library's "Callbacks and saved state" section shows each option with a live event log. Screen-reader-only text (`.sr`) is pinned to the left edge of its positioned container, so it never widens a scroll area.
 
 ## Do's and Don'ts
 

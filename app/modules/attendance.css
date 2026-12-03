@@ -1,5 +1,4 @@
 /* Naya module layout: attendance. Role tokens only; components come from app/components.css. */
-.mod--attendance{display:contents} /* the shell wraps a module page in .mod; the .screen inside must be the grid item */
 .mod--attendance .att-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-3) var(--s-4)}
 .mod--attendance .att-bar__nav{display:flex;align-items:center;gap:var(--s-2)}
 .mod--attendance .att-bar__t{font:var(--fw-semibold) var(--fs-h2)/var(--lh-h2) var(--font-display);color:var(--canvas-ink);min-width:7rem}
@@ -9,7 +8,7 @@
 .mod--attendance .att-bar__end{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-left:auto}
 .mod--attendance .att-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),max-content));gap:var(--s-4);align-items:end}
 .mod--attendance .att-ctl .n-field{min-width:0}
-.mod--attendance .att-cell{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.mod--attendance .att-cell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .mod--attendance .att-cell__s{color:var(--text-muted);font-size:var(--fs-sm)}
 .mod--attendance .att-cell__t{color:var(--text-strong);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
 .mod--attendance .att-cell__h{color:var(--text-muted);font-size:var(--fs-xs);white-space:nowrap}
@@ -17,11 +16,10 @@
 .mod--attendance .att-sub{font-size:var(--fs-sm);color:var(--text-muted)}
 .mod--attendance .att-charts{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(min(26rem,100%),1fr))}
 .mod--attendance .att-cmp{margin-top:0}
-.mod--attendance .att-shiftbtn{position:relative;height:auto;min-height:2.75rem;padding:var(--s-1) var(--s-2);justify-content:flex-start;text-align:left}
+.mod--attendance .att-shiftbtn{height:auto;min-height:2.75rem;padding:var(--s-1) var(--s-2);justify-content:flex-start;text-align:left}
 .mod--attendance .att-chips{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .mod--attendance .att-chips li{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3) var(--s-1) var(--s-1);border-radius:var(--r-pill);background:var(--surface-2);color:var(--text-strong);font-size:var(--fs-sm)}
 .mod--attendance .n-plate .n-agent-acts{margin-top:var(--s-3);display:flex;flex-wrap:wrap;gap:var(--s-2)}
-.mod--attendance .n-nudge .n-agent-acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .mod--attendance .n-kpi .n-kpi__delta{display:block}
 @media (max-width:639px){
   .mod--attendance .att-bar__end{margin-left:0;width:100%}

@@ -1,5 +1,4 @@
 /* Naya module layout: documents. Role tokens only; components come from app/components.css. */
-.mod--documents{display:contents}
 .dc-bulk{display:flex}
 .dc-acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .dc-who{text-align:right}

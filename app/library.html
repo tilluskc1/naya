@@ -43,7 +43,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
   <header class="lib-hero">
     <h1>Component library<span>Naya v1.5 · release candidate · 3 Dec 2026</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
-    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perfrec">Reviews and hiring</a><a href="#perf">Review and hiring variants</a></nav>
+    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perfrec">Reviews and hiring</a><a href="#perf">Review and hiring variants</a><a href="#hooks">Callbacks and saved state</a></nav>
   </header>
 </div>
 <main class="lib">
@@ -969,6 +969,198 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
   </script>
+
+  <!-- ============ CALLBACKS AND SAVED STATE (3 Dec 2026) ============
+       Every part reports its changes through cfg.onX callbacks and a bubbling n-* event, and takes its state back through cfg,
+       so a page that re-renders with innerHTML can mount it again without losing anything. -->
+  <section class="sec" id="hooks" aria-labelledby="h-hooks">
+    <h2 id="h-hooks">Callbacks and saved state</h2>
+    <p>Every part tells the page what changed in two ways: a callback in its settings (onSelect, onChange and so on) and a bubbling event whose name starts with n-. The page keeps the state in its own data and passes it back when it mounts the part again; mounting again on the same element replaces the old handlers, so nothing runs twice. Use the log to see the events from every demo on this page.</p>
+
+    <div class="demo">
+      <h3>Event log</h3>
+      <p class="n-muted">When to use: while building a page, to check which events a part sends. Newest first; the last 8 are kept.</p>
+      <ol class="n-hint" id="hk-log" aria-label="Events from the demos, newest first"><li>Nothing yet. Use any demo on this page.</li></ol>
+      <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" id="hk-log-clear">Clear the log</button></div>
+    </div>
+
+    <div class="demo">
+      <h3>Naya agent: state through settings</h3>
+      <p class="n-muted">Nudge: state 'later' brings back Hidden until tomorrow after a re-render; facts add rows before Due and If not. Task progress: state 'paused' holds the running step; a cancelled job can offer restart. Approval: comments come from the page and onComment hands them back; undo true keeps Undo after a re-mount. Action card: restoreTo names the state Undo brings back from Dismissed, and onRestore tells the page.</p>
+      <div class="cols2" style="align-items:start">
+        <div class="n-stack"><h4 class="n-label">Nudge, hidden until tomorrow</h4><div id="hk-nudge"></div></div>
+        <div class="n-stack"><h4 class="n-label">Action card, dismissed</h4><div id="hk-action"></div></div>
+        <div class="n-stack"><h4 class="n-label">Task progress, paused</h4><div id="hk-run"></div></div>
+        <div class="n-stack"><h4 class="n-label">Task progress, cancelled with restart</h4><div id="hk-run2"></div></div>
+      </div>
+      <div class="n-stack"><h4 class="n-label">Approval with comments kept by the page</h4><div id="hk-apr"></div>
+        <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" id="hk-apr-again">Mount the approval again</button></div></div>
+    </div>
+
+    <div class="demo">
+      <h3>Goals: at risk, selected and onSelect (NayaGoals)</h3>
+      <p class="n-muted">Status risk reads At risk in the warning tone. selected marks one goal; clicking a goal without children, or Enter or Space on it, calls onSelect.</p>
+      <p id="hk-goal-pick" class="n-muted">Showing Fix missing check-outs in Pune.</p>
+      <div class="n-goaltree" id="hk-goals"></div>
+    </div>
+
+    <div class="demo">
+      <h3>Action items you can remove (NayaChecklist, removable)</h3>
+      <p class="n-muted">removable adds a Remove button to each row; the toast's Undo puts the item back where it was. onToggle, onAdd, onMove, onRemove and onRestore tell the page.</p>
+      <div class="n-checklist" id="hk-cl"></div>
+    </div>
+
+    <div class="demo">
+      <h3>Board that asks before a move lands (NayaBoard, confirmMove)</h3>
+      <p class="n-muted">confirmMove returns true to let a move land now. Otherwise the card waits in its new column with a dashed outline until the page calls done(true), or done('reason') to send it back. Click a name to open the card.</p>
+      <div id="hk-board"></div>
+      <div class="n-alert n-alert--warning" id="hk-board-ask" hidden><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-alert"/></svg><div><p id="hk-board-q" tabindex="-1"></p>
+        <div class="n-btn-group"><button type="button" class="n-btn n-btn--primary n-btn--sm" id="hk-board-yes">Move to Offer</button><button type="button" class="n-btn n-btn--secondary n-btn--sm" id="hk-board-no">Keep in Interview</button></div></div></div>
+    </div>
+
+    <div class="demo">
+      <h3>Time grid that keeps its week (NayaTimeGrid, onNavigate)</h3>
+      <p class="n-muted">onNavigate(date, view) tells the page where the person went; pass date and view back when mounting again.</p>
+      <div id="hk-week"></div>
+      <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" id="hk-week-again">Mount the time grid again</button></div>
+    </div>
+
+    <div class="demo">
+      <h3>Cells that can't be edited, with the reason (NayaTable, edit.can and edit.why)</h3>
+      <p class="n-muted">edit.can(row) decides per cell; a locked cell shows its value as plain text, and edit.why(row) gives screen readers the reason.</p>
+      <div id="hk-table"></div>
+    </div>
+
+    <div class="cols2">
+      <figure class="n-chart" id="hk-heat" style="margin:0"><div class="n-chart__head"><div><h3>Meera Das, December</h3><p>Hours worked as a share of the shift</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+      <figure class="n-chart" id="hk-dist" style="margin:0"><div class="n-chart__head"><div><h3>Operations ratings against the guideline</h3><p>People per rating, H2 2026</p></div><div class="n-seg" data-view role="group" aria-label="Show as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>
+    </div>
+    <p class="n-muted">Heat map: month, label(v, day), legend, columns and format set the words; view and onView keep Chart or Table. Distribution: words { same, over, under, noun } replace on target, over and under.</p>
+
+    <div class="cols2">
+      <article class="n-doc" aria-labelledby="hk-doc-t">
+        <header class="n-doc__head"><div><h3 id="hk-doc-t">Policy acknowledgement · Leave policy 2027</h3><p class="n-muted">Meridian India Pvt Ltd</p></div></header>
+        <p>The 2027 leave policy adds 2 days of earned leave and lets 5 unused days carry over to the next year.</p>
+        <div class="n-doc__signs" id="hk-signs"></div>
+        <p class="n-doc__foot">Built with NayaUI.esignBlock. NayaUI.esign(root, { onSign }) tells the page who signed; return false to keep the page in charge.</p>
+      </article>
+      <div class="n-stack"><h3>Wide dialog (n-dialog--wide)</h3>
+        <p class="n-muted">When to use: a dialog that holds a form in two columns, such as an interview scorecard. Up to 44rem wide; a phone still gets the full width.</p>
+        <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" data-open="hk-dlg-wide">Open the scorecard</button></div></div>
+    </div>
+  </section>
+<script>
+/* Callbacks and saved state: every demo keeps its state in `saved` and logs what it hears */
+document.addEventListener('DOMContentLoaded', function () {
+  var $id = function (id) { return document.getElementById(id); };
+  var log = $id('hk-log'), first = true;
+  function note(text) {
+    if (first) { log.innerHTML = ''; first = false; }
+    var li = document.createElement('li'); li.textContent = text; log.insertBefore(li, log.firstChild);
+    while (log.children.length > 8) log.removeChild(log.lastChild);
+  }
+  $id('hk-log-clear').addEventListener('click', function () { log.innerHTML = '<li>Nothing yet. Use any demo on this page.</li>'; first = true; });
+  var brief = function (d) {
+    if (!d || typeof d !== 'object') return '';
+    var out = []; ['action', 'state', 'type', 'view', 'date', 'id', 'ids', 'page', 'zoom', 'file', 'signer'].forEach(function (k) { if (d[k] != null && typeof d[k] !== 'object') out.push(k + ' ' + d[k]); else if (Array.isArray(d[k])) out.push(k + ' ' + d[k].length); });
+    if (d.change && d.change.type) out.push(d.change.type);
+    if (d.card) out.push(d.card.name + (d.to ? ' to ' + (d.to.title || d.to) : ''));
+    if (d.goal) out.push(d.goal.title);
+    return out.join(', ');
+  };
+  ['n-approval-change', 'n-run-change', 'n-nudge-change', 'n-action-change', 'n-esign-sign', 'n-goal-select', 'n-goal-toggle', 'n-checklist-change', 'n-comments-change',
+    'n-viewer-retry', 'n-viewer-page', 'n-viewer-zoom', 'n-viewer-download', 'n-combo-change', 'n-board-move', 'n-board-open', 'n-timegrid-nav', 'n-ninebox-view', 'n-chart-view', 'n-table-edit']
+    .forEach(function (name) { document.addEventListener(name, function (e) { note(name + (brief(e.detail) ? ': ' + brief(e.detail) : '')); }); });
+
+  var saved = { nudge: 'later', apr: [{ who: 'Neha Kulkarni', when: 'Tue 5:40 pm', text: 'Within the band for this level.' }], week: { date: '2026-11-23', view: 'week' } };
+
+  /* Naya agent */
+  NayaAgent.nudge($id('hk-nudge'), { title: 'Arjun Rao has 3 missing check-outs this week', facts: [['Who', 'Arjun Rao, Operations']], due: 'Tue 24 Nov, 12 pm', consequence: 'Arjun is paid as present for those days',
+    action: 'Open the timesheet', actionToast: 'Opening Arjun Rao’s timesheet', laterText: 'Hidden until tomorrow, 9 am.', state: saved.nudge, onChange: function (s) { saved.nudge = s; } });
+  NayaAgent.action($id('hk-action'), { state: 'dismissed', restoreTo: 'draft', title: 'Send a reminder to Divya Rao', affects: 'Affects 2 open expense claims in Customer Success.',
+    before: '2 claims waiting', after: 'Divya gets a reminder', confirm: 'Confirm and send reminder', onRestore: function () { NayaUI.toast('The draft is back. Nothing was sent.'); } });
+  var steps = function (s) { return [{ label: 'Read attendance', note: '72 people', status: 'done' }, { label: 'Apply leave', note: '14 approved requests', status: s }, { label: 'Compute pay', status: 'todo' }, { label: 'Flag exceptions', status: 'todo' }]; };
+  NayaAgent.run($id('hk-run'), { demo: true, state: 'paused', title: 'Prepare November payroll draft', meta: 'For Aarav Rao · started 6:05 pm', steps: steps('running') });
+  NayaAgent.run($id('hk-run2'), { state: 'cancelled', when: '6:34 pm', title: 'Prepare November payroll draft', meta: 'For Aarav Rao · started 6:05 pm', startLabel: 'Prepare the draft',
+    restart: { label: 'Prepare the draft again' }, steps: [{ label: 'Read attendance', note: '72 people', status: 'done' }, { label: 'Apply leave', status: 'skipped' }, { label: 'Compute pay', status: 'skipped' }, { label: 'Flag exceptions', status: 'skipped' }] });
+  function mountApr() {
+    NayaAgent.approval($id('hk-apr'), { me: 'Rohit Sen', state: 'you', title: 'Approve offer for Senior engineer', due: 'Fri 27 Nov', requester: { name: 'Rahul Iyer', role: 'Engineering manager' },
+      summary: [['Candidate', 'Ishaan Verma'], ['Annual CTC', '₹28,00,000']], chain: [{ name: 'Neha Kulkarni', role: 'HR', status: 'done', when: 'Tue 5:40 pm' }, { name: 'Rohit Sen', role: 'Finance', status: 'current', you: true }],
+      comments: saved.apr, onComment: function (c, all) { saved.apr = all; } });
+  }
+  mountApr();
+  $id('hk-apr-again').addEventListener('click', function () { mountApr(); NayaUI.toast('Mounted again. The comments came back from the page.'); });
+
+  /* goals */
+  var gp = $id('hk-goal-pick');
+  NayaGoals($id('hk-goals'), { label: 'Operations goals, H2 2026', selected: 'pune', goals: [
+    { id: 'zero', title: 'No payroll corrections after payday', owner: 'Neha Kulkarni', kind: 'Operations', status: 'risk', open: true, children: [
+      { id: 'pune', title: 'Fix missing check-outs in Pune', owner: 'Arjun Rao', status: 'risk', progress: 40 },
+      { id: 'train', title: 'Train shift leads on attendance', owner: 'Sneha Das', status: 'done', progress: 100 },
+      { id: 'audit', title: 'Audit November overtime', owner: 'Imran Sheikh', status: 'not', progress: 0 } ] } ],
+    onSelect: function (g) { gp.textContent = 'Showing ' + g.title + '.'; } });
+
+  /* checklist */
+  NayaChecklist($id('hk-cl'), { label: '1:1 · Neha Kulkarni and Arjun Rao · Wed 25 Nov', today: '2026-11-23', me: 'Neha Kulkarni', people: ['Neha Kulkarni', 'Arjun Rao'], removable: true, items: [
+    { text: 'Close the 3 missing check-outs', owner: 'Arjun Rao', due: '2026-11-24' },
+    { text: 'Book shift lead training for Pune', owner: 'Neha Kulkarni', due: '2026-12-02' },
+    { text: 'Share the overtime report', owner: 'Arjun Rao', due: '2026-11-20', done: true } ] });
+
+  /* board */
+  var ask = $id('hk-board-ask'), pending = null;
+  function answer(ok) { if (!pending) return; var p = pending; pending = null; ask.hidden = true; p.done(ok ? true : p.card.name + ' stays in Interview.'); }
+  $id('hk-board-yes').addEventListener('click', function () { answer(true); });
+  $id('hk-board-no').addEventListener('click', function () { answer(false); });
+  var c = function (id, name, role, tag, tone, days) { return { id: id, name: name, role: role, tag: tag, tone: tone, days: days }; };
+  NayaBoard($id('hk-board'), { label: 'Hiring pipeline: Operations lead, REQ-009', noun: ['candidate', 'candidates'],
+    columns: [
+      { id: 'screen', title: 'Screening', cards: [c('k1', 'Lakshmi Subramaniam', '6 years · Operations', 'Referral', 'info', 2)] },
+      { id: 'interview', title: 'Interview', cards: [c('k2', 'Sana Qureshi', '9 years · Logistics', 'Agency', 'plain', 4), c('k3', 'Vivek Menon', '5 years · Retail ops', 'Careers page', 'plain', 1)] },
+      { id: 'offer', title: 'Offer', note: 'Asks first', cards: [] }
+    ],
+    confirmMove: function (card, from, to, index, done) {
+      if (to.id !== 'offer' || from.id === to.id) return true;
+      pending = { card: card, done: done };
+      $id('hk-board-q').textContent = 'Move ' + card.name + ' to Offer? The hiring manager gets a task to draft the offer.';
+      ask.hidden = false; setTimeout(function () { $id('hk-board-q').focus(); }, 0); /* after the board has drawn the waiting card */
+    },
+    onOpen: function (card) { NayaUI.toast('Opening ' + card.name + '’s application'); } });
+
+  /* time grid */
+  function mountWeek() {
+    NayaTimeGrid($id('hk-week'), { label: 'Neha Kulkarni’s week', date: saved.week.date, view: saved.week.view, days: 5, start: 9, end: 18, now: '2026-11-23T11:20',
+      events: [{ date: '2026-11-23', start: '10:00', end: '10:30', title: 'Shift lead stand-up', type: 'event' }, { date: '2026-11-25', start: '14:00', end: '15:00', title: 'Interview: Sana Qureshi', type: 'task' },
+        { date: '2026-11-30', start: '11:00', end: '12:00', title: 'December roster review', type: 'event' }, { date: '2026-12-02', start: '15:00', end: '16:00', title: 'Shift lead training', type: 'event' }],
+      onNavigate: function (date, view) { saved.week = { date: date, view: view }; } });
+  }
+  mountWeek();
+  $id('hk-week-again').addEventListener('click', function () { mountWeek(); NayaUI.toast('Mounted again on the week you left it.'); });
+
+  /* table */
+  var shifts = ['Morning', 'General', 'Evening'];
+  NayaTable.mount($id('hk-table'), { label: 'December shifts, Operations', rowHeader: true, rows: [
+    { id: 'arjun', name: 'Arjun Rao', status: 'Working', shift: 'General' }, { id: 'sneha', name: 'Sneha Das', status: 'Working', shift: 'Morning' },
+    { id: 'imran', name: 'Imran Sheikh', status: 'Earned leave', shift: 'Evening' }, { id: 'meera', name: 'Meera Das', status: 'Working', shift: 'Evening' } ],
+    cols: [{ k: 'name', label: 'Person' }, { k: 'status', label: 'This week' },
+      { k: 'shift', label: 'Shift', edit: { type: 'select', options: shifts, can: function (r) { return r.status === 'Working'; }, why: function (r) { return 'Shift is locked: ' + r.name.split(' ')[0] + ' is on ' + r.status.toLowerCase(); } } }] });
+
+  /* charts */
+  var dec = []; for (var d = 1; d <= 31; d++) { var wd = new Date(2026, 11, d).getDay(); dec.push(wd === 0 || wd === 6 || d === 25 ? null : d > 23 ? null : 0.7 + ((d * 13) % 30) / 100); }
+  NayaChart.heat($id('hk-heat'), { values: dec, firstWeekday: 1, month: 'Dec', title: 'Meera Das, December', legend: ['Shorter day', 'Full shift'], columns: ['Day', 'Share of shift'],
+    label: function (v, day) { return day + ' Dec: ' + Math.round(v * 100) + '% of the shift'; }, emptyText: 'no shift or not yet worked' });
+  var cnt = function (v) { return v + (v === 1 ? ' person' : ' people'); };
+  NayaChart.dist($id('hk-dist'), { title: 'Operations ratings, H2 2026', xLabel: 'Rating', categories: ['1 Below', '2 Partly', '3 Met', '4 Exceeded', '5 Outstanding'], shortCategories: ['1', '2', '3', '4', '5'],
+    series: [{ name: 'People', values: [1, 3, 9, 4, 1] }], target: [1, 3, 10, 3, 1], targetName: 'Guideline', format: cnt, tick: function (v) { return v.toFixed(0); },
+    words: { same: 'at guideline', over: 'above', under: 'below', noun: 'guideline' } });
+
+  /* e-sign */
+  var signs = $id('hk-signs');
+  signs.innerHTML = NayaUI.esignBlock({ id: 'hk-s1', name: 'Arjun Rao', label: 'Arjun Rao (you)', role: 'Operations lead', badge: ['Waiting for you', 'warning'],
+    html: '<button type="button" class="n-btn n-btn--primary n-btn--sm" data-esign="hk-dlg-sign">Sign</button>' }) +
+    NayaUI.esignBlock({ id: 'hk-s2', name: 'Neha Kulkarni', role: 'HR, countersigns', state: 'signed', badge: ['Signed 20 Nov', 'success'] });
+  NayaUI.esign(signs, { toast: 'Acknowledged. HR sees it in the policy record.', onSign: function (info) { note('onSign: ' + info.signer + ', ' + info.when); } });
+});
+</script>
 </main>
 
 <!-- overlays -->
@@ -984,6 +1176,28 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="n-alert n-alert--warning"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-alert"/></svg><div><b>Bank name check.</b> Initials differ from PAN.</div></div>
   </div>
   <div class="n-drawer__foot"><button type="button" class="n-btn n-btn--ghost" data-close>Close</button><button type="button" class="n-btn n-btn--primary" data-close data-toast="Kavya marked as checked">Mark as checked</button></div>
+</div>
+<div class="n-dialog n-dialog--wide" id="hk-dlg-wide" role="dialog" aria-modal="true" aria-labelledby="hk-dlg-wide-t" hidden>
+  <div class="n-dialog__head"><h2 id="hk-dlg-wide-t">Scorecard: Sana Qureshi, operations round</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#ni-x"/></svg></button></div>
+  <div class="n-dialog__body">
+    <div class="n-form-grid">
+      <div class="n-field"><label class="n-label" for="hk-sc-1">Planning</label><div class="n-select"><select id="hk-sc-1"><option>Pick a score</option><option>1, well below</option><option>2</option><option>3</option><option>4</option><option>5, well above</option></select><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-chev-d"/></svg></div></div>
+      <div class="n-field"><label class="n-label" for="hk-sc-2">People leadership</label><div class="n-select"><select id="hk-sc-2"><option>Pick a score</option><option>1, well below</option><option>2</option><option>3</option><option>4</option><option>5, well above</option></select><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-chev-d"/></svg></div></div>
+      <div class="n-field"><label class="n-label" for="hk-sc-3">What did you see?</label><textarea class="n-textarea" id="hk-sc-3" rows="4"></textarea></div>
+      <div class="n-field"><label class="n-label" for="hk-sc-4">Concerns</label><textarea class="n-textarea" id="hk-sc-4" rows="4"></textarea></div>
+    </div>
+  </div>
+  <div class="n-dialog__foot"><button type="button" class="n-btn n-btn--ghost" data-close>Cancel</button><button type="button" class="n-btn n-btn--primary" data-close data-toast="Scorecard saved for Sana Qureshi">Save scorecard</button></div>
+</div>
+<div class="n-dialog" id="hk-dlg-sign" role="dialog" aria-modal="true" aria-labelledby="hk-dlg-sign-t" data-today="23 Nov" hidden>
+  <div class="n-dialog__head"><h2 id="hk-dlg-sign-t">Acknowledge the leave policy 2027</h2><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#ni-x"/></svg></button></div>
+  <div class="n-dialog__body">
+    <div class="n-sign">
+      <p class="n-sign__who"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-user"/></svg><span>Signing as <b>Arjun Rao</b>, Operations lead.</span></p>
+      <label class="n-check"><input type="checkbox"><span>I’ve read the leave policy 2027.<small>Your name and the time go into the signed copy.</small></span></label>
+    </div>
+  </div>
+  <div class="n-dialog__foot"><button type="button" class="n-btn n-btn--ghost" data-close>Cancel</button><button type="button" class="n-btn n-btn--primary" data-esign-confirm disabled>Acknowledge</button></div>
 </div>
 <div class="n-palette" id="n-palette" role="dialog" aria-modal="true" aria-label="Search" hidden data-items='[{"label":"Kavya Menon","kind":"Person","icon":"user"},{"label":"Pooja Nair","kind":"Person","icon":"user"},{"label":"Rohit Sen","kind":"Person","icon":"user"},{"label":"Bank name check, Kavya","kind":"Check","icon":"alert"},{"label":"Missing check-outs, 20 Nov","kind":"Check","icon":"alert"},{"label":"November payroll run","kind":"Page","icon":"card"},{"label":"Approvals","kind":"Page","icon":"lock"},{"label":"People","kind":"Page","icon":"people"},{"label":"Settings: Appearance","kind":"Page","icon":"search"}]'>
   <label class="sr" for="pal-in">Search people, checks and pages</label>

@@ -172,15 +172,11 @@
     Array.prototype.forEach.call(cls, function (el) {
       var g = rec.plan[+el.getAttribute('data-gi')], owners = [];
       g.items.forEach(function (it) { if (owners.indexOf(it.owner) < 0) owners.push(it.owner); }); if (owners.indexOf(g.owner) < 0) owners.unshift(g.owner);
-      NayaChecklist(el, { label: g.grp + (kind === 'joiner' ? ' · ' + (g.owner === D.me.name ? 'Aarav Rao (you)' : g.owner) : ''), today: D.today, me: D.me.name, people: owners, items: g.items });
-      el.addEventListener('change', function (e) {
-        if (!e.target.hasAttribute('data-cl-done')) return;
-        var id = e.target.closest('[data-id]').getAttribute('data-id'), it = null; g.items.forEach(function (x) { if (x.id === id) it = x; });
-        if (it) { O.setTask(kind, rec.id, id, it.done, D.me.name); refreshProg(api, rec); refreshLog(api, rec); }
-      });
-      el.addEventListener('submit', function () { if (O.syncTasks(kind, rec.id, D.me.name)) { refreshProg(api, rec); refreshLog(api, rec); } });
-      el.addEventListener('click', function (e) { if (e.target.closest('[data-cl-move]')) { O.noteMoved(kind, rec.id, D.me.name); refreshLog(api, rec); } });
-      el.addEventListener('drop', function () { O.noteMoved(kind, rec.id, D.me.name); refreshLog(api, rec); });
+      /* the items are the plan's own arrays (changed in place); the callbacks write the log and the progress */
+      NayaChecklist(el, { label: g.grp + (kind === 'joiner' ? ' · ' + (g.owner === D.me.name ? 'Aarav Rao (you)' : g.owner) : ''), today: D.today, me: D.me.name, people: owners, items: g.items,
+        onToggle: function (it) { O.setTask(kind, rec.id, it.id, it.done, D.me.name); refreshProg(api, rec); refreshLog(api, rec); },
+        onAdd: function () { if (O.syncTasks(kind, rec.id, D.me.name)) { refreshProg(api, rec); refreshLog(api, rec); } },
+        onMove: function () { O.noteMoved(kind, rec.id, D.me.name); refreshLog(api, rec); } });
     });
   }
   function mountJob(api, j) {
@@ -190,17 +186,15 @@
     handle = NayaAgent.run(el, {
       title: 'Prepare the welcome kit', meta: 'For ' + D.me.name + ' · drafts only, nothing is sent until you confirm', state: job.state, steps: steps, startLabel: 'Prepare the welcome kit', when: job.cancelledAt || '',
       safeText: 'Nothing was sent. Finished drafts stay below for you to review.', doneText: 'Four drafts are ready below. Nothing has been sent.',
+      restart: { label: 'Prepare the welcome kit again' },
       onStart: function () { O.jobStart(j.id); handle.step(0, 'running', ''); refreshLog(api, j); schedule(api, j, handle); },
-      onCancel: function () { O.jobCancel(j.id); clearTimeout(timer); api.rerender('[data-mact="jobreset"]'); },
+      onPause: function () { clearTimeout(timer); O.jobPause(j.id); refreshLog(api, j); },
+      onResume: function () { O.jobResume(j.id); refreshLog(api, j); schedule(api, j, handle); },
+      onCancel: function () { O.jobCancel(j.id); clearTimeout(timer); api.rerender('[data-job] [data-na="restart"]'); },
+      onRestart: function () { var r3 = O.jobReset(j.id); if (r3.error) api.toast(r3.error); api.rerender('[data-job] [data-na="start"]'); },
       onDecide: function () { api.ms.dialog = 'answer'; api.ms.ctx = j.id; api.ms.from = '[data-job] [data-na="decide"]'; api.focusNext(); api.render(); }
     });
-    el.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-na]'); if (!t) return; var a = t.getAttribute('data-na');
-      if (a === 'pause') { clearTimeout(timer); O.jobPause(j.id); refreshLog(api, j); }
-      else if (a === 'resume') { O.jobResume(j.id); refreshLog(api, j); schedule(api, j, handle); }
-    });
-    if (job.state === 'cancelled') el.insertAdjacentHTML('afterend', '<p class="ob-again"><button type="button" class="n-btn n-btn--secondary" data-mact="jobreset">Prepare the welcome kit again</button></p>');
-    if (job.state === 'running') schedule(api, j, handle);
+    if (job.state === 'running') schedule(api, j, handle); /* the job's ticks come from the onboarding data (O.jobTick), so the page keeps the timer */
   }
   function schedule(api, j, handle) {
     clearTimeout(timer);
@@ -259,7 +253,6 @@
         if (r2.error) { api.toast(r2.error); api.render(); return; }
         api.rerender('[data-job] [data-na="pause"]'); api.toast('Recorded. Naya carries on with the accounts request.');
       }
-      else if (name === 'jobreset') { var r3 = O.jobReset(api.st.route.slice('onboarding-plan-'.length)); if (r3.error) api.toast(r3.error); api.rerender('[data-job] [data-na="start"]'); }
       else if (name === 'lwd') { ms.dialog = 'lwd'; ms.ctx = api.st.route.slice('onboarding-exit-'.length); ms.from = '#lwd-btn'; api.focusNext(); api.render(); }
       else if (name === 'lwd-yes') {
         var eid = ms.ctx, r4 = O.confirmLwd(eid, D.me.name); ms.dialog = null; ms.ctx = null;
