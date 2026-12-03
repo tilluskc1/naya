@@ -410,7 +410,7 @@ button.n-entry:hover .n-entry__t{text-decoration:underline;text-underline-offset
 .n-msg--me{align-self:flex-end;background:var(--action);color:var(--on-action);padding:var(--s-3) var(--s-4);border-radius:var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg)}
 .n-msg--naya{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-3)}
 .n-msg--naya .n-bubble{background:var(--surface);color:var(--text);padding:var(--s-4);border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);display:flex;flex-direction:column;gap:var(--s-3)}
-.n-sources{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.n-sources{display:flex;flex-wrap:wrap;gap:0 var(--s-2)}
 .n-composer{display:flex;align-items:center;gap:var(--s-3);height:3.5rem;padding:0 0.625rem;border-radius:var(--r-pill);border:1px solid var(--ask-edge);background:var(--ask-bg);box-shadow:var(--card-shadow)}
 .n-composer input{flex:1;border:0;background:none;height:100%;font-size:var(--fs-lg);color:var(--text-strong);min-width:0}
 .n-composer input::placeholder{color:var(--text-muted);opacity:1}

@@ -577,13 +577,13 @@
       count++;
       var kids = n.reports || [], total = size(n), id = el.id + '-n' + count; byId[id] = n;
       var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
-      /* the name comes from the node's own visible text (aria-labelledby), plus hidden extras, so it never diverges from what is on screen */
+      /* the name comes from visible text: a leaf names itself from its node; a team lead's name is its content (node plus team), so it always matches what is on screen */
       return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '" aria-labelledby="' + id + '-t"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
         '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
           '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
-          '<span id="' + id + '-t"><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + (kids.length ? '<span class="sr"> ' + total + ' in team</span>' : '') + '</span>' +
+          '<span id="' + id + '-t"><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span>' +
           (n.status ? '<span class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
-          (kids.length ? '<span class="n-node__toggle" aria-hidden="true">' + icon('chev-d') + total + '</span>' : '') +
+          (kids.length ? '<span class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
         '</div>' +
         (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
     }

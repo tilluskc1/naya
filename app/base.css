@@ -16,7 +16,7 @@ a{color:var(--accent-text)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation-duration:1ms!important}}
 
 /* appearance controls (Settings → Appearance) */
-.ap-row{display:grid;gap:var(--s-2);padding:var(--s-2) 0;max-width:100%}
+.ap-row{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-2);padding:var(--s-2) 0;max-width:100%}
 .ap-label{font-size:var(--fs-2xs);font-weight:var(--fw-semibold);color:var(--text-muted)}
 .ap-seg{display:flex;flex-wrap:wrap;gap:var(--s-1);padding:3px;border-radius:var(--r-pill);background:var(--surface-3);width:max-content;max-width:100%}
 .ap-seg button{min-height:2.75rem;min-width:2.75rem;padding:0 var(--s-3);border:0;border-radius:var(--r-pill);background:none;color:var(--text);font-size:var(--fs-sm)}
