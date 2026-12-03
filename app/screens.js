@@ -47,7 +47,7 @@
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
     if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
-    st.mod = st.mod || {}; MODS.forEach(function (m) { if (!st.mod[m.id]) st.mod[m.id] = m.state ? m.state(D) : {}; });
+    st.mod = st.mod || {}; MODS.forEach(function (m) { var init = st.mod[m.id], ms = st.mod[m.id] = m.state ? m.state(D) : {}; if (init) Object.keys(init).forEach(function (k) { ms[k] = init[k]; }); });
     st.resolved = D.resolved; st.attest = [false, false]; /* task decisions and the run live in NayaData (data.js), so every route agrees */
 
     /* ---------- derived numbers (one source of truth) ---------- */
@@ -1146,6 +1146,7 @@
         dialog: function (title, body, foot, cls) { return m2(dialog(title, body, foot, cls)); },
         formFoot: function (saveLabel) { return m2(formFoot(saveLabel)); },
         go: go, render: render, rerender: rerender, refocus: refocus,
+        route: function (r) { st.route = r; if (opts.hash) { try { history.replaceState(null, '', '#' + r); } catch (e) { /* hash optional */ } } }, /* name the current tab in the address without moving focus */
         toast: function (msg, actionLabel, fn) { if (actionLabel && window.NayaUI && NayaUI.toast) NayaUI.toast(msg, actionLabel, fn); else toast(msg); },
         focusNext: function () { focusNext = true; } };
       var api = Object.create(MAPI); api.ms = st.mod[M.id]; api.mod = M; return api;
