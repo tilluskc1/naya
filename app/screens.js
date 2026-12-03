@@ -45,7 +45,8 @@
       ptab: 'job', repTab: 'overview', report: null, edit: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
       threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
-    if (opts.persona && opts.persona !== D.persona) D.setPersona(opts.persona); /* or window.NAYA_PERSONA before the scripts load (me.data.js) */
+    /* the app page keeps the persona it has (saved state, or window.NAYA_PERSONA before the scripts load); an embedded mount (a story) says which one it wants and gets HR otherwise */
+    var wantP = opts.persona || (opts.hash ? D.persona : 'hr'); if (wantP !== D.persona) D.setPersona(wantP);
     if (D.persona !== 'hr') { st.threads = [{ id: 'tself', title: 'New chat', when: 'Now', tag: 'people', ctx: 'me', msgs: [] }]; st.chatId = 'tself'; }
     /* the app (hash routes) keeps its changes across reloads: chat threads join NayaData's saved state, then everything restores before the first render */
     if (opts.hash && D.persist) {
@@ -1142,7 +1143,11 @@
       dl = root.querySelector('.dock__list'); if (dl) { if (dlTop > 0) dl.scrollTop = dlTop; var dc = dl.querySelector('[aria-current="page"]'); if (dc && dl.scrollHeight > dl.clientHeight) { var a = dc.offsetTop - dl.offsetTop; if (a < dl.scrollTop) dl.scrollTop = a; else if (a + dc.offsetHeight > dl.scrollTop + dl.clientHeight) dl.scrollTop = a + dc.offsetHeight - dl.clientHeight; } }
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       if (name === 'chat') mountChat();
-      if (M && M.after && !opts.inert) M.after(mapi, arg);
+      if (M && M.after && !opts.inert) {
+        /* library parts look up their own ids in the document, so a root that is not in the page yet (a story mounts first, attaches after) waits one frame */
+        if (root.isConnected || !window.requestAnimationFrame) M.after(mapi, arg);
+        else { var seq = st.afterSeq = (st.afterSeq || 0) + 1; window.requestAnimationFrame(function () { if (seq === st.afterSeq && root.isConnected) M.after(mapi, arg); }); }
+      }
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       if (window.NayaUI && NayaUI.tabsCue) root.querySelectorAll('.ptabs').forEach(function (el) { NayaUI.tabsCue(el); });
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);

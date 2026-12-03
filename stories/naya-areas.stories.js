@@ -40,3 +40,16 @@ export const AttendanceRegularisation = { name: 'Attendance, regularisation', re
 export const AttendanceShifts = { name: 'Attendance, shifts', render: screen('attendance-shifts') };
 export const AttendanceReports = { name: 'Attendance, reports', render: screen('attendance-reports') };
 export const AttendancePolicy = { name: 'Attendance, policy', render: screen('attendance-policy') };
+
+/* My space: every person's own home. As HR it is one more area; "View as" a manager or an employee makes it Home. */
+export const MySpace = { name: 'My space, home (HR)', render: screen('me') };
+export const MyPay = { name: 'My space, pay', render: screen('me-pay') };
+export const MyTimeOff = { name: 'My space, time off', render: screen('me-timeoff') };
+export const MyAttendance = { name: 'My space, attendance', render: screen('me-attendance') };
+export const MyGrowth = { name: 'My space, growth', render: screen('me-growth') };
+export const MyDocuments = { name: 'My space, documents', render: screen('me-documents') };
+export const MyProfile = { name: 'My space, profile', render: screen('me-profile') };
+export const EmployeeHome = { name: 'View as employee, home', render: screen('me', { persona: 'employee' }) };
+export const EmployeeNoAccess = { name: 'View as employee, no access to Payroll', render: screen('payroll', { persona: 'employee' }) };
+export const ManagerHome = { name: 'View as manager, home', render: screen('me', { persona: 'manager' }) };
+export const ManagerTeam = { name: 'View as manager, team', render: screen('me-team', { persona: 'manager' }) };
