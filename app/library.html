@@ -43,7 +43,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
   <header class="lib-hero">
     <h1>Component library<span>Naya v1.4 · release candidate · 3 Dec 2026</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
-    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a></nav>
+    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a></nav>
   </header>
 </div>
 <main class="lib">
@@ -414,6 +414,107 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
         <li class="n-date"><time class="n-date__tile" datetime="2026-12-20"><span class="n-date__day">20</span><span class="n-date__mon">Dec</span></time><span class="n-date__body"><b>Professional tax, Karnataka</b><small>Bengaluru office</small><span class="n-badge n-badge--warning">Date not confirmed</span></span></li>
       </ul>
       <p class="n-muted">Statutory dates are illustrative. Verify before use.</p>
+    </div>
+  </section>
+
+  <!-- ============ NAYA AGENT (L2, 3 Dec 2026) ============ -->
+  <section class="sec" id="agent" aria-labelledby="h-agent">
+    <h2 id="h-agent">Naya agent</h2>
+    <p>Naya reads and drafts; a person decides. Every pattern shows what Naya read, what will change and who confirms it. Nothing that moves or holds pay is one click: it needs a typed reason or a ticked check, and it can be undone.</p>
+
+    <div class="demo">
+      <h3>Streamed answer</h3>
+      <p class="n-muted">When to use: any answer Naya writes in chat or a drawer. It says what it is reading, streams the text, then lists its sources. Keyboard: while it streams, Stop is the only control and Esc stops it when focus is inside. Screen readers hear the whole answer once, when it is done.</p>
+      <div class="n-thread">
+        <p class="n-msg n-msg--me">Why is Pooja's pay lower this month?</p>
+        <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble">
+          <script type="application/json" data-agent="answer">{"id":"ans-live","state":"done","reading":"Reading November payroll, 72 payslips","text":"Pooja Nair's net pay is ₹4,210 lower than October because her travel claim EXP-221 is still waiting for Rohit Sen's approval. Her salary hasn't changed.\n\nIf Rohit approves it by Tue 24 Nov, 6 pm, the ₹4,210 is paid with November pay. After that it moves to December.","sources":[{"label":"Claim EXP-221","href":"#h-agent"},{"label":"October payslip","href":"#h-agent"},{"label":"November draft payslip","href":"#h-agent"}],"actions":[{"label":"Draft a reminder to Rohit","toast":"Reminder drafted for Rohit Sen. Review it before it goes."},{"label":"Show the calculation","toast":"Calculation opened"}]}</script>
+        </div></div>
+      </div>
+      <div class="n-btn-group"><button type="button" class="n-btn n-btn--secondary" data-agent-play="ans-live"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-play"/></svg>Play the answer again</button></div>
+      <div class="cols2" style="align-items:start">
+        <div class="n-stack"><h3>Thinking</h3>
+          <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><script type="application/json" data-agent="answer">{"state":"thinking","reading":"Reading 14 leave requests for November","text":"Four people are on leave this week."}</script></div></div></div>
+        <div class="n-stack"><h3>Streaming</h3>
+          <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><script type="application/json" data-agent="answer">{"state":"streaming","shown":0.55,"text":"Four people are on leave this week: Meera Das and Dev Shah from Monday, Rohit Sen on Friday and Imran Sheikh from Monday 30 Nov."}</script></div></div></div>
+        <div class="n-stack"><h3>Stopped</h3>
+          <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><script type="application/json" data-agent="answer">{"state":"stopped","shown":0.4,"text":"PF for Kavya Menon is ₹1,575 this month because she joined on 16 Nov and worked 15 of 30 days, so her basic for PF is ₹13,125."}</script></div></div></div>
+        <div class="n-stack"><h3>No sources</h3>
+          <div class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><script type="application/json" data-agent="answer">{"state":"done","sources":[],"text":"Naya doesn't store notice periods yet. Three people resigned in November, so their exit dates fall in December or January."}</script></div></div></div>
+      </div>
+    </div>
+
+    <div class="demo">
+      <h3>Source chips</h3>
+      <p class="n-muted">When to use: under every answer and draft, one chip per record Naya read. Changed: the record was edited after Naya read it, so check it again. No access: the record exists but you can't open it, so Naya names it without showing it.</p>
+      <div class="n-sources">
+        <a class="n-source" href="#h-agent"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-file"/></svg><span>Claim EXP-221</span></a>
+        <a class="n-source n-source--stale" href="#h-agent"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-alert"/></svg><span>October payslip</span><span class="n-source__note">Changed since Naya read it</span></a>
+        <span class="n-source n-source--denied"><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-lock"/></svg><span>Salary revision, Apr 2026</span><span class="n-source__note">You can't open this record</span></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Action card</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya proposes one change for a person to confirm. The confirm label names the action. Anything that moves or holds pay uses the pay variant: a typed reason or a ticked check first, and Confirm is never focused on open. Keyboard: Confirm, Edit, Dismiss; Edit moves focus into the draft; after Confirm, focus moves to the result and its Undo.</p></div>
+      <div class="cols2" style="align-items:start">
+        <script type="application/json" data-agent="action">{"title":"Send a reminder to Rohit Sen","affects":"Affects Pooja Nair's November pay. Rohit approves travel claims for Engineering.","before":"Claim EXP-221 waiting 6 days","after":"Rohit gets a reminder by email and in Naya","draftLabel":"Message to Rohit Sen","draft":"Hi Rohit, Pooja Nair's travel claim EXP-221 (₹4,210) is waiting for your approval. If you approve it by Tue 24 Nov, 6 pm, it is paid with November pay. Thanks, Aarav","sources":[{"label":"Claim EXP-221","href":"#h-agent"},{"label":"Travel claim policy","href":"#h-agent"}],"confirm":"Confirm and send reminder","busy":"Sending…","doneVerb":"Sent","undoText":"Undone. The reminder was not sent."}</script>
+        <script type="application/json" data-agent="action">{"pay":true,"need":"reason","title":"Hold Kavya Menon's November pay","affects":"Affects Kavya Menon, Support specialist. Finance sees the hold in the bank file.","before":"₹24,475 paid Wed 25 Nov","after":"₹0 paid on 25 Nov, ₹24,475 held","sources":[{"label":"Bank proof, 17 Nov","href":"#h-agent"},{"label":"PAN card, 16 Nov","href":"#h-agent"}],"consequence":"Kavya isn't paid on 25 Nov until someone releases the hold. You can release it any time before Finance sends the bank file.","reasonLabel":"Reason for holding pay","reasonHint":"Kavya and Finance see this reason.","confirm":"Confirm hold of Kavya's pay","busy":"Holding pay…","doneVerb":"Held","wayBack":"To pay her, release the hold in the November run.","undoText":"Undone. Kavya's pay is not held."}</script>
+        <script type="application/json" data-agent="action">{"pay":true,"need":"attest","title":"Release Imran Sheikh's held pay","affects":"Affects Imran Sheikh, Associate, on earned leave until 2 Dec.","before":"₹31,200 held since 20 Nov","after":"₹31,200 paid Wed 25 Nov","sources":[{"label":"Bank change request, 19 Nov","href":"#h-agent"},{"label":"Cancelled cheque","href":"#h-agent","state":"stale"}],"consequence":"The money goes out in the 25 Nov bank file. After Finance sends the file, it can't be pulled back from here.","attest":"I checked the new bank account against the cancelled cheque.","confirm":"Confirm release of ₹31,200","busy":"Releasing…","doneVerb":"Released","undoText":"Undone. Imran's pay is still held."}</script>
+        <script type="application/json" data-agent="action">{"state":"editing","title":"Send a reminder to Divya Rao","affects":"Affects 2 open expense claims in Customer Success.","draftLabel":"Message to Divya Rao","draft":"Hi Divya, 2 expense claims from your team are waiting for you. Approve them by Tue 24 Nov, 6 pm so they are paid with November pay.","confirm":"Confirm and send reminder"}</script>
+        <script type="application/json" data-agent="action">{"state":"confirming","title":"Send payslips to 72 people","affects":"Affects everyone paid in November.","before":"Payslips ready, not sent","after":"Sent by email and in self-service","confirm":"Confirm and send payslips","busy":"Sending payslips…"}</script>
+        <script type="application/json" data-agent="action">{"state":"done","when":"6:32 pm","title":"Send a reminder to Rohit Sen","affects":"Affects Pooja Nair's November pay.","before":"Claim EXP-221 waiting 6 days","after":"Reminder sent","afterDoneLabel":"Now","confirm":"Confirm and send reminder","doneVerb":"Sent","undoText":"Undone. The reminder was not sent."}</script>
+        <script type="application/json" data-agent="action">{"state":"dismissed","title":"Remind Arjun Rao about 3 missing punches"}</script>
+        <script type="application/json" data-agent="action">{"state":"expired","title":"Remind Neha Kulkarni about 3 open timesheets","affects":"Affects November attendance for 3 people.","expiredText":"This draft expired at 6 pm, Mon 23 Nov, when attendance locked for November. Ask Naya to draft it again if you still need it."}</script>
+        <script type="application/json" data-agent="action">{"state":"denied","title":"Change Dev Shah's PF wage ceiling","affects":"Affects Dev Shah's PF from December.","before":"PF on ₹15,000","after":"PF on full basic, ₹22,000","deniedText":"Only Finance approvers can change PF settings. Rohit Sen or Farah Khan can do this."}</script>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Approval request</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: a request that one or more people approve in order, such as a pay run, a job requisition or an offer. When money moves, Approve needs the box ticked. Keyboard: Approve, Send back with a note, Comment; the note opens in place and takes focus, and an empty note is blocked.</p></div>
+      <div class="cols2" style="align-items:start">
+        <script type="application/json" data-agent="approval">{"me":"Rohit Sen","state":"you","pay":true,"title":"Approve November payroll run v1","due":"Tue 24 Nov, 6 pm","requester":{"name":"Aarav Rao","role":"payroll admin"},"summary":[["Run","PAY-NOV-26 · v1"],["People","72"],["Change from October","+₹1,10,400"],["Net payable","₹48,60,000",1]],"chain":[{"name":"Neha Kulkarni","role":"HR · checked inputs","status":"done","when":"Mon 6:05 pm"},{"name":"Rohit Sen","role":"Finance","status":"current","you":true},{"name":"Leela Kapoor","role":"Managing Director · runs over ₹45 L","status":"next"}],"attest":"I reviewed the 4 open items and the change from October.","approve":"Approve run v1"}</script>
+        <script type="application/json" data-agent="approval">{"state":"other","title":"Approve offer for Senior engineer","due":"Fri 27 Nov","requester":{"name":"Rahul Iyer","role":"Engineering manager"},"summary":[["Candidate","Ishaan Verma"],["Annual CTC","₹28,00,000"],["Joins","Mon 4 Jan 2027"]],"chain":[{"name":"Neha Kulkarni","role":"HR","status":"done","when":"Tue 5:40 pm"},{"name":"Rohit Sen","role":"Finance","status":"current"},{"name":"Leela Kapoor","role":"Managing Director","status":"next"}],"comments":[{"who":"Neha Kulkarni","when":"Tue 5:40 pm","text":"Within the band for this level."}]}</script>
+        <script type="application/json" data-agent="approval">{"state":"approved","title":"Leave encashment for Imran Sheikh, 6 days","requester":{"name":"Imran Sheikh","role":"Associate"},"summary":[["Amount","₹9,600"]],"chain":[{"name":"Arjun Rao","role":"Manager","status":"done","when":"Mon 11:02 am"},{"name":"Neha Kulkarni","role":"HR","status":"done","when":"Mon 2:15 pm"}],"resultText":"Approved by Arjun Rao and Neha Kulkarni, Mon 23 Nov. Paid with November pay."}</script>
+        <script type="application/json" data-agent="approval">{"state":"sentback","title":"Reimbursement EXP-230, client dinner","requester":{"name":"Arjun Rao","role":"Operations lead"},"summary":[["Amount","₹6,850"]],"chain":[{"name":"Neha Kulkarni","role":"Manager","status":"back","when":"Mon 4:10 pm"},{"name":"Rohit Sen","role":"Finance","status":"next"}],"resultText":"Sent back to Arjun Rao by Neha Kulkarni, Mon 23 Nov, 4:10 pm.","note":"Please attach the itemised bill. The card slip alone isn't enough for GST."}</script>
+        <script type="application/json" data-agent="approval">{"state":"withdrawn","drafted":false,"title":"Requisition: Finance analyst","requester":{"name":"Rohit Sen","role":"Head of Finance"},"resultText":"Rohit Sen withdrew this request on Mon 23 Nov, 11:20 am. Nothing to do."}</script>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Task progress</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya runs a job with several steps. Each step has a status word; a step that needs a person links to the decision; a failed job says what was done and what was not. Keyboard: Pause or Resume, then Cancel job. Screen readers hear step changes only.</p></div>
+      <div class="cols2" style="align-items:start">
+        <script type="application/json" data-agent="run">{"demo":true,"state":"ready","title":"Prepare November payroll draft","meta":"For Aarav Rao · nothing changes until a person approves","startLabel":"Prepare the draft","steps":[{"label":"Read attendance","note":"72 people, 1 to 20 Nov"},{"label":"Apply leave","note":"14 approved requests"},{"label":"Compute pay","note":"Gross, PF, ESI, PT and TDS","wait":{"text":"Kavya Menon's bank name differs from her PAN. Pay as usual or hold her pay, then Naya carries on.","label":"Open Kavya's bank check","note":"Kavya Menon needs a decision","after":"Kavya: pay as usual, decided by you"}},{"label":"Flag exceptions","note":"Changes over 10% from October"}],"doneText":"Draft ready: 72 payslips, 4 exceptions flagged. Nothing changes until a person approves the run.","open":{"label":"Open the draft run","href":"#h-agent"}}</script>
+        <script type="application/json" data-agent="run">{"title":"Prepare November payroll draft","meta":"For Aarav Rao · started 6:05 pm","steps":[{"label":"Read attendance","note":"72 people","status":"done"},{"label":"Apply leave","note":"14 approved requests","status":"running"},{"label":"Compute pay","status":"todo"},{"label":"Flag exceptions","status":"todo"}]}</script>
+        <script type="application/json" data-agent="run">{"title":"Prepare November payroll draft","meta":"For Aarav Rao · started 6:05 pm","steps":[{"label":"Read attendance","note":"72 people","status":"done"},{"label":"Apply leave","note":"14 approved requests","status":"done"},{"label":"Compute pay","note":"Kavya Menon needs a decision","status":"waiting","wait":{"text":"Kavya Menon's bank name differs from her PAN. Pay as usual or hold her pay, then Naya carries on.","label":"Open Kavya's bank check","href":"#h-agent"}},{"label":"Flag exceptions","status":"todo"}]}</script>
+        <script type="application/json" data-agent="run">{"title":"Prepare November payroll draft","meta":"For Aarav Rao · started 6:05 pm","handTo":"Rohit Sen","failText":"Naya stopped at Compute pay: the PF rate table for November is missing.","steps":[{"label":"Read attendance","note":"72 people","status":"done"},{"label":"Apply leave","note":"14 approved requests","status":"done"},{"label":"Compute pay","note":"PF rate table for November missing","status":"failed"},{"label":"Flag exceptions","status":"todo"}]}</script>
+        <script type="application/json" data-agent="run">{"title":"Prepare November payroll draft","meta":"For Aarav Rao · started 6:05 pm","doneText":"Draft ready: 72 payslips, 4 exceptions flagged. Nothing changes until a person approves the run.","open":{"label":"Open the draft run","href":"#h-agent"},"steps":[{"label":"Read attendance","note":"72 people","status":"done"},{"label":"Apply leave","note":"14 approved requests","status":"done"},{"label":"Compute pay","note":"72 payslips","status":"done"},{"label":"Flag exceptions","note":"4 found","status":"done"}]}</script>
+        <script type="application/json" data-agent="run">{"state":"cancelled","when":"6:34 pm","title":"Prepare November payroll draft","meta":"For Aarav Rao · started 6:05 pm","steps":[{"label":"Read attendance","note":"72 people","status":"done"},{"label":"Apply leave","status":"skipped"},{"label":"Compute pay","status":"skipped"},{"label":"Flag exceptions","status":"skipped"}]}</script>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Error and hand-off</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya could not finish. Say what failed in plain words, what was not done, and offer Retry or a hand-off to a named person, showing the context they will get. Keyboard: Retry, then Hand to; after either, focus moves to the result.</p></div>
+      <div class="cols2" style="align-items:start">
+        <script type="application/json" data-agent="fail">{"kind":"retry","title":"Naya couldn't send the reminder to Rohit Sen","what":"The mail service didn't answer at 6:32 pm, so the reminder is still a draft.","notDone":["Reminder to Rohit Sen not sent","Claim EXP-221 still waiting for approval"],"handTo":{"name":"Neha Kulkarni"},"context":["Your question: why is Pooja's pay lower?","Naya's draft reminder to Rohit Sen","Claim EXP-221 and Pooja's October payslip"],"retryLabel":"Retry sending","retryDone":"Sent to Rohit Sen on the second try."}</script>
+        <script type="application/json" data-agent="fail">{"kind":"permission","title":"Naya couldn't read salary revisions","what":"You don't have access to salary revisions, so Naya can't compare Dev Shah's pay with April.","notDone":["Pay comparison for Dev Shah"],"handTo":{"name":"Neha Kulkarni"},"context":["Your question: why did Dev Shah's pay change?","Dev Shah's November draft payslip"]}</script>
+        <script type="application/json" data-agent="fail">{"kind":"scope","title":"Naya can't release pay","what":"Naya can't release pay. Open the run to approve it.","notDone":["November pay not released"],"open":{"label":"Open the November run","href":"#h-agent"}}</script>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Nudge</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya starts the conversation because a deadline is close. One reason, the deadline, what happens if nothing is done, one action and Not now. A quiet card, never a second feature card. Keyboard: the action, then Not now; Not now leaves an Undo in its place.</p></div>
+      <script type="application/json" data-agent="nudge">{"title":"Rohit Sen hasn't approved Pooja Nair's travel claim","due":"Tue 24 Nov, 6 pm","consequence":"Pooja's ₹4,210 moves to December pay","action":"Draft a reminder","actionToast":"Reminder drafted for Rohit Sen. Review it before it goes."}</script>
+    </div>
+
+    <div class="stage">
+      <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Activity log</h3>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: the record of what Naya and people did, newest first. "Naya for Aarav Rao" means Naya acted on Aarav's behalf; "Aarav Rao" means Aarav acted himself. Each Naya row says what it read and who approved it.</p></div>
+      <script type="application/json" data-agent="log">{"label":"Activity, newest first","rows":[{"actor":"person","name":"Aarav Rao","verb":"sent the reminder to Rohit Sen","when":"Mon 23 Nov, 6:33 pm","iso":"2026-11-23T18:33"},{"actor":"naya","forName":"Aarav Rao","verb":"drafted a reminder to Rohit Sen","read":["EXP-221","October payslip"],"approvedBy":"Aarav Rao","when":"Mon 23 Nov, 6:32 pm","iso":"2026-11-23T18:32"},{"actor":"person","name":"Neha Kulkarni","verb":"approved November payroll run v1","when":"Mon 23 Nov, 6:10 pm","iso":"2026-11-23T18:10"},{"actor":"naya","forName":"Aarav Rao","verb":"prepared the November payroll draft","read":["72 attendance records","14 leave requests"],"note":"Waiting on approval","when":"Mon 23 Nov, 6:05 pm","iso":"2026-11-23T18:05"}]}</script>
     </div>
   </section>
 </main>
