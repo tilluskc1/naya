@@ -288,7 +288,7 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
 /* =================== HRIS layer: tables, profile, calendar, time off, chat threads =================== */
 .muted{color:var(--text-muted)}
 .top--greet .title{font-size:var(--fs-h2);line-height:var(--lh-h2)}
-.top--greet .title span{margin-top:var(--s-1);color:var(--canvas-ink-soft);font:var(--fw-regular) var(--fs-md)/1.35 var(--font);letter-spacing:0}
+.top--greet .title span,.mod .top--back .title span{margin-top:var(--s-1);color:var(--canvas-ink-soft);font:var(--fw-regular) var(--fs-md)/1.35 var(--font);letter-spacing:0}
 .ring .ring__big{display:none;font:var(--fw-semibold) 20px var(--font-display)}
 .dock__item--web{display:none}
 .inline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2)}
@@ -377,7 +377,7 @@ body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat 
   .app{max-width:96rem}
   .dock__item--web{display:inline-flex}
   .top--greet .title{font-size:var(--fs-h1);line-height:var(--lh-h1)}
-  .top--greet .title span{font-size:var(--fs-lg)}
+  .top--greet .title span,.mod .top--back .title span{font-size:var(--fs-lg)}
   .screen--today .ring .ring__s{display:none}
   .screen--today .ring .ring__big{display:block}
   .phead{grid-template-columns:auto minmax(0,1fr) auto;padding:var(--s-5) var(--s-6)}

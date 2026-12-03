@@ -23,6 +23,11 @@ const UPDATE = process.argv.includes('--update');
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
 const GOLD = path.join(here, 'golden'), OUT = path.join(here, 'out');
 const ROUTES = ['today', 'tasks', 'task-kavya', 'calendar', 'chat', 'people', 'person-pooja', 'payroll', 'timeoff', 'reports', 'settings'];
+/* the other HR areas (app/modules): one hash per screen in golden/pages.json instead of a PNG each */
+const AREAS = ['performance', 'performance-reviews', 'performance-goals', 'performance-ones', 'performance-calibration', 'performance-review-kavya',
+  'hiring', 'hiring-jobs', 'hiring-interviews', 'hiring-job-j101', 'hiring-candidate-ishaan-verma', 'onboarding', 'onboarding-offboarding', 'documents', 'documents-signatures', 'documents-requests',
+  'documents-templates', 'documents-policies', 'attendance', 'attendance-timesheets', 'attendance-regularisation', 'attendance-shifts',
+  'attendance-reports', 'attendance-policy'];
 const COMBOS = [
   { look: 'glass', mode: 'light', w: 1440 },
   { look: 'glass', mode: 'dark', w: 1440 },
@@ -44,7 +49,7 @@ for (const c of COMBOS) {
   await page.clock.setFixedTime(new Date('2026-11-23T18:30:00+05:30'));
   await page.addInitScript(([look, mode]) => { try { localStorage.clear(); } catch (e) { /* file: */ }
     document.addEventListener('DOMContentLoaded', () => { const h = document.documentElement; h.dataset.look = look; h.dataset.mode = mode; h.dataset.theme = 'blue'; }); }, [c.look, c.mode]);
-  for (const r of ROUTES.concat(PAGES)) {
+  for (const r of ROUTES.concat(AREAS, PAGES)) {
     const name = `${c.look}-${c.mode}-${c.w}-${r}.png`, whole = PAGES.includes(r);
     if (ONLY && !name.includes(ONLY)) continue;
     if (whole) await page.goto(pathToFileURL(path.join(root, 'app', r + '.html')).href); else { await page.goto(url + '#' + r); await page.reload(); }
@@ -68,6 +73,15 @@ for (const c of COMBOS) {
       continue;
     }
     const buf = await page.screenshot();
+    if (AREAS.includes(r)) {
+      const key = name.replace('.png', ''), png = PNG.sync.read(buf);
+      const hash = crypto.createHash('sha256').update(png.width + 'x' + png.height).update(png.data).digest('hex').slice(0, 20);
+      seen[key] = hash;
+      if (UPDATE || !known[key]) added++;
+      else if (known[key] !== hash) { changed++; fs.writeFileSync(path.join(OUT, name), buf); console.log('diff  ' + name); }
+      else same++;
+      continue;
+    }
     const gold = path.join(GOLD, name);
     if (UPDATE || !fs.existsSync(gold)) { fs.writeFileSync(gold, buf); added++; continue; }
     const a = PNG.sync.read(fs.readFileSync(gold)), b = PNG.sync.read(buf);
