@@ -25,10 +25,10 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
   Time off (Overview, Requests, Balances, Policies), Tasks table, Payroll tabs and Chat threads. Web sidebar adds Time off
   and Payroll; the phone dock keeps 5 items. Data screens (tables) are exempt from the ~15 visible text items rule.
 - `app/foundations.html` – living reference of every token in the current look.
-- `app/components.css` + `app/components.js` – component library v1.3, RELEASE CANDIDATE 1 Dec 2026 (class prefix `n-`). The screens now use it
+- `app/components.css` + `app/components.js` – component library v1.4, RELEASE CANDIDATE 3 Dec 2026, not locked (class prefix `n-`). The screens now use it
   for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
-  compare and the evidence card. Lock it once the calendar and org chart move onto `NayaCalendar`/`NayaOrg` (they need day/week views and
-  open-a-profile first). Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
+  compare and the evidence card. Lock it once the calendar and org chart move onto `NayaCalendar`/`NayaOrg` (`NayaOrg` can open a profile since
+  v1.4 via `cfg.onOpen`; `NayaCalendar` still needs day/week views). Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
   selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
@@ -49,6 +49,14 @@ Glass Dark keeps the night canvas). Page sections use the library's `n-tabs` (ta
 segmented controls are only for view switches. `NayaUI.init` runs once for the command palette (Ctrl/Cmd+K, sidebar Search) over pages
 and people; `n-palette` fires a cancellable `n-palette-pick` event. Web sidebar is pinned to the top, aligned with the page header.
 Text floor 11px. `npm test` runs `node --test tests/*.mjs`.
+Audit fix round (3 Dec 2026, owner asked "fix all issues"): library v1.4 adds the Naya agent parts (`NayaAgent`: `n-answer`, `n-action`,
+`n-action--pay`, `n-approval`, `n-agentrun`, `n-agentfail`, `n-nudge`, `n-agentlog`), review and hiring parts (`NayaRating`, `NayaEditor`,
+`NayaBoard`, `NayaNineBox`, `NayaTimeGrid`, `NayaGoals`, `NayaChecklist`, `NayaViewer`, `NayaComments`, `n-combo--multi`, `n-compare--text`,
+`n-drawer--docked`, `n-slider`, e-sign blocks, `NayaChart.dist|funnel|stack`), `NayaUI.toast(msg, 'Undo', fn)`, palette groups and
+keywords, NayaTable inline edit and sticky first column. tokens.css got additive roles only (`--z-*` layers, `--dnd-*`, `--now-line`,
+`--nbox-*`); they wait for the owner's sign-off. The run is a real state machine in `data.js` (`D.decide`, lock, sign-off, withdraw,
+unlock, send back; `D.counts` is the one source for Today, Tasks and Payroll). Anything that changes or holds pay asks to confirm,
+shows the consequence and can be undone until the run is locked. Use `var(--z-*)` for layers, never raw z-index numbers.
 Rules: controls are 44px (n-btn, n-btn--sm, n-switch--lg in forms); dialogs use n-dialog; event chips use n-ev--TYPE.
 Components use role tokens only (no hex outside tokens.css); data (tables, charts, forms, drawers, menus) sits on
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated

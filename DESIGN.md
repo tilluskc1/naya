@@ -153,9 +153,9 @@ Where things live:
 
 | Layer | File | Status |
 |---|---|---|
-| Tokens (primitives + semantic roles) | `app/tokens.css` | v2.0, locked; changes need the owner's approval |
+| Tokens (primitives + semantic roles) | `app/tokens.css` | v2.0, locked; changes need the owner's approval. Added 3 Dec 2026, additive only and waiting for the owner's sign-off: layer roles `--z-*`, drag and drop `--dnd-*`, `--now-line`, 9-box tints `--nbox-*` |
 | Reset, icons, focus | `app/base.css`, `app/icons.js` | shared |
-| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.2, locked; catalog in `app/library.html` |
+| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.4, release candidate 3 Dec 2026, not locked; catalog in `app/library.html` |
 | Screens | `app/screens.js`, `app/app.css` | consume the library; role tokens only |
 | Living token reference | `app/foundations.html` | |
 
@@ -191,6 +191,7 @@ Four appearance axes on `<html>`: `data-look` glass (default) | flat, `data-mode
 - Hairline edges only on floating layers (dialogs, drawers, menus, listboxes, palette) and on controls (inputs, buttons, tags).
 - Glass panels blur what is behind them (`--panel-blur`). Data (tables, charts, forms, drawers, menus) always sits on a solid `--surface` plate, in every look.
 - Reduced transparency (user or OS setting, or no `backdrop-filter`) turns glass panels opaque.
+- Layers use the z-index roles, never raw numbers: `--z-base` 0, `--z-raised` 1, `--z-sticky` 5, `--z-dock` 30, `--z-dropdown` 40, `--z-popover` 45, `--z-scrim` 60, `--z-modal` 61, `--z-toast` 70.
 
 ## Shapes
 
@@ -205,10 +206,10 @@ Use the library first. If a screen needs something the library lacks, add it to 
 |---|---|---|
 | Page sections (Overview, Payroll runs ...) | `n-tabs` (`role=tablist/tab/tabpanel`) | arrow keys, Home, End; scrolls sideways, never wraps |
 | A view switch inside a section (Day/Week/Month, List/Directory/Org chart, Chart/Table) | segmented control, `aria-pressed` | never wraps |
-| Any data table | `NayaTable` | views, search, per-column filters, columns, export, 50 per page |
-| Charts | `NayaChart.bar/line/hbar/heat` | every chart has a table view |
+| Any data table | `NayaTable` | views, search, per-column filters, columns, export, 50 per page; empty state with its own "Clear search and filters"; first column sticks below 640px; inline cell edit with `edit:{type,options}` (fires `n-table-edit`); `cfg.status` loading or error |
+| Charts | `NayaChart.bar/line/hbar/heat/dist/funnel/stack` | every chart has a table view; show an empty state instead of an empty plot |
 | Dialogs | `n-dialog` | focus trapped, Esc closes, focus returns |
-| Search and jump | `n-palette` | Ctrl/Cmd+K or sidebar Search; pages and people |
+| Search and jump | `n-palette` | Ctrl/Cmd+K or sidebar Search; items `{label, kind, icon, group, keywords}` grouped as Actions, Pages, People, Tasks; 50 rows at most |
 | Calendar events | `n-ev--TYPE` | type colours from `--ev-*`; time off is hatched |
 | Status | `n-badge--TONE` | word + colour |
 | Person | `n-drawer n-drawer--wide n-drawer--tinted`: flyout on web, bottom sheet on phone; close button top right |
@@ -220,19 +221,43 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Records that disagree (bank vs PAN) | `n-compare` with `<mark>` on the differing letters | |
 | The one blocking item | `n-evidence` | one per page |
 | Chat | `n-thread`, `n-msg--me`, `n-msg--naya`, `n-bubble`, `n-mark`, `n-composer` | |
+| An answer Naya writes | `n-answer` via `NayaAgent.stream` | says what it is reading, streams, Stop and Esc, sources underneath; no sources shows "No records found for this" |
+| A record Naya read | `n-source` (`--stale`, `--denied`) | goes to the record |
+| A change Naya proposes | `n-action`; `n-action--pay` for anything that moves or holds pay | before and after, sources, Confirm that names the action, Edit, Dismiss, Undo; the pay variant needs a typed reason or a ticked check and never focuses Confirm |
+| A request several people approve | `n-approval` | approver chain, due time, Approve, Send back with a note (note required) |
+| A multi-step job Naya runs | `n-agentrun` | each step has a status word; pause, cancel, waiting on a person |
+| Naya failed or cannot do it | `n-agentfail` (`--retry`, `--permission`, `--scope`) | what failed, what was not done, Retry or hand to a named person |
+| Naya starts the conversation | `n-nudge` | reason, deadline, consequence, one action, Not now; neutral surface |
+| Who did what | `n-agentlog` | tells "by Aarav" from "by Naya for Aarav" |
+| Review scores | `n-rating` (`NayaRating`) | native radios, Not applicable, comment, read-only form |
+| Long formatted answers | `NayaEditor` | bold, italic, lists, links; paste as plain text; autosave state |
+| Stages people or cards move through | `NayaBoard` | drag, keyboard (Space, arrows, Space) and a Move to menu; a stage can refuse a move and say why |
+| Calibration | `NayaNineBox` | grid and sortable list; phones open in List |
+| A week of time, slot picking | `NayaTimeGrid` | one day on phones |
+| Picking several people | `n-combo--multi` (`NayaUI.multi`) | chips, select a whole team, max count |
+| Two long texts side by side | `n-compare--text` | one column with a switch on phones |
+| Facts beside a form | `n-drawer--docked` (`NayaUI.dock`) | not modal; bottom sheet on phones |
+| Goals | `NayaGoals`, `n-slider` | roll-up progress, check-in slider |
+| 1:1 agenda and action items | `NayaChecklist` | reorder by grip or Move up and Move down |
+| Reading a file in place | `NayaViewer` | pages, zoom, download |
+| Comments with mentions | `NayaComments` | edit, delete with undo |
+| Signing a document | `n-doc__signs` (`NayaUI.esign`) | signer order, attestation before signing |
 | Buttons | `n-btn` + `--primary/--secondary/--ghost/--glass/--soft`, `--sm/--lg`, `--icon`, `--block`, `n-btn__meta` | `--glass` on the canvas, `--soft` on plates |
 | Filters | `n-filter` (`aria-pressed`) | |
-| Toasts | `NayaUI.toast(msg)` | lives in `<body>`, survives re-renders |
+| Toasts | `NayaUI.toast(msg)` or `NayaUI.toast(msg, 'Undo', onUndo)` | lives in `<body>`, survives re-renders; the action really reverses the change; 3 on screen at most |
 
-Still app-local, by decision (1 Dec 2026): the calendar grids (`.month`, `.week`, `.strip`, `.mini`) because `NayaCalendar` has no day or week view yet, and the org chart (`.org`) because `NayaOrg` cannot open a profile. Extend those library parts first, then move the screens. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
+Still app-local, by decision (1 Dec 2026): the calendar grids (`.month`, `.week`, `.strip`, `.mini`) because `NayaCalendar` has no day or week view yet, and the org chart (`.org`). `NayaOrg` can open a profile since v1.4 (`cfg.onOpen`, `n-org-open`), so the org chart can move next; the calendar waits for a day and week view in `NayaCalendar`. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
 
 ## Do's and Don'ts
 
 Do:
 - Check every change across 2 looks × 2 modes × 4 themes × (1440, 390) + reduced transparency. axe must stay clean.
-- Keep one primary action per view, and say what it does ("Fix Kavya", "Approve run").
+- Keep one primary action per view, and say what it does ("Review bank name", "Lock run v1", "Approve run v1"). A record is fixed, a person never is.
+- Anything that changes or holds pay: ask the person to confirm, say what happens to whom and when, take a reason where Finance needs one, log who decided, and offer Undo or "Change decision" until the run is locked.
+- Use one count vocabulary everywhere: Today, Tasks and Payroll read the same numbers from `NayaData` (`D.counts`).
+- Give every route its own `document.title`, keep the skip link, and keep navigation before content in the DOM on web.
 - Explain a disabled action next to it ("Resolve 4 open items first. See them").
-- Keep the product rule visible where pay moves: "Naya never releases pay on its own."
+- Keep the product rule visible where pay moves: "Naya never releases pay on its own." In chat, Naya refuses to release or approve pay and says who can.
 
 Don't:
 - Hex, rgba or per-screen colours outside `tokens.css`.
@@ -240,3 +265,5 @@ Don't:
 - Use toggle buttons for page sections, or let a tab strip wrap.
 - Put text under 11px, uppercase labels, or gradient text anywhere.
 - Repeat the same action on every card when one header action does the job.
+- Make a pay action one click, or show a control that does nothing (no dead buttons, no fake voice input).
+- Let Naya answer without sources and without saying so.
