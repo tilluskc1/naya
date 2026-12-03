@@ -69,6 +69,7 @@
 
   /* ---------- combobox ---------- */
   function combo(wrap) {
+    if (wrap._nCombo) return; wrap._nCombo = true;
     var input = $('input', wrap), list = $('[role="listbox"]', wrap);
     var data = JSON.parse(wrap.getAttribute('data-options') || '[]'), active = -1, shown = [];
     function render(q) {
@@ -96,7 +97,7 @@
      Actions, Pages, Tasks, People (other groups after). At most 50 options show; a last row says how many more. */
   var PAL_MAX = 50, PAL_ORDER = ['Actions', 'Pages', 'Tasks', 'People'];
   function palette() {
-    var el = $('#n-palette'); if (!el) return;
+    var el = $('#n-palette'); if (!el || el._nPal) return; el._nPal = true;
     var input = $('input', el), list = $('ul', el);
     var items = JSON.parse(el.getAttribute('data-items') || '[]'), sel = 0, shown = items;
     function groupsOf(rows) {
@@ -145,6 +146,14 @@
     $$('.n-combo:not(.n-combo--multi)', root).forEach(combo);
     palette();
     $$('.n-tabs', root).forEach(tabsCue);
+    $$('[role="tab"]', root).forEach(function (tab) { if (tab._nTab) return; tab._nTab = true; tab.addEventListener('click', function () { selectTab(tab); }); });
+    $$('.n-drop', root).forEach(dropWire);
+    $$('[data-sign]', root).forEach(signWire);
+    wireDoc();
+  }
+  var docWired = false;
+  function wireDoc() {
+    if (docWired) return; docWired = true;
     document.addEventListener('click', function (ev) {
       var t = ev.target;
       var opener = t.closest('[data-open]');
@@ -180,19 +189,20 @@
         ev.preventDefault(); selectTab(tabs[n]); tabs[n].focus();
       }
     });
-    $$('[role="tab"]', root).forEach(function (tab) { tab.addEventListener('click', function () { selectTab(tab); }); });
-    $$('.n-drop', root).forEach(function (d) {
-      var input = $('input[type="file"]', d), out = $('[data-file]', d);
-      ['dragenter', 'dragover'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.setAttribute('data-over', 'true'); }); });
-      ['dragleave', 'drop'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.setAttribute('data-over', 'false'); if (e === 'drop' && ev.dataTransfer.files[0]) out.textContent = 'Selected: ' + ev.dataTransfer.files[0].name; }); });
-      input.addEventListener('change', function () { if (input.files[0]) out.textContent = 'Selected: ' + input.files[0].name; });
-    });
-    $$('[data-sign]', root).forEach(function (box) {
-      var cb = $('input[type="checkbox"]', box), btn = $('[data-approve]', box);
-      var sync = function () { btn.disabled = !cb.checked; };
-      cb.addEventListener('change', sync); sync();
-      btn.addEventListener('click', function () { toast('Approved run v1. Rohit Sen can now review it.'); });
-    });
+  }
+  function dropWire(d) {
+    if (d._nDrop) return; d._nDrop = true;
+    var input = $('input[type="file"]', d), out = $('[data-file]', d);
+    ['dragenter', 'dragover'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.setAttribute('data-over', 'true'); }); });
+    ['dragleave', 'drop'].forEach(function (e) { d.addEventListener(e, function (ev) { ev.preventDefault(); d.setAttribute('data-over', 'false'); if (e === 'drop' && ev.dataTransfer.files[0]) out.textContent = 'Selected: ' + ev.dataTransfer.files[0].name; }); });
+    input.addEventListener('change', function () { if (input.files[0]) out.textContent = 'Selected: ' + input.files[0].name; });
+  }
+  function signWire(box) {
+    if (box._nSign) return; box._nSign = true;
+    var cb = $('input[type="checkbox"]', box), btn = $('[data-approve]', box);
+    var sync = function () { btn.disabled = !cb.checked; };
+    cb.addEventListener('change', sync); sync();
+    btn.addEventListener('click', function () { toast('Approved run v1. Rohit Sen can now review it.'); });
   }
   /* tabsCue(el): toggles n-tabs--more-start / n-tabs--more-end while an n-tabs strip has more tabs to scroll to (for an edge fade in CSS).
      Wired once per strip; call it for strips the app renders later. */
