@@ -950,8 +950,9 @@ li[aria-expanded="false"] > .n-node .n-node__toggle .ic{transform:rotate(-90deg)
 .n-checklist__due .n-date__day{font-size:var(--fs-md)}
 .n-checklist__move{display:inline-flex}
 .n-checklist__move .n-btn[disabled],.n-viewer__tools .n-btn--ghost[disabled]{background:none;color:var(--text-faint)}
-.n-checklist__add{display:grid;grid-template-columns:minmax(0,1fr) 10rem 10rem auto;gap:var(--s-2);align-items:end;margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
-.n-checklist__add .n-field{gap:4px}
+.n-checklist__add{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:flex-end;margin-top:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line)}
+.n-checklist__add .n-field{gap:4px;flex:1 1 10rem;min-width:0}
+.n-checklist__add .n-field:first-child{flex:2 1 14rem} /* the task name keeps a usable width; the row wraps in a narrow column or at large text */
 .n-checklist__add .n-label{font-size:var(--fs-xs)}
 .n-checklist__empty{padding:var(--s-4) 0;color:var(--text-muted)}
 @media (max-width:760px){
@@ -962,8 +963,8 @@ li[aria-expanded="false"] > .n-node .n-node__toggle .ic{transform:rotate(-90deg)
   .n-checklist__who{padding-left:calc(1.125rem + var(--s-3))}
   .n-checklist__due{grid-column:1;padding-left:calc(1.125rem + var(--s-3))}
   .n-checklist__move{grid-column:2;grid-row:2/span 2}
-  .n-checklist__add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .n-checklist__add .n-field:first-child{grid-column:1/-1}
+  .n-checklist__add .n-field{flex-basis:8rem}
+  .n-checklist__add .n-field:first-child{flex-basis:100%}
 }
 
 /* ---------- file viewer shell ---------- */
