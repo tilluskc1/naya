@@ -577,17 +577,19 @@
       count++;
       var kids = n.reports || [], total = size(n), id = el.id + '-n' + count; byId[id] = n;
       var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
-      /* the name is built from visible text: the node's own text, plus the team's group for a lead, so it contains everything shown inside the item */
-      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '" aria-labelledby="' + id + '-t' + (kids.length ? ' ' + id + '-g' : '') + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
-        '<div id="' + id + '-t" class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
+      /* the name is built from the visible text (aria-labelledby lists the text spans of the node and of its team in screen order, never the avatar initials), so it always contains what is shown inside the item */
+      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
+        '<div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
           '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + '>' + esc(initials) + '</span>' +
-          '<span><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span>' +
-          (n.status ? '<span class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
-          (kids.length ? '<span class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
+          '<span data-nm><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span>' +
+          (n.status ? '<span data-nm class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span>' : '') +
+          (kids.length ? '<span data-nm class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
         '</div>' +
-        (kids.length ? '<ul role="group" id="' + id + '-g">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
+        (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
     }
     tree.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + node(cfg.root, 1, true) + '</ul>';
+    var nmN = 0; Array.prototype.forEach.call(tree.querySelectorAll('[data-nm]'), function (x) { x.id = el.id + '-m' + (++nmN); });
+    Array.prototype.forEach.call(tree.querySelectorAll('[role="treeitem"]'), function (li) { li.setAttribute('aria-labelledby', Array.prototype.map.call(li.querySelectorAll('[data-nm]'), function (x) { return x.id; }).join(' ')); });
     var items = function () { return Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { var p = li.parentNode.closest('[role="treeitem"]'); while (p) { if (p.getAttribute('aria-expanded') === 'false') return false; p = p.parentNode.closest('[role="treeitem"]'); } return true; }); };
     function focusItem(li) { tree.querySelectorAll('[role="treeitem"]').forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); }
     var firstItem = tree.querySelector('[role="treeitem"]'); firstItem.tabIndex = 0;

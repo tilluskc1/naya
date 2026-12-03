@@ -233,7 +233,7 @@
     c = c || {};
     var id = uid('apr'), undoTimer = null;
     var chain = (c.chain || []).map(function (p) { var q = {}; for (var k in p) q[k] = p[k]; return q; });
-    var st = { state: c.state || 'you', compose: null, note: '', err: '', attest: false, comments: (c.comments || []).slice(), result: c.resultText || '', undo: false };
+    var st = { state: c.state || 'you', compose: null, note: c.note || '', err: '', attest: false, comments: (c.comments || []).slice(), result: c.resultText || '', undo: false };
     var view = shell(el, 'n-approval', id);
     var mine = function () { return chain.filter(function (p) { return p.you; })[0]; };
     var waitingOn = function () { var p = chain.filter(function (x) { return x.status === 'current'; })[0]; return p ? p.name : 'the next approver'; };
@@ -326,7 +326,7 @@
     var id = uid('run'), timer = null;
     var steps = (c.steps || []).map(function (s) { return { label: s.label, note: s.note || '', status: s.status || 'todo', ms: s.ms || 1400, wait: s.wait, fail: s.fail, doneNote: s.doneNote }; });
     var handName = nameOf(c.handTo);
-    var st = { state: c.state || 'ready', result: '' };
+    var st = { state: c.state || 'running', result: c.when || '' };
     var view = shell(el, 'n-agentrun', id);
     var names = function (f) { return steps.filter(f).map(function (s) { return s.label; }); };
     function derive() {
@@ -365,6 +365,7 @@
       return h;
     }
     function render(focus) { paint(el, view, html(), focus); }
+    derive();
     function cur() { for (var i = 0; i < steps.length; i++) if (steps[i].status !== 'done') return i; return -1; }
     function step(i, status, note) {
       var x = steps[i]; if (!x) return; x.status = status; if (note != null) x.note = note;
