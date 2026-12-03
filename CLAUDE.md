@@ -92,6 +92,21 @@ Components use role tokens only (no hex outside tokens.css); data (tables, chart
 solid `--surface` plates in every look; one feature card per page; status = word + colour; chart colours are the validated
 fixed-order set in tokens.css. Check every change across 2 looks × 2 modes × 4 themes × (1440, 390) + reduced transparency;
 axe must stay clean. Build other pages only when the owner asks.
+Review fix round (3 Dec 2026, owner asked "finish it"): one work list. `D.work()` reads what each area says needs someone
+(Hiring `needs()`, Attendance requests, Documents waiting, Onboarding overdue tasks, Performance reviews), `D.openWork()` is
+payroll tasks plus those rows (the Tasks table, with a Source column), `D.myWork()` is the signed-in person's share (Today's
+focus and count, the phone To do list). `D.runPhase()` / `D.runWords()` supply every sentence about the run on Today;
+`D.isLate`, `D.dueLabel` and `D.byFocus` give the Overdue mark, the one due format and the focus order. Dates outside the
+current year show the year. Holidays carry `offices`. Toasts: `NayaUI.toast(msg, action, fn, { kind, scope })`, at most two,
+they time out (5 s, 15 s with Undo), a same-kind toast replaces the old one, and the shell drops Undo toasts that no longer
+apply. A modal dialog, sheet or drawer makes the page behind it inert. A manager writes reviews on the HR form at
+`#me-review-<id>` (`window.NayaPerfReview`), approves offers, submits scorecards and ticks onboarding tasks from My space;
+an employee reads a letter at `#me-documents-doc-<id>` before signing (`D.docs.bodyOf` is the one source of a document's
+text; a letter with no text or no pay on record cannot be signed or sent). An unsubmitted self review is readable only by
+its author (`D.perf.selfView`). Offer and appointment letters carry Annexure A from the payroll split and state PF, ESI and
+PT per person. After the run is locked, November attendance requests show as closed instead of offering a dead Approve.
+Known and left open: at 390px a control scrolled under the floating phone dock is partly covered at that scroll position
+(axe target-size); every page's last control can scroll clear of the dock.
 
 ## Layout (v8 prototype, legacy)
 
@@ -152,18 +167,3 @@ Any refactor that should not change the UI: compare against `reference/Naya-v8.h
 
 `.claude/skills/impeccable` (pbakaus/impeccable @ 2fc5e14), `.claude/skills/unslop`
 (heydamir/unslop @ 620163e) and `.claude/skills/apple-design` (emilkowalski/skills @ 64eb3de, MIT) are installed as skills only. Impeccable's auto-run hooks are not installed.
-Review fix round (3 Dec 2026, owner asked "finish it"): one work list. `D.work()` reads what each area says needs someone
-(Hiring `needs()`, Attendance requests, Documents waiting, Onboarding overdue tasks, Performance reviews), `D.openWork()` is
-payroll tasks plus those rows (the Tasks table, with a Source column), `D.myWork()` is the signed-in person's share (Today's
-focus and count, the phone To do list). `D.runPhase()` / `D.runWords()` supply every sentence about the run on Today;
-`D.isLate`, `D.dueLabel` and `D.byFocus` give the Overdue mark, the one due format and the focus order. Dates outside the
-current year show the year. Holidays carry `offices`. Toasts: `NayaUI.toast(msg, action, fn, { kind, scope })`, at most two,
-they time out (5 s, 15 s with Undo), a same-kind toast replaces the old one, and the shell drops Undo toasts that no longer
-apply. A modal dialog, sheet or drawer makes the page behind it inert. A manager writes reviews on the HR form at
-`#me-review-<id>` (`window.NayaPerfReview`), approves offers, submits scorecards and ticks onboarding tasks from My space;
-an employee reads a letter at `#me-documents-doc-<id>` before signing (`D.docs.bodyOf` is the one source of a document's
-text; a letter with no text or no pay on record cannot be signed or sent). An unsubmitted self review is readable only by
-its author (`D.perf.selfView`). Offer and appointment letters carry Annexure A from the payroll split and state PF, ESI and
-PT per person. After the run is locked, November attendance requests show as closed instead of offering a dead Approve.
-Known and left open: at 390px a control scrolled under the floating phone dock is partly covered at that scroll position
-(axe target-size); every page's last control can scroll clear of the dock.
