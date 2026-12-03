@@ -191,15 +191,12 @@
   S.docs = function (pid) { return D.docs ? D.docs.ofPerson(me(pid).id) : []; };
   S.toSign = function (pid) { var p = me(pid); return S.docs(p.id).filter(function (d) { var w = d.status === 'Waiting for signature' && D.docs.waitingOn(d); return w && w.name === p.name; }); };
   S.asked = function (pid) { var p = me(pid); return D.docs ? D.docs.requests().filter(function (r) { return r.person === p.id; }) : []; };
-  /* the text of a letter the person reads before signing: { fields: [[label, value]], paras: [text] }, or null when Naya
-     has no text for it. Built the way the Documents screen builds it (documents.js docBody); D.docs has no body function yet. */
-  var INR = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(n || 0)); };
+  /* the text of a letter the person reads before signing: { fields: [[label, value]], paras: [text], annex }, or null when
+     Naya has no text for it. D.docs.bodyOf is the one source, so My space shows the letter HR sees. */
   S.letter = function (id, pid) {
     var p = me(pid), X = D.docs, d = X && X.byId(id); if (!d || d.person !== p.id) return null;
-    if (d.kind === 'revision') { var s = p.salary; return { fields: [['Effective', '1 Nov 2026'], ['New monthly gross', INR(s.basic + s.hra + s.special)], ['Annual pay (CTC)', INR(D.ctcOf(p))]], paras: ['Dear ' + first(p) + ',', 'Your pay is revised from 1 Nov 2026 as shown. All other terms of your appointment stay the same.', 'Please sign to acknowledge the revision.'] }; }
-    var t = d.kind === 'offer' || d.kind === 'appointment' ? d.kind : d.generated ? { 'Experience letter': 'experience', 'Salary certificate': 'salarycert', 'Address proof letter': 'addressproof' }[d.title] : null;
-    var g = t ? X.generate(t, p.id) : null;
-    return g && !g.error ? { fields: g.fields.slice(4).map(function (f) { return [f.label, f.value]; }), paras: g.paras.slice() } : null;
+    var b = X.bodyOf(d);
+    return b && b.text ? { fields: b.dl, paras: b.paras, annex: b.annex || null } : null;
   };
   S.NO_TEXT = 'Naya has no text for this letter, so you can’t read it here and you can’t sign it. Ask HR to send it again.';
   S.sign = function (pid, id, attested) {

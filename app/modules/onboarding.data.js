@@ -356,7 +356,7 @@
   O.jobAnswer = function (id, by) {
     var j = O.joinerById(id), job = j && j.job; if (!job || job.state !== 'waiting') return { error: 'Nobody is being waited on.' };
     var i = cur(job); job.state = 'running'; job.steps[i].status = 'running'; job.steps[i].note = 'Confirmed by ' + (by || job.waitOn);
-    log(j, by || job.waitOn, 'confirmed the tools for ' + first(j.name), 'Recorded by ' + D.me.name + '.', 'person'); return { ok: true, i: i };
+    var who = by || job.waitOn; log(j, who, 'confirmed the tools for ' + first(j.name), who === D.me.name ? '' : 'Recorded by ' + D.me.name + '.', 'person'); return { ok: true, i: i };
   };
   /* drafts: the text is written from the joiner's details; edits are kept until sent */
   var dayAt = function (j, off, time, what, mins) { return label(addWorkdays(j.start, off)) + ', ' + time + '  ' + what + ' (' + mins + ' min)'; };

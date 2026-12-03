@@ -138,25 +138,10 @@
       '<span class="n-viewer__zoom" role="group" aria-label="Zoom"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="out" aria-label="Zoom out">' + api.icon('minus', 'ic--sm') + '</button><span data-vw-zoom>100%</span><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-vw="in" aria-label="Zoom in">' + api.icon('plus', 'ic--sm') + '</button></span>' +
       '<button type="button" class="n-btn n-btn--secondary n-viewer__dl">' + api.icon('download', 'ic--sm') + 'Download</button></div></div><div class="n-viewer__stage" tabindex="0" role="region" aria-label="' + esc(o.file) + ', pages">' + o.pages.map(function (p) { return '<div class="n-viewer__sheet">' + p + '</div>'; }).join('') + '</div><p class="sr" aria-live="polite" data-vw-live></p></figure>';
   }
-  function docBody(it, info) {
-    var p = info.person, name = info.name.replace(' (joining)', ''), dl = [], paras = [], k = it.kind, annex = null;
-    var gen = (k === 'offer' || k === 'appointment') ? X.generate(k, it.person) : null;
-    if (gen && !gen.error) { paras = gen.paras.slice(); dl = gen.fields.slice(4).map(function (f) { return [f.label, f.value]; }); annex = gen.annex; }
-    else if (k === 'revision' && p) { var g = p.salary.basic + p.salary.hra + p.salary.special; dl = [['Effective', '1 Nov 2026'], ['New monthly gross', inr(g)], ['Annual pay (CTC)', inr(D.ctcOf(p))]]; paras = ['Dear ' + first(name) + ',', 'Your pay is revised from 1 Nov 2026 as shown. All other terms of your appointment stay the same.', 'Please sign to acknowledge the revision.']; }
-    else if (k === 'contractor') { dl = [['Term starts', longDate(it.date || '2026-01-01')], ['Term ends', it.expiry ? longDate(it.expiry) : 'Open']]; paras = ['This agreement sets out the scope, fees and term for ' + name + ' as a contractor to Meridian India.', 'It ends on the date shown unless both sides renew it in writing.']; }
-    else if (k === 'medical') { dl = [['Issued', longDate(it.date)], ['Valid until', it.expiry ? longDate(it.expiry) : '']]; paras = ['Annual medical fitness certificate for floor work, uploaded by ' + first(name) + ' and checked by HR.']; }
-    else if (k === 'acceptance') { var e = D.onboard && D.onboard.exitById(it.person); dl = e ? [['Resigned', longDate(e.resigned)], ['Notice', e.notice + ' days'], ['Last working day', longDate(e.lwd)]] : []; paras = ['Dear ' + first(name) + ',', 'We accept your resignation and wish you well. Your last working day is subject to your notice period.']; }
-    else if (k === 'pf') { dl = [['PF number', p ? p.pfNumber : 'Not on file yet'], ['Nominee', 'As declared in the form']]; paras = ['Nomination for provident fund and insurance benefits, signed by the employee.']; }
-    else if (k === 'aadhaar') { dl = [['Aadhaar', p ? p.aadhaar : 'Not on file yet'], ['Check', 'Name and last four digits match the profile']]; paras = ['Masked copy. Naya never shows the full Aadhaar number.']; }
-    else if (k === 'pan') { dl = [['PAN', p ? p.pan : 'Not on file yet']]; paras = ['Masked copy. Naya never shows the full PAN.']; }
-    else if (k === 'bank') { dl = [['Account holder', name], ['IFSC', p && p.ifsc ? p.ifsc : 'Not on file yet'], ['Check', it.status === 'Needs check' ? 'Needs a second look' : 'Name matches PAN']]; paras = ['Scanned bank proof used to pay salary.']; }
-    else if (k === 'form124') { dl = [['Financial year', '2026-27'], ['Tax regime', p && p.regime ? p.regime : 'To be declared']]; paras = ['Investment and tax declaration (Form 124, earlier called Form 12BB).']; }
-    else if (k === 'tds') { dl = [['Certificate', 'Form 16'], ['Tax year', '2025-26']]; paras = ['TDS certificate. From tax year 2026-27 this is Form 130.']; }
-    else { var lg = it.generated ? X.generate(it.title === 'Experience letter' ? 'experience' : it.title === 'Salary certificate' ? 'salarycert' : it.title === 'Address proof letter' ? 'addressproof' : '', it.person) : null; paras = lg && !lg.error ? lg.paras : ['This document is on file for ' + name + '.']; }
-    return { dl: dl, paras: paras, annex: annex };
-  }
+  /* page 1 of a document (terms, text, annexure), shared with My space so a person reads the same letter HR sees */
+  window.NayaDocPage = function (api, it) { return docPages(api, it)[0]; };
   function docPages(api, it) {
-    var info = X.personInfo(it.person) || { name: it.personName || it.person, position: '', location: 'Bengaluru' }, name = info.name.replace(' (joining)', ''), b = docBody(it, info);
+    var info = X.personInfo(it.person) || { name: it.personName || it.person, position: '', location: 'Bengaluru' }, name = info.name.replace(' (joining)', ''), b = X.bodyOf(it, info);
     var p1 = '<article class="n-doc" aria-label="Page 1"><header class="n-doc__head"><div><h3>' + esc(it.title) + '</h3><p class="n-muted">Meridian India Pvt Ltd · ' + esc(info.location || 'Bengaluru') + '</p></div><div class="dc-who"><b>' + esc(name) + '</b><p class="n-muted">' + esc(info.position || '') + '</p></div></header>' +
       (b.dl.length ? termsTable(b.dl, 'Terms of the ' + it.title.toLowerCase()) : '') + b.paras.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + annexTable(b.annex, name) + (it.signers.length ? '' : '<p class="n-doc__foot">Fictional document for the Naya prototype.</p>') + '</article>';
     if (!it.signers.length) return [p1];

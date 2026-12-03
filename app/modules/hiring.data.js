@@ -412,7 +412,7 @@
     comps.forEach(function (k) { if (!(k[0] in r) || (r[k[0]] !== null && [1, 2, 3, 4].indexOf(+r[k[0]]) < 0)) errors[k[0]] = 'Pick a score for ' + k[1].toLowerCase() + ', or mark it Not applicable.'; });
     if (!H.recOf(o.rec)[0]) errors.rec = 'Choose hire or no hire.';
     if (Object.keys(errors).length) return { error: 'Fill in the highlighted answers.', errors: errors };
-    var s = { iv: ivId, by: by, ratings: {}, rec: o.rec, note: String(o.note || '').trim(), at: stamp(), enteredBy: by === 'aarav' ? null : D.me.name };
+    var s = { iv: ivId, by: by, ratings: {}, rec: o.rec, note: String(o.note || '').trim(), at: stamp(), enteredBy: by === D.me.id ? null : D.me.name };
     comps.forEach(function (k) { s.ratings[k[0]] = r[k[0]] === null ? null : +r[k[0]]; });
     H.scorecards.push(s);
     H.cand[x.cid].activity.unshift({ at: stamp(), who: nameOf(by), what: 'Submitted a scorecard for the ' + ivName(x.round) + ': ' + H.recOf(s.rec)[1] + (s.enteredBy ? ' (entered by ' + s.enteredBy + ')' : '') });
@@ -481,7 +481,7 @@
     cur.status = 'done'; cur.at = stamp();
     var nx = o.chain.filter(function (s) { return s.status === 'next'; })[0];
     if (nx) nx.status = 'current'; else o.status = 'approved';
-    c.activity.unshift({ at: stamp(), who: nameOf(pid), what: 'Approved the offer as ' + cur.role.toLowerCase() + (pid !== 'aarav' ? ' (recorded by ' + D.me.name + ')' : '') });
+    c.activity.unshift({ at: stamp(), who: nameOf(pid), what: 'Approved the offer as ' + cur.role.toLowerCase() + (pid !== D.me.id ? ' (recorded by ' + D.me.name + ')' : '') });
     return { ok: true, done: !nx, next: nx ? nx.id : null };
   };
   H.undoApprove = function (cid, pid) {
