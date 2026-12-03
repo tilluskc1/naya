@@ -448,10 +448,6 @@ a.linkbtn{display:inline-flex;align-items:center}
 .dlg-p + .dlg-p,.n-dialog__body .n-alert + .n-field,.n-dialog__body .n-alert + .dlg-p{margin-top:var(--s-4)}
 .signoff .n-check{min-height:2.75rem;align-items:center}
 .signoff .n-hint{font-size:var(--fs-xs);color:var(--text-muted)}
-.n-toasts .n-toast button{min-height:2.75rem;min-width:2.75rem;padding:0 var(--s-2)} /* Undo is a real target; move into components.css with the library's toast */
-.n-toasts{width:min(calc(100vw - 2rem),34rem)}
-.n-toasts .n-toast{max-width:100%;border-radius:var(--r-lg)}
-@media (max-width:1023.98px){.n-toasts{bottom:6rem}}
 @media (max-width:1023.98px){.evi__act .n-btn{width:100%}}
 .paychg li{display:flex;flex-direction:column;align-items:flex-start;padding:var(--s-2) 0}
 .paychg li+li{border-top:1px solid var(--line)}

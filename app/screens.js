@@ -741,6 +741,7 @@
       leave: function (el) {
         var m = repMonth(), end = monthEnd(m), by = {}; D.timeoff.requests.forEach(function (r) { if ((r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= m + '-01') by[typeName(r.type)] = (by[typeName(r.type)] || 0) + r.days; });
         var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a > b ? 1 : -1); });
+        if (!cats.length) { var pl = el.querySelector('.n-chart__plot'), sg = el.querySelector('[data-view]'); if (sg) sg.hidden = true; pl.innerHTML = '<p class="n-empty n-empty--plate">No leave booked in ' + esc(repName(m)) + '.</p>'; return; }
         NayaChart.hbar(el, { title: 'Leave days by type', xLabel: 'Leave type', categories: cats, series: [{ name: 'Days', values: cats.map(function (c) { return by[c]; }) }], padL: 104, format: function (v) { return v + (v === 1 ? ' day' : ' days'); }, summary: 'Bar chart of approved and pending leave days. ' + (cats.length ? cats[0] + ' has the most, ' + by[cats[0]] + ' days.' : 'No leave booked.') });
       }
     };

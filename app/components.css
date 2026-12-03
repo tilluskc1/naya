@@ -259,9 +259,9 @@
 @media (max-width:760px){
   .n-drawer{top:auto;left:0;right:0;bottom:0;width:auto;max-height:92dvh;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:n-up var(--dur-slow) var(--ease)}
 }
-.n-toasts{position:fixed;z-index:var(--z-toast);left:50%;bottom:1.5rem;transform:translateX(-50%);display:flex;flex-direction:column;gap:var(--s-2);align-items:center;pointer-events:none}
-.n-toast{display:flex;align-items:center;gap:var(--s-3);background:var(--tooltip-bg);color:var(--tooltip-ink);padding:var(--s-3) var(--s-5);border-radius:var(--r-pill);font-size:var(--fs-sm);box-shadow:var(--e-pop);pointer-events:auto;animation:n-rise var(--dur) var(--ease)}
-.n-toast button{border:0;background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;padding:0}
+.n-toasts{position:fixed;z-index:var(--z-toast);left:50%;bottom:1.5rem;transform:translateX(-50%);width:min(calc(100vw - 2rem),34rem);display:flex;flex-direction:column;gap:var(--s-2);align-items:center;pointer-events:none}
+.n-toast{display:flex;align-items:center;gap:var(--s-3);background:var(--tooltip-bg);color:var(--tooltip-ink);max-width:100%;padding:var(--s-3) var(--s-5);border-radius:var(--r-lg);font-size:var(--fs-sm);box-shadow:var(--e-pop);pointer-events:auto;animation:n-rise var(--dur) var(--ease)}
+.n-toast button{border:0;background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;min-height:2.75rem;min-width:2.75rem;margin:calc(var(--s-3) * -1) 0;padding:0 var(--s-2)} /* the action (Undo) is a full 44px target without making the toast taller */
 .n-palette{position:fixed;z-index:var(--z-modal);left:50%;top:12vh;transform:translateX(-50%);width:min(38rem,calc(100vw - 2rem));background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e-pop);border:1px solid var(--line);overflow:hidden}
 .n-palette .n-input{border:0;border-bottom:1px solid var(--line);border-radius:0;height:3.5rem;font-size:var(--fs-lg)}
 .n-palette ul{max-height:22rem;overflow:auto;padding:var(--s-2)}
