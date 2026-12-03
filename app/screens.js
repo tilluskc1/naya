@@ -37,9 +37,9 @@
     var st = { route: start || 'today', back: [], resolved: {}, taskTab: 'todo', calView: 'week', calSel: '2026-11-24', filter: 'all', q: '', drawer: opts.drawer || null, why: false, ap: false,
       calTab: 'calendar', calQ: '', calOff: {}, calFilters: false, peopleView: null, dirBy: 'all', dirLayout: 'grid', dirMore: false,
       ptab: 'job', repTab: 'overview', report: null, edit: null, inline: null, addSkill: false, pmenu: false, toTab: 'overview', payTab: 'overview', dialog: null, dlgErr: null,
-      threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all' };
+      threads: JSON.parse(JSON.stringify(D.chat.threads)), chatId: 't1', chatQ: '', chatTag: 'all', chatDraft: '' };
     if (opts.state) Object.keys(opts.state).forEach(function (k) { st[k] = opts.state[k]; });
-    if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }); st.chatId = 'tnew'; }
+    if (opts.chatEmpty) { st.threads.unshift({ id: 'tnew', title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }); st.chatId = 'tnew'; }
     st.chat = st.threads.filter(function (t) { return t.id === st.chatId; })[0].msgs;
     st.resolved = D.resolved; st.attest = [false, false]; /* task decisions and the run live in NayaData (data.js), so every route agrees */
 
@@ -96,7 +96,7 @@
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
           (next ? '<button type="button" class="peek" data-go="task-' + next.id + '"><span>Next up · ' + esc(next.title) + '</span></button>' : '<p class="peek peek--quiet">No other items today</p>') +
-        '</div><button type="button" class="n-btn n-btn--secondary n-btn--lg ask-phone" data-go="chat"><span class="n-mark" aria-hidden="true">N</span>Ask Naya</button></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
+        '</div><button type="button" class="n-btn n-btn--secondary n-btn--lg ask-phone" data-act="asknaya" data-v="today"><span class="n-mark" aria-hidden="true">N</span>Ask Naya</button></div><div class="col-side">' + strip(null, 'go') + '</div></div>' +
         webToday(list) +
       '</section>';
     };
@@ -122,7 +122,7 @@
             focus +
             (rest.length ? '<div class="tw-rows">' + rest.map(function (x, i) { return '<button type="button" class="tw-row" data-go="task-' + x.id + '"><span class="tw-row__l">' + (i ? 'Still to do' : 'Next up') + '</span><span class="tw-row__t">' + esc(x.title) + '</span><span class="tw-row__d">by ' + esc(x.due) + '</span></button>'; }).join('') + '</div>' : '') +
           '</section>' +
-          '<button type="button" class="tw-ask" data-go="chat"><span class="n-mark" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya...</span>' + icon('mic', 'tw-ask__mic') + '<span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
+          '<button type="button" class="tw-ask" data-act="asknaya" data-v="today"><span class="n-mark" aria-hidden="true">N</span><span class="tw-ask__p">Ask Naya about November payroll</span><span class="tw-ask__go" aria-hidden="true">' + icon('send', 'ic--sm') + '</span></button>' +
         '</div><div class="tw-side">' +
           '<section class="tw-panel tw-week" aria-labelledby="tw-w-' + uid + '"><div class="tw-sh"><h2 id="tw-w-' + uid + '">This week</h2><span>23–29 Nov</span></div><ol class="tw-days">' + days + '</ol><ul class="tw-ev">' + ev + '</ul></section>' +
           '<section class="tw-appr" aria-labelledby="tw-a-' + uid + '"><div class="tw-sh"><h2 id="tw-a-' + uid + '">Approvals</h2>' + icon('lock', 'ic--sm') + '</div>' +
@@ -177,7 +177,7 @@
           '<h2 id="t-issue-' + uid + '">' + esc(t.why) + '</h2>' + (t.risk ? '<p>' + esc(t.risk) + '</p>' : '') + recs + srcs +
           '<button type="button" class="linkbtn" data-act="why" aria-expanded="' + st.why + '" aria-controls="why-' + id + '">Why is this flagged?</button>' +
           '<div class="why" id="why-' + id + '"' + (st.why ? '' : ' hidden') + '><p>' + esc(t.reason) + '</p></div>' + done + choose +
-        '</article></div><div class="col-side"><p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never changes pay on its own.</b> Your decision is logged with your name for Finance on run v' + D.run.version + '. Anything that changes or holds pay asks you to confirm first.</span></p></div></div></section>';
+        '</article></div><div class="col-side"><p class="n-note">' + icon('lock', 'ic--sm') + '<span><b>Naya never changes pay on its own.</b> Your decision is logged with your name for Finance on run v' + D.run.version + '. Anything that changes or holds pay asks you to confirm first.</span></p><button type="button" class="n-btn n-btn--secondary ask-task" data-act="asknaya" data-v="task-' + id + '"><span class="n-mark n-mark--sm" aria-hidden="true">N</span>Ask Naya about this</button></div></div></section>';
     };
     /* ---------- decisions, the run and its sign-off (state and rules in data.js) ---------- */
     function runNext() { var R = D.run; return R.stage === 'inputs' ? 'Every decision is made. Lock the run next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You approved the run. Rohit Sen approves next.'; }
@@ -238,30 +238,188 @@
       if (d === 'sendback') return dialog('Send back ' + v, '<form data-form="runact" data-k="sendback" novalidate><div class="n-dialog__body">' + note('What needs to change', 'The run goes back to inputs as run v' + (R.version + 1) + ' with your note.') + '</div>' + foot('Send back') + '</form>');
       return '';
     }
+    /* ---------- Ask Naya (chat) ----------
+       Messages live in st.threads; decisions live in NayaData (D.chat.commit -> D.decide), so an action taken here shows on
+       the task, Tasks and Payroll and survives re-renders. Answers stream through NayaAgent; a stream in progress keeps its
+       element in chatLive and is moved into the new DOM on re-render, so it never restarts or duplicates. */
+    var chatLive = {}, chatSeq = 0;
     function thread() { return st.threads.filter(function (t) { return t.id === st.chatId; })[0]; }
+    function chatBusy() { return (st.chat || []).some(function (m) { return !!chatLive[m.id]; }); }
+    function nowShort() { return D.clock().split(', ').pop(); }
+    function lastLine(m) {
+      if (!m) return 'No messages yet';
+      if (m.who === 'me') return 'You: ' + m.text;
+      var c = m.card;
+      if (c && c.type === 'action' && c.state === 'done') return 'Naya: ' + c.doneVerb + ' by ' + D.me.name.split(' ')[0] + ', drafted by Naya. ' + c.title;
+      if (m.state === 'streaming') return 'Naya is answering…';
+      return 'Naya: ' + String(m.text || '').split('\n')[0];
+    }
     function chatList() {
-      var q = st.chatQ.toLowerCase(), list = st.threads.filter(function (t) { var last = t.msgs[t.msgs.length - 1]; return (st.chatTag === 'all' || t.tag === st.chatTag) && (!q || (t.title + ' ' + (last ? last.text : '')).toLowerCase().indexOf(q) > -1); });
+      var q = st.chatQ.toLowerCase(), list = st.threads.filter(function (t) { var last = t.msgs[t.msgs.length - 1]; return (st.chatTag === 'all' || t.tag === st.chatTag) && (!q || (t.title + ' ' + lastLine(last)).toLowerCase().indexOf(q) > -1); });
       return '<section class="chatlist" aria-label="Chats"><div class="chatlist__top"><label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search chats</span><input type="search" data-chatq value="' + esc(st.chatQ) + '" placeholder="Search chats" autocomplete="off"></label><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button></div>' +
         seg('chattag', [['all', 'All'], ['payroll', 'Payroll'], ['people', 'People']], st.chatTag, 'Filter chats') +
-        (list.length ? '<ul class="chatlist__ul">' + list.map(function (t) { var last = t.msgs[t.msgs.length - 1]; return '<li><button type="button" class="chatitem" data-act="chatopen" data-v="' + t.id + '"' + (t.id === st.chatId && WEB() ? ' aria-current="true"' : '') + '><span class="chatitem__top"><b>' + esc(t.title) + '</b><small>' + esc(t.when) + '</small></span><span class="chatitem__p">' + esc(last ? (last.who === 'me' ? 'You: ' : 'Naya: ') + last.text : 'No messages yet') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="n-empty">No chats match.</p>') + '</section>';
+        (list.length ? '<ul class="chatlist__ul">' + list.map(function (t) { return '<li><button type="button" class="chatitem" data-act="chatopen" data-v="' + t.id + '"' + (t.id === st.chatId && WEB() ? ' aria-current="true"' : '') + '><span class="chatitem__top"><b>' + esc(t.title) + '</b><small>' + esc(t.when) + '</small></span><span class="chatitem__p" data-last="' + t.id + '">' + esc(lastLine(t.msgs[t.msgs.length - 1])) + '</span></button></li>'; }).join('') + '</ul>' : '<p class="n-empty">No chats match.</p>') + '</section>';
+    }
+    function followHTML(m, last) {
+      if (!last || m.state !== 'done' || !m.follow || !m.follow.length) return '';
+      return '<div class="chat-follow" role="group" aria-label="' + (m.intent === 'unknown' ? 'Closest questions Naya can answer' : 'Ask next') + '">' + m.follow.map(function (q) { return '<button type="button" class="n-btn n-btn--secondary n-btn--sm" data-act="ask" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>';
+    }
+    function msgHTML(m, i, all) {
+      if (m.who === 'me') return '<li class="n-msg n-msg--me"><p>' + esc(m.text) + '</p></li>';
+      var lastNaya = !all.slice(i + 1).some(function (x) { return x.who === 'naya'; });
+      return '<li class="n-msg n-msg--naya" data-mid="' + esc(m.id) + '"><span class="n-mark" aria-hidden="true">N</span><div class="chat-a"><div class="n-bubble"><div data-ans="' + esc(m.id) + '"></div><div data-follow="' + esc(m.id) + '">' + followHTML(m, lastNaya) + '</div></div>' +
+        (m.card ? '<div class="chat-card" data-card="' + esc(m.id) + '"></div>' : '') + '</div></li>';
+    }
+    function sendBtn() {
+      return chatBusy() ? '<button type="button" class="n-btn n-btn--icon n-btn--secondary" data-act="chatstop" aria-label="Stop the answer" aria-keyshortcuts="Escape">' + icon('stop', 'ic--sm') + '</button>'
+        : '<button type="submit" class="n-btn n-btn--icon n-btn--primary" aria-label="Send">' + icon('send', 'ic--sm') + '</button>';
     }
     S.chat = function () {
       var web = WEB(), t = thread();
       if (!web && !t) return '<section class="screen screen--chat" aria-label="Chat">' + head('Chats') + chatList() + '</section>';
-      var msgs = t ? t.msgs : [];
-      var body = msgs.length ? '<ol class="n-thread" aria-live="polite">' + msgs.map(function (m) {
-        if (m.who === 'me') return '<li class="n-msg n-msg--me"><p>' + esc(m.text) + '</p></li>';
-        return '<li class="n-msg n-msg--naya"><span class="n-mark" aria-hidden="true">N</span><div class="n-bubble"><p>' + esc(m.text) + '</p>' +
-          (m.source ? '<div class="n-row"><button type="button" class="n-btn n-btn--sm n-btn--soft" data-go="' + m.source.go + '">' + icon('file', 'ic--sm') + esc(m.source.label) + '</button></div>' : '') +
-          (m.actions ? '<div class="n-row">' + m.actions.map(function (a) { return '<button type="button" class="n-btn n-btn--sm n-btn--secondary" data-go="' + a.go + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' : '') + '</div></li>';
-      }).join('') + '</ol>'
-        : '<div class="chat-empty"><span class="n-mark n-mark--lg" aria-hidden="true">N</span><h2>Ask about November payroll</h2><ul class="prompts">' + D.chat.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
-      var main = '<div class="chatmain">' + body + '<div class="composer-wrap"><p class="lockline">' + icon('lock', 'ic--sm') + 'Naya drafts. People approve.</p>' +
-        '<form class="n-composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off">' +
-        '<button type="button" class="n-btn n-btn--icon n-btn--ghost" data-act="mic" aria-label="Speak">' + icon('mic') + '</button><button type="submit" class="n-btn n-btn--icon n-btn--primary" aria-label="Send">' + icon('send', 'ic--sm') + '</button></form></div></div>';
+      var msgs = t ? t.msgs : [], s0 = D.chat.starters(t && t.ctx);
+      var body = msgs.length ? '<ol class="n-thread chat-thread" aria-label="Messages">' + msgs.map(msgHTML).join('') + '</ol>'
+        : '<div class="chat-empty"><span class="n-mark n-mark--lg" aria-hidden="true">N</span><h2>' + esc(s0.title) + '</h2><p class="chat-empty__sub">' + esc(s0.sub) + '</p><ul class="prompts" aria-label="Suggested questions">' + s0.prompts.map(function (p) { return '<li><button type="button" class="prompt" data-act="ask" data-q="' + esc(p) + '">' + esc(p) + '</button></li>'; }).join('') + '</ul></div>';
+      var main = '<div class="chatmain">' + body + '<p class="sr" role="status" aria-live="polite" data-chatlive></p><div class="composer-wrap"><p class="lockline">' + icon('lock', 'ic--sm') + 'Naya drafts. People approve.</p>' +
+        '<form class="n-composer" data-act="askform"><label class="sr" for="ask-' + uid + '">Ask Naya</label><input id="ask-' + uid + '" name="q" placeholder="Ask Naya…" autocomplete="off" enterkeyhint="send" value="' + esc(st.chatDraft || '') + '">' +
+        '<span data-sendbtn>' + sendBtn() + '</span></form></div></div>';
       return '<section class="screen screen--chat" aria-label="Chat">' + head(web ? 'Ask Naya' : (t && t.msgs.length ? t.title : 'Ask Naya'), null, { end: web ? '' : '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="chatlist" aria-label="All chats">' + icon('list') + '</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="newchat" aria-label="New chat">' + icon('plus') + '</button>' }) +
         (web ? '<div class="chatgrid">' + chatList() + main + '</div>' : main) + '</section>';
     };
+    /* after render: mount answers and cards from st, and move a live stream back into place */
+    function chatSrc(list) { return (list || []).map(function (s) { return { label: s.label, href: '#' + s.go, state: s.state }; }); }
+    function chatSay(msg) { var r = root.querySelector('[data-chatlive]'); if (!r) return; r.textContent = ''; setTimeout(function () { r.textContent = msg; }, 80); }
+    function chatComposer() { return root.querySelector('.n-composer input'); }
+    function mountChat() {
+      var t = thread(); if (!t || !window.NayaAgent) return;
+      t.msgs.forEach(function (m) {
+        if (m.who !== 'naya') return;
+        var slot = root.querySelector('[data-ans="' + m.id + '"]'); if (!slot) return;
+        if (chatLive[m.id]) { slot.parentNode.replaceChild(chatLive[m.id], slot); return; }
+        if (m.state === 'streaming') chatStream(m, slot);
+        else NayaAgent.answer(slot, { state: m.state, shown: m.shown, text: m.text, reading: m.reading, sources: chatSrc(m.sources) });
+        chatCard(m);
+      });
+    }
+    function chatStream(m, el) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      chatLive[m.id] = el;
+      NayaAgent.stream(el, { text: m.text, reading: m.reading, sources: chatSrc(m.sources), think: reduce ? 0 : 900, speed: reduce ? 0 : 35, onDone: function (state) {
+        delete chatLive[m.id];
+        m.state = state;
+        if (state === 'stopped') { var b = el.querySelector('[data-body]'); m.shown = m.text ? Math.min(1, (b ? b.textContent.length : 0) / m.text.length) : 0; }
+        chatSettled(m, el);
+      } });
+    }
+    function chatSettled(m, el) {
+      if (!root.contains(el)) return; /* answered while another screen was open: the next render mounts it from st */
+      var a = document.activeElement, wasIn = !a || a === document.body || el.contains(a) || a === el || (a.closest && a.closest('[data-sendbtn]'));
+      var sb = root.querySelector('[data-sendbtn]'); if (sb && !chatBusy()) sb.innerHTML = sendBtn();
+      var li = el.closest('li'), msgs = st.chat, last = msgs.filter(function (x) { return x.who === 'naya'; }).pop() === m;
+      var fl = root.querySelector('[data-follow="' + m.id + '"]'); if (fl) fl.innerHTML = followHTML(m, last);
+      var lp = root.querySelector('[data-last="' + st.chatId + '"]'); if (lp) lp.textContent = lastLine(m);
+      if (m.state === 'done' && m.card) { chatCard(m); chatSay(m.card.type === 'action' ? 'Naya drafted this for you to check: ' + m.card.title + '. Nothing happens until you confirm.' : m.card.type === 'run' ? 'Naya started a job: ' + m.card.title + '.' : m.card.title + '.'); }
+      if (wasIn) { var i = chatComposer(); if (i) i.focus({ preventScroll: true }); }
+      if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+    }
+    /* cards: built from the message's card state each time, so re-renders and coming back show what was done */
+    function chatCard(m) {
+      var slot = root.querySelector('[data-card="' + m.id + '"]'), c = m.card;
+      if (!slot || !c || m.state !== 'done' || slot._mounted) return;
+      slot._mounted = true;
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var href = function (o) { return o ? { label: o.label, href: '#' + o.go } : null; };
+      if (c.type === 'action') {
+        var d = D.decisionOf(c.task);
+        if (c.state === 'done' && !(d && d.choice === c.option)) { c.state = 'draft'; c.prev = null; } /* undone on the task page */
+        var cfg = { pay: c.pay, need: c.need, title: c.title, affects: c.affects, before: c.before, after: c.after, draftLabel: c.draftLabel, draft: c.text != null ? c.text : c.draft,
+          sources: chatSrc(c.sources), consequence: c.consequence, reasonLabel: c.reasonLabel, reasonHint: c.reasonHint, confirm: c.confirm, busy: c.busy, doneVerb: c.doneVerb, undoText: c.undoText,
+          state: c.state || 'draft', when: c.when, me: D.me.name, undoFor: 24 * 3600 * 1000,
+          onConfirm: function (data, finish) {
+            var r = D.chat.commit(c, data);
+            if (r.error) { cfg.deniedText = r.error === 'locked' ? 'The run is locked, so this can’t change. Unlock it on Payroll first.' : r.error === 'reason' ? 'Type a reason first.' : 'That choice isn’t available any more.'; api.set('denied'); return; }
+            c.text = data.text; c.reason = data.reason;
+            setTimeout(finish, reduce ? 0 : 500);
+          },
+          onDone: function () {
+            c.state = 'done'; c.when = nowShort();
+            var lp = root.querySelector('[data-last="' + st.chatId + '"]'); if (lp) lp.textContent = lastLine(m);
+            if (window.NayaUI && NayaUI.toast) NayaUI.toast(c.toast, 'Undo', function () { chatUndo(m, false); });
+          },
+          onUndo: function () { chatUndo(m, true); },
+          onDismiss: function () { c.state = 'dismissed'; } };
+        var api = NayaAgent.action(slot, cfg);
+        slot.addEventListener('click', function (e) { /* keep st in step with the card's own controls */
+          var b = e.target.closest('[data-na]'); if (!b) return; var k = b.getAttribute('data-na');
+          if (k === 'restore') c.state = 'draft';
+          else if (k === 'save') { var tx = slot.querySelector('.n-action__text'); if (tx) c.text = tx.textContent; }
+        });
+      } else if (c.type === 'fail') {
+        NayaAgent.fail(slot, { kind: c.kind, badge: c.badge, title: c.title, what: c.what, notDone: c.notDone, handTo: c.handTo, context: c.context, open: href(c.open), retryLabel: c.retryLabel,
+          state: c.done ? (c.kind === 'retry' ? 'fixed' : 'handed') : null, result: c.result,
+          onRetry: function (end) { setTimeout(function () { c.done = true; c.result = c.retryDone; end(true, c.result); chatToastPlain(c.retryDone); }, reduce ? 0 : 900); },
+          onHand: function (res) { c.done = true; c.result = res; },
+          onUndo: function () { c.done = false; c.result = ''; } });
+      } else if (c.type === 'run') chatRun(m, slot);
+    }
+    function chatToastPlain(msg) { if (window.NayaUI && NayaUI.toast) NayaUI.toast(msg); }
+    function chatUndo(m, fromCard) {
+      var c = m.card, r = D.chat.undo(c);
+      if (r.error) { c.state = 'done'; toast('The run is locked. Unlock it on Payroll to change this.'); if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] [data-na-focus], .n-composer input'); } return; }
+      c.state = 'draft'; c.when = null;
+      if (!fromCard) { if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] .n-agent-title, .n-composer input'); } toast(c.undoText); }
+    }
+    /* the payroll draft job: steps advance on a timer held here; each step's status is kept on the card in st */
+    var runTimers = {};
+    function chatRun(m, slot) {
+      var c = m.card;
+      c.steps.forEach(function (s) { if (!s.status) s.status = 'todo'; });
+      var w = c.steps[c.block];
+      if (w && w.status === 'waiting' && !D.blockingTasks().length) w.status = 'running'; /* decided elsewhere: carry on */
+      var wt = c.wait;
+      if (w && w.status === 'waiting' && wt) { var b = D.blockingTasks(), t0 = b[0], p0 = D.person[t0.person]; /* point at the first blocker as it is now */
+        wt.text = b.length + (b.length === 1 ? ' person needs' : ' people need') + ' a decision. First: ' + p0.name + '. ' + t0.why + ' Naya carries on once it is decided.'; wt.label = 'Open ' + t0.title.charAt(0).toLowerCase() + t0.title.slice(1); wt.go = 'task-' + t0.id; wt.note = p0.name + ' needs a decision'; w.note = wt.note; }
+      var api = NayaAgent.run(slot, { title: c.title, meta: c.meta, state: c.cancelled ? 'cancelled' : null, doneText: c.doneText, open: { label: c.open.label, href: '#' + c.open.go },
+        steps: c.steps.map(function (s, i) { return { label: s.label, note: s.note, status: s.status, wait: i === c.block && wt ? { text: wt.text, label: wt.label, href: '#' + wt.go } : null }; }),
+        onDecide: function () { chatRef(wt.go); },
+        onCancel: function () { clearTimeout(runTimers[m.id]); c.cancelled = true; c.steps.forEach(function (s) { if (s.status !== 'done') s.status = 'skipped'; }); } });
+      slot._run = api;
+      slot.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-na]'); if (!b) return; var k = b.getAttribute('data-na'), i = c.steps.map(function (s) { return s.status; }).indexOf(k === 'pause' ? 'running' : 'paused');
+        if (k === 'pause' && i > -1) { clearTimeout(runTimers[m.id]); c.steps[i].status = 'paused'; }
+        else if (k === 'resume' && i > -1) { c.steps[i].status = 'running'; chatRunNext(m); }
+      });
+      if (!c.cancelled && !c.steps.some(function (s) { return s.status === 'waiting' || s.status === 'paused'; })) chatRunNext(m);
+    }
+    function chatRunNext(m) {
+      var c = m.card, reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      clearTimeout(runTimers[m.id]);
+      var i = c.steps.map(function (s) { return s.status; }).indexOf('running'); if (i < 0) i = c.steps.map(function (s) { return s.status; }).indexOf('todo');
+      if (i < 0 || c.cancelled) return;
+      var step = function (k, status, note) { c.steps[k].status = status; if (note != null) c.steps[k].note = note; var el = root.querySelector('[data-card="' + m.id + '"]'); if (el && el._run) el._run.step(k, status, note); };
+      if (c.steps[i].status !== 'running') step(i, 'running');
+      runTimers[m.id] = setTimeout(function () {
+        if (c.cancelled || c.steps[i].status !== 'running') return;
+        if (i === c.block && c.wait && D.blockingTasks().length) { step(i, 'waiting', c.wait.note); return; }
+        step(i, 'done', c.steps[i].doneNote || c.steps[i].note); chatRunNext(m);
+      }, reduce ? 0 : 1100);
+    }
+    /* a source chip or link inside chat: an app route, optionally with a tab ('payroll/runs', 'reports/salary', 'timeoff/balances') */
+    function chatRef(ref) {
+      var p = String(ref || '').split('/'), r = p[0];
+      if (r === 'payroll') st.payTab = p[1] || 'overview';
+      else if (r === 'reports') { st.report = p[1] || null; st.repTab = p[1] ? 'all' : 'overview'; }
+      else if (r === 'timeoff') st.toTab = p[1] || 'overview';
+      if (r.indexOf('person-') === 0) { lastFocus = r.slice(7); st.ptab = 'job'; st.edit = null; st.inline = null; }
+      go(r);
+    }
+    function chatStop() { Object.keys(chatLive).forEach(function (k) { var el = chatLive[k]; if (el && el._na) el._na.stop(); }); }
+    /* entry points: Today and a task open a thread that starts from where you were, not a blank one */
+    function askNaya(ctx) {
+      var t = st.threads.filter(function (x) { return !x.msgs.length && (x.ctx || 'today') === ctx; })[0];
+      if (!t) { chatSeq += 1; t = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: ctx, msgs: [] }; st.threads.unshift(t); }
+      st.chatId = t.id; st.chat = t.msgs; st.chatDraft = ''; go('chat');
+    }
     S.payroll = function () {
       var n = notReady().length, ok = n === 0;
       var pt = st.payTab, ptabsHtml = tabs('paytab', [['overview', 'Overview'], ['runs', 'Payroll runs'], ['payslips', 'Payslips'], ['salary', 'Salary structure'], ['deductions', 'Deductions']], pt, 'Payroll section');
@@ -878,7 +1036,7 @@
       return '';
     }
     function syncPerson(p) { p.name = p.first + ' ' + p.last; p.role = p.position; p.office = p.location; p.manager = p.managerId ? person(p.managerId).name : ''; D.recompute();
-      st.threads.forEach(function (t) { if (t.id === 't2') t.msgs[1].text = D.chat.answers['What changes from October?'].text; }); }
+      st.threads.forEach(function (t) { if (t.id === 't2' && t.msgs[1]) t.msgs[1].text = D.chat.answers['What changes from October?'].text; }); }
     function refocus(sel) { var el = root.querySelector(sel); if (el) { el.focus(); if (el.setSelectionRange && el.type !== 'checkbox' && el.tagName === 'INPUT' && el.type !== 'date' && el.type !== 'datetime-local') { try { var n = el.value.length; el.setSelectionRange(n, n); } catch (x) { /* some inputs */ } } } }
     function rerender(sel) { render(); if (sel) refocus(sel); }
     /* ---------- unsaved changes, leaving edit mode, closing the profile ---------- */
@@ -920,6 +1078,7 @@
       var nav = dock();
       root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
+      if (name === 'chat') mountChat();
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       if (window.NayaUI && NayaUI.tabsCue) root.querySelectorAll('.ptabs').forEach(function (el) { NayaUI.tabsCue(el); });
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
@@ -941,11 +1100,20 @@
     }
     function toast(msg) { if (window.NayaUI && window.NayaUI.toast && typeof document !== 'undefined' && document.body) window.NayaUI.toast(msg); } /* library n-toasts: lives in <body>, so it survives re-renders */
     function answer(q) {
-      var known = q === D.chat.thread[0].text ? D.chat.thread[1] : D.chat.answers[q];
-      var th = thread(); if (th && th.title === 'New chat') th.title = q.length > 32 ? q.slice(0, 30) + '…' : q;
-      st.chat.push({ who: 'me', text: q });
-      st.chat.push(known ? { who: 'naya', text: known.text, source: known.source, actions: known.actions } : { who: 'naya', text: 'In this prototype I can answer questions about November payroll, the 4 open items and approvals.' });
-      render(); var i = root.querySelector('.n-composer input'); if (i) i.focus();
+      q = String(q || '').trim(); if (!q) return;
+      var th = thread();
+      if (!th) { chatSeq += 1; th = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }; st.threads.unshift(th); st.chatId = th.id; st.chat = th.msgs; }
+      chatStop(); /* one answer at a time: a new question stops the one still streaming */
+      var a = D.chat.reply(q);
+      if (!th.msgs.length || th.title === 'New chat') th.title = q.length > 40 ? q.slice(0, 38).replace(/\s+\S*$/, '') + '…' : q;
+      th.when = nowShort(); if (a.tag) th.tag = a.tag;
+      st.threads.splice(st.threads.indexOf(th), 1); st.threads.unshift(th);
+      chatSeq += 1;
+      var m = { who: 'naya', id: 'm' + uid + chatSeq, q: q, intent: a.intent, reading: a.reading, text: a.text, sources: a.sources, follow: a.follow, card: a.card ? JSON.parse(JSON.stringify(a.card)) : null, state: 'streaming' };
+      st.chat.push({ who: 'me', text: q }, m); st.chatDraft = '';
+      if (st.route !== 'chat') go('chat'); else render();
+      var i = chatComposer(); if (i) i.focus({ preventScroll: true });
+      var li = root.querySelector('[data-mid="' + m.id + '"]'); if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
     }
 
     if (opts.inert) { render(); return { go: go }; }
@@ -964,8 +1132,8 @@
       else if (act === 'close') { guard(closeDrawer); }
       else if (act === 'why') { st.why = !st.why; render(); root.querySelector('[data-act="why"]').focus(); }
       else if (runClick(a, act, v)) { /* decisions, run lock and sign-off */ }
-      else if (act === 'newchat') { var nt = { id: 't' + Date.now(), title: 'New chat', when: 'Now', tag: 'payroll', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; rerender('.n-composer input'); }
-      else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
+      else if (act === 'newchat') { chatSeq += 1; var nt = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }; st.threads.unshift(nt); st.chatId = nt.id; st.chat = nt.msgs; st.chatDraft = ''; rerender('.n-composer input'); }
+      else if (act === 'chatopen') { st.chatId = v; st.chat = thread().msgs; st.chatDraft = ''; rerender(WEB() ? '[data-act="chatopen"][data-v="' + v + '"]' : '.title'); }
       else if (act === 'chatlist') { st.chatId = null; rerender('.title'); }
       else if (act === 'chattag') { st.chatTag = v; rerender('[data-act="chattag"][data-v="' + v + '"]'); }
       else if (act === 'dialog') { st.dlgFrom = v; st.dialog = v; st.dialogT = a.getAttribute('data-t'); st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); }
@@ -1005,7 +1173,8 @@
       else if (act === 'topolicies') { st.toTab = 'policies'; go('timeoff'); }
       else if (act === 'paytab') { st.payTab = v; rerender('[data-act="paytab"][data-v="' + v + '"]'); }
       else if (act === 'ask') { answer(a.getAttribute('data-q')); }
-      else if (act === 'mic') { toast('Voice isn’t available in this prototype.'); }
+      else if (act === 'chatstop') { chatStop(); }
+      else if (act === 'asknaya') { askNaya(v); }
       else if (act === 'appearance') { st.ap = !st.ap; render(); var p = root.querySelector(st.ap ? '.pop--ap button' : '[data-act="appearance"]'); if (p) p.focus(); }
     });
     root.addEventListener('click', function (e) { var d = e.target.closest('[data-day]'); if (!d) return; var k = d.getAttribute('data-day'); if (st.route === 'calendar') { st.calSel = k; render(); var b = root.querySelector('[data-day="' + k + '"]'); if (b) b.focus(); } else { st.calSel = k; go('calendar'); } });
@@ -1109,6 +1278,10 @@
       if (e.key === 'Escape') { if (st.drawer) { closeDrawer(); } else if (st.ap) { st.ap = false; render(); root.querySelector('[data-act="appearance"]').focus(); } return; }
       if (e.key === 'Tab' && st.drawer) { var f = Array.prototype.slice.call(root.querySelectorAll('.n-drawer button, .n-drawer a, .n-drawer input, .n-drawer select, .n-drawer textarea')); trap(e, f); }
     });
+    /* chat: Esc stops a streaming answer, links inside answers and cards open app routes, the composer keeps its text across re-renders */
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && chatBusy() && e.target.closest && e.target.closest('.chatmain')) { e.preventDefault(); chatStop(); } });
+    root.addEventListener('click', function (e) { if (e.defaultPrevented) return; var a = e.target.closest && e.target.closest('.chatmain a[href^="#"]'); if (!a) return; e.preventDefault(); chatRef(a.getAttribute('href').slice(1)); });
+    root.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('.n-composer input')) st.chatDraft = e.target.value; });
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });
     /* command palette (library n-palette): pages and people, Ctrl/Cmd+K or the sidebar Search button */

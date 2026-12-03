@@ -641,3 +641,249 @@
     return err;
   };
 })();
+
+/* ---------- Ask Naya: intents and answers (added 3 Dec 2026) ----------
+   D.chat.match(q) -> { intent, person } on loose keywords; D.chat.reply(q) -> { intent, reading, text, sources [{ label, go }],
+   follow [questions], card } with every figure read from NayaData when asked. Naya reads and drafts: a card only changes
+   records when a person confirms it, through D.chat.commit (the same D.decide the task page uses) and D.chat.undo.
+   Source "go" is an app route, optionally with a tab: 'task-kavya', 'person-kavya', 'payroll/runs', 'reports/salary', 'timeoff/requests'. */
+(function () {
+  var D = window.NayaData, C = D.chat;
+  var inr = function (n) { return '₹' + new Intl.NumberFormat('en-IN').format(Math.round(n)); };
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var dd = function (k) { var x = String(k).split('-').map(Number); return new Date(x[0], x[1] - 1, x[2]); };
+  var day = function (k) { var d = dd(k); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MO[d.getMonth()]; };
+  var span = function (a, b) { return !b || b === a ? day(a) : day(a) + ' to ' + day(b); };
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
+  var first = function (p) { return p.first || p.name.split(' ')[0]; };
+  var poss = function (s) { return s + '’s'; };
+  var typeName = function (id) { var t = D.timeoff.types.filter(function (x) { return x.id === id; })[0]; return t ? t.name.toLowerCase() : id; };
+  var open = function (t) { return t.state === 'todo' && D.isOpen(t.id); };
+  var taskOf = function (p) { return D.tasks.filter(function (t) { return t.person === p.id && open(t); })[0] || null; };
+  var record = function (t, i) { return t.records && t.records[i] ? t.records[i].parts.map(function (x) { return x[0]; }).join('') : ''; };
+  var nextStep = function () { var R = D.run; return R.stage === 'inputs' ? 'Lock the run on Payroll next.' : !R.approvals[0].done ? 'The run is locked. Sign it off next.' : 'You signed off. Rohit Sen in Finance approves next and releases pay.'; };
+  var T = function (t) { return { label: t.title, go: 'task-' + t.id }; };
+  var P = function (p) { return { label: poss(first(p)) + ' profile', go: 'person-' + p.id }; };
+
+  /* who a question is about: a full name first, then a first name (possessives and punctuation ignored) */
+  function findPerson(q) {
+    var s = ' ' + String(q || '').toLowerCase().replace(/['’]s\b/g, '').replace(/[^a-z\s-]/g, ' ').replace(/\s+/g, ' ') + ' ', hit = null;
+    D.people.some(function (p) { if (s.indexOf(' ' + p.name.toLowerCase() + ' ') > -1) hit = p; return !!hit; });
+    if (!hit) D.people.some(function (p) { if (s.indexOf(' ' + first(p).toLowerCase() + ' ') > -1) hit = p; return !!hit; });
+    return hit;
+  }
+  C.findPerson = findPerson;
+  C.match = function (q) {
+    var s = String(q || '').toLowerCase().replace(/’/g, '\''), p = findPerson(s), has = function (re) { return re.test(s); };
+    var I = function (intent) { return { intent: intent, person: p ? p.id : null }; };
+    if (has(/\b(export|download)\b/)) return I('export');
+    if (p && has(/\bhold\b/) && !has(/\b(release|lift|remove|unhold|undo)\b/)) return I('hold');
+    if (p && has(/as usual|as present|\bpay (him|her|them)\b|\b(release|lift|remove)\b.*\bhold\b|\bunhold\b|go ahead and pay/)) return I('pay');
+    if (p && has(/\b(remind|nudge|chase|follow up|message|tell|ping)\b|\bask \w+ (to|for|about)\b/)) return I('remind');
+    if (has(/\b(release|disburse|approve|process|run|send out|sign off)\b.*\b(pay|payroll|run|salary|salaries|bank file)\b|\bpay (everyone|everybody|all|the team)\b/) && !has(/\bwho\b/)) return I('release');
+    if (has(/\b(prepare|build|create|start|make|draft|generate)\b.*\b(draft|payroll|run)\b|\bpayroll draft\b/)) return I('draft');
+    if (has(/\b(leave|time off|holiday|vacation|away|absent|off this week|off today)\b|\bbalance\b/)) return I(p ? 'balance' : 'leave');
+    if (!p && has(/\b(approv\w*|sign.?off)\b/)) return I('approvals');
+    if (p && has(/\b(pay|paid|payslip|salary|net|gross|ctc|lower|higher|less|more|deduct\w*|tds|pf|esi|earn\w*)\b/)) return I('payslip');
+    if (has(/\b(october|last month|change[sd]?|differ\w*|compare\w*|vs|versus)\b/)) return I('changes');
+    if (p && has(/\b(block\w*|why|stuck|problem|issue|wrong|flag\w*|mismatch)\b/)) return I('why');
+    if (has(/\bblock\w*|\bneeds? me\b|\bneed my\b|\bto.?do\b|\bopen items?\b|\bpending\b|\bstuck\b|\bwhat'?s (left|next)\b|\bdue\b|\burgent\b|\btoday\b|\bmy tasks\b/)) return I('blockers');
+    return I('unknown');
+  };
+
+  var R = {};
+  R.blockers = function () {
+    var b = D.blockingTasks(), c = D.counts(), other = c.todo - b.length;
+    var more = other ? '\n\nYou also have ' + plural(other, 'other open task') + ' that ' + (other === 1 ? 'doesn’t' : 'don’t') + ' block the run.' : '';
+    if (!b.length) return { reading: 'Reading ' + plural(c.todo, 'open task') + ' and the November run', text: 'Nothing blocks the November run. ' + nextStep() + more, sources: [{ label: 'November run', go: 'payroll' }], follow: ['Who still needs to approve?', 'What changes from October?'] };
+    var lines = b.map(function (t) { var p = D.person[t.person], d = D.decisionOf(t.id); return p.name + ', due ' + t.due + (d ? ' (' + d.status.toLowerCase() + ')' : '') + '. ' + t.why + (t.risk ? ' ' + t.risk : ''); });
+    var p0 = D.person[b[0].person];
+    return { reading: 'Reading ' + plural(c.todo, 'open task') + ' and the November run', tag: 'payroll',
+      text: plural(b.length, 'person needs', 'people need') + ' a decision before you can lock the run. Pay goes out ' + D.run.paydayLabel + '.\n\n' + lines.join('\n\n') + more,
+      sources: b.map(T).concat([{ label: 'November run', go: 'payroll' }]), follow: ['Why is ' + first(p0) + ' blocked?', 'Prepare the payroll draft'] };
+  };
+  R.why = function (p) {
+    var t = taskOf(p);
+    if (!t) return R.payslip(p);
+    var d = D.decisionOf(t.id), recs = (t.records || []).map(function (r, i) { return r.label + ': ' + record(t, i); }).join('. ');
+    var opts = D.optionsOf(t.id), follow = [];
+    if (REMIND_Q[t.id]) follow.push(REMIND_Q[t.id]);
+    if (opts.some(function (o) { return o.id === 'hold'; })) follow.push('Hold ' + poss(first(p)) + ' pay');
+    if (opts.some(function (o) { return o.id === 'pay' || o.id === 'present'; })) follow.push('Pay ' + first(p) + ' as usual');
+    follow.push('Show ' + poss(first(p)) + ' payslip');
+    return { reading: 'Reading ' + poss(p.name) + ' records and ' + t.source.charAt(0).toLowerCase() + t.source.slice(1), tag: 'payroll',
+      text: p.name + ': ' + t.why.charAt(0).toLowerCase() + t.why.slice(1) + (recs ? ' ' + recs + '.' : '') + '\n\n' + t.reason + (t.risk ? ' ' + t.risk : '') + (d ? '\n\nSo far: ' + d.status.toLowerCase() + ', decided by ' + d.by + ', ' + d.at + '.' : ''),
+      sources: [T(t), P(p), { label: t.source, go: 'person-' + p.id }], follow: follow.slice(0, 3) };
+  };
+  R.changes = function () {
+    var nov = D.payTotals('2026-11'), oct = D.payTotals('2026-10'), dg = nov.gross - oct.gross, dp = nov.people - oct.people;
+    var big = D.payDiffs('2026-10', '2026-11').slice(0, 3), base = (C.answers['What changes from October?'] || {}).text || '';
+    return { reading: 'Reading October and November payroll, ' + (oct.people + nov.people) + ' payslips', tag: 'payroll',
+      text: base + '\n\nNovember net pay is ' + inr(nov.net) + ' for ' + nov.people + ' people, against ' + inr(oct.net) + ' for ' + oct.people + ' in October. Gross pay is ' + (dg < 0 ? 'down ' : 'up ') + inr(Math.abs(dg)) + ', and ' + (dp ? plural(Math.abs(dp), 'more person is', 'more people are').replace('more', dp > 0 ? 'more' : 'fewer') + ' on payroll.' : 'the same number of people are on payroll.') +
+        (big.length ? '\n\nBiggest changes for people paid in both months: ' + big.map(function (x) { return x.p.name + ' ' + (x.diff < 0 ? 'down ' : 'up ') + inr(Math.abs(x.diff)) + (x.reason ? ' (' + x.reason + ')' : ''); }).join(', ') + '.' : ''),
+      sources: [{ label: 'Payroll runs, October and November', go: 'payroll/runs' }, { label: 'Salary register', go: 'reports/salary' }, { label: 'Joiners and leavers', go: 'reports/moves' }],
+      follow: big.length ? ['Why is ' + poss(first(big[0].p)) + ' net pay different?', 'What blocks the run?'] : ['What blocks the run?'] };
+  };
+  R.payslip = function (p) {
+    var s = D.payOf(p), o = D.payOf(p, '2026-10'), t = taskOf(p), stw = D.payStatusOf(p, D.notReadyIds()), f = first(p), text;
+    if (!s) text = p.name + ' is not paid in November' + (p.start && p.start > '2026-11-30' ? '. ' + f + ' starts on ' + day(p.start) + '.' : '. There is no salary on record for this month.');
+    else {
+      var d = o ? s.net - o.net : 0;
+      text = poss(p.name) + ' November net pay is ' + inr(s.net) + ': gross ' + inr(s.gross) + ' less ' + inr(s.ded) + ' in deductions (' + s.lines.map(function (l) { return l.c + ' ' + inr(l.amt); }).join(', ') + ').' + (s.reasons.length ? ' ' + s.reasons.join('. ') + '.' : '') +
+        '\n\n' + (!o ? f + ' was not paid in October.' : !d ? 'That is the same as October.' : 'That is ' + inr(Math.abs(d)) + (d < 0 ? ' less' : ' more') + ' than in October, when ' + f + ' was paid ' + inr(o.net) + '. Reason: ' + ((s.reasons.length ? s.reasons : o.reasons).join('; ') || 'deductions changed') + '.') +
+        '\n\nPay status: ' + stw + '.' + (t && t.blocks ? ' This payslip stays a draft until someone decides: ' + t.title + ', due ' + t.due + '.' : '');
+    }
+    var src = [P(p), { label: 'November payslips', go: 'payroll/payslips' }]; if (t) src.push(T(t));
+    return { reading: 'Reading ' + poss(p.name) + ' payslips for October and November', tag: 'payroll', text: text, sources: src, follow: t && t.blocks ? ['Why is ' + f + ' blocked?', 'What is ' + poss(f) + ' leave balance?'] : ['What is ' + poss(f) + ' leave balance?'] };
+  };
+  R.leave = function () {
+    var a = D.today, z = (function () { var d = dd(a); d.setDate(d.getDate() + 6); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    var rs = D.timeoff.requests.filter(function (r) { return (r.status === 'Approved' || r.status === 'Pending') && r.start <= z && r.end >= a && D.person[r.person]; });
+    var hol = D.holidays.filter(function (h) { return h.date >= a && h.date <= z; });
+    var text = (rs.length ? plural(rs.length, 'person is', 'people are') + ' off this week (' + span(a, z) + ').\n\n' + rs.map(function (r) { return D.person[r.person].name + ', ' + span(r.start, r.end) + ', ' + plural(r.days, 'day') + ' of ' + typeName(r.type) + ', ' + r.status.toLowerCase() + '.'; }).join('\n\n') : 'Nobody has time off booked this week (' + span(a, z) + ').') +
+      (hol.length ? '\n\n' + hol.map(function (h) { return day(h.date) + ' is ' + h.title + ' (' + h.note.toLowerCase() + ').'; }).join(' ') : '');
+    var n = D.timeoff.requests.length;
+    return { reading: 'Reading ' + plural(n, 'leave request') + ' and the holiday calendar', tag: 'people', text: text,
+      sources: [{ label: 'Time off requests', go: 'timeoff/requests' }, { label: 'Calendar, this week', go: 'calendar' }],
+      follow: rs.length ? ['What is ' + poss(first(D.person[rs[0].person])) + ' leave balance?', 'What blocks the run?'] : ['What blocks the run?'] };
+  };
+  R.balance = function (p) {
+    var b = D.balancesOf(p), f = first(p), keys = ['casual', 'sick', 'earned', 'compoff'];
+    var parts = keys.filter(function (k) { return b[k]; }).map(function (k) { return plural(b[k].available, 'day') + ' of ' + typeName(k); });
+    var pend = keys.reduce(function (n, k) { return n + (b[k] ? b[k].pending : 0); }, 0);
+    var reqs = D.timeoff.requests.filter(function (r) { return r.person === p.id && (r.status === 'Approved' || r.status === 'Pending') && r.end >= D.today; });
+    return { reading: 'Reading ' + poss(p.name) + ' leave balances and requests', tag: 'people',
+      text: f + ' can take ' + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + '.' + (pend ? ' ' + plural(pend, 'day is', 'days are') + ' waiting for approval.' : '') +
+        (reqs.length ? '\n\nBooked: ' + reqs.map(function (r) { return span(r.start, r.end) + ', ' + typeName(r.type) + ', ' + r.status.toLowerCase(); }).join('; ') + '.' : '\n\n' + f + ' has no time off booked from today.'),
+      sources: [P(p), { label: 'Time off balances', go: 'timeoff/balances' }], follow: ['Who is on leave this week?', 'Show ' + poss(f) + ' payslip'] };
+  };
+  R.approvals = function () {
+    return { reading: 'Reading the approvals on the November run', tag: 'payroll', text: (C.answers['Who still needs to approve?'] || {}).text + ' Pay goes out ' + D.run.paydayLabel + '.',
+      sources: [{ label: 'November run, approvals', go: 'payroll' }], follow: ['What blocks the run?'] };
+  };
+  /* a reminder: the task's "ask" or "remind" option, drafted as a message the person can edit */
+  var DRAFT = {
+    kavya: function (t) { return 'Hi Kavya, the name on your bank account (' + record(t, 0) + ') doesn’t match your PAN (' + record(t, 1) + '). Please upload a bank letter or a cancelled cheque with your full name by ' + t.due + ', so you are paid on ' + D.run.paydayLabel + '. Thanks, ' + D.me.name.split(' ')[0]; },
+    pooja: function (t) { return 'Hi Rohit, Pooja Nair’s travel claim (' + record(t, 0) + ') is waiting for your approval. If you approve it by ' + t.due + ', it is paid with November pay. Thanks, ' + D.me.name.split(' ')[0]; },
+    checkouts: function (t) { var p = D.person[t.person]; return 'Hi Neha, ' + p.name + ' has no check-out on ' + t.records[0].label + ' (' + record(t, 0) + '). Please confirm the hours by ' + t.due + '. Until then ' + first(p) + ' is paid as present. Thanks, ' + D.me.name.split(' ')[0]; },
+    form12bb: function (t) { return 'Hi Harsh, we haven’t received your Form 124 (earlier 12BB). Please declare rent and investments by ' + t.due + '. Without it, TDS uses the new regime with no deductions. Thanks, ' + D.me.name.split(' ')[0]; }
+  };
+  DRAFT['checkouts-sneha'] = DRAFT.checkouts;
+  var TO = { pooja: 'rohit', checkouts: 'neha', 'checkouts-sneha': 'neha' };
+  var REMIND_Q = { kavya: 'Remind Kavya to fix her bank name', pooja: 'Remind Rohit about Pooja’s claim', checkouts: 'Ask Neha about Arjun’s check-out', 'checkouts-sneha': 'Ask Neha about Sneha’s check-out', form12bb: 'Remind Harsh about Form 124' };
+  function lockedAnswer(t) { return { reading: 'Reading the November run', tag: 'payroll', text: 'The run is locked, so decisions on ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + ' can’t change. Unlock the run on Payroll first.', sources: [T(t), { label: 'November run', go: 'payroll' }] }; }
+  R.remind = function (p) {
+    var t = D.tasks.filter(function (x) { return x.state === 'todo' && D.optionsOf(x.id).some(function (o) { return (o.id === 'ask' || o.id === 'remind') && (x.person === p.id || o.label.indexOf(first(p)) > -1); }); })[0];
+    if (!t) return { reading: 'Reading ' + poss(p.name) + ' open items', tag: 'people', text: 'There is no open item for ' + p.name + ' that needs a reminder. ' + poss(first(p)) + ' November pay status is ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase() + '.', sources: [P(p)], follow: ['What blocks the run?'] };
+    var o = D.optionsOf(t.id).filter(function (x) { return x.id === 'ask' || x.id === 'remind'; })[0], d = D.decisionOf(t.id), to = D.person[TO[t.id] || t.person] || p, subj = D.person[t.person] || p;
+    if (d && d.choice === o.id) return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll', text: 'This reminder already went to ' + to.name + ': ' + d.by + ', ' + d.at + '. ' + t.title + ' is ' + d.status.toLowerCase() + '.', sources: [T(t), P(to)], follow: ['What blocks the run?'] };
+    if (t.blocks && D.run.stage !== 'inputs') return lockedAnswer(t);
+    var draft = (DRAFT[t.id] || function () { return 'Hi ' + first(to) + ', a reminder about ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + '. It is due ' + t.due + '. Thanks, ' + D.me.name.split(' ')[0]; })(t);
+    return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + ' and ' + poss(to.name) + ' contact details', tag: 'payroll',
+      text: 'I drafted a reminder to ' + to.name + '. Read it and edit it if you need to. Nothing is sent until you confirm.', sources: [T(t), P(to)],
+      card: { type: 'action', task: t.id, option: o.id, title: 'Send a reminder to ' + to.name, affects: 'Affects ' + poss(subj.name) + ' November pay. ' + (t.risk || ''),
+        before: D.taskStatus(t).word, after: first(to) + ' gets the message by email and in Naya', draftLabel: 'Message to ' + to.name, draft: draft,
+        sources: [T(t)], confirm: 'Send reminder to ' + first(to), busy: 'Sending…', doneVerb: 'Sent', undoText: 'Undone. The reminder to ' + first(to) + ' was withdrawn.',
+        toast: 'Reminder sent to ' + to.name + '. ' + t.title + ' now waits on ' + first(to) + '.' } };
+  };
+  /* hold or pay: changes pay, so the card needs a reason and shows before and after */
+  function payCard(p, want) {
+    var t = taskOf(p), f = first(p), s = D.payOf(p), net = s ? s.net : 0, payday = D.run.paydayLabel;
+    if (!t || !t.blocks) return { reading: 'Reading ' + poss(p.name) + ' November pay', tag: 'payroll', text: poss(p.name) + ' November pay is ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase() + ' and has no open decision. Naya only drafts decisions on open payroll items, so there is nothing to ' + (want === 'hold' ? 'hold' : 'release') + ' here.', sources: [P(p), { label: 'November payslips', go: 'payroll/payslips' }], follow: ['Show ' + poss(f) + ' payslip'] };
+    var o = D.optionsOf(t.id).filter(function (x) { return want === 'hold' ? x.id === 'hold' : x.id === 'pay' || x.id === 'present'; })[0];
+    if (!o) return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll', text: t.title + ' has no ' + (want === 'hold' ? 'hold' : 'pay as usual') + ' choice. The choices are: ' + D.optionsOf(t.id).map(function (x) { return x.label.toLowerCase(); }).join(', or ') + '. Open the task to decide.', sources: [T(t), P(p)], follow: ['Why is ' + f + ' blocked?'] };
+    var d = D.decisionOf(t.id);
+    if (d && d.choice === o.id) return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll', text: 'Already decided: ' + d.status.toLowerCase() + ', by ' + d.by + ', ' + d.at + '. To change it, open the task.', sources: [T(t)], follow: ['What blocks the run?'] };
+    if (D.run.stage !== 'inputs') return lockedAnswer(t);
+    var now = d ? d.status : 'Blocked: ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase();
+    var hold = want === 'hold';
+    return { reading: 'Reading ' + poss(p.name) + ' November payslip and ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll',
+      text: 'This changes ' + poss(f) + ' pay, so it needs your decision and a reason. ' + poss(p.name) + ' November net pay is ' + inr(net) + '. Check what changes below before you confirm.',
+      sources: [T(t), P(p), { label: 'November payslips', go: 'payroll/payslips' }],
+      card: { type: 'action', pay: true, need: 'reason', task: t.id, option: o.id, title: hold ? 'Hold ' + poss(p.name) + ' November pay' : 'Pay ' + p.name + o.label.slice(3),
+        affects: 'Affects ' + p.name + ', ' + (p.position || p.role) + '. Finance sees the decision and your reason on run v' + D.run.version + '.',
+        before: hold ? (d ? now : inr(net) + ' due ' + payday + ' once decided') : now, after: hold ? '₹0 paid ' + payday + ', ' + inr(net) + ' held' : inr(net) + ' paid ' + payday,
+        consequence: o.effect || (f + ' is paid ' + inr(net) + ' on ' + payday + '. ' + (o.note || '')), reasonLabel: hold ? 'Reason for holding pay' : 'Reason for paying as usual',
+        reasonHint: 'Saved with the decision. Finance sees it. You can undo until the run is locked.', sources: [T(t)],
+        confirm: hold ? 'Confirm hold of ' + poss(f) + ' pay' : 'Confirm ' + f + ' is paid', busy: 'Saving…', doneVerb: hold ? 'Held' : 'Decided',
+        undoText: hold ? 'Undone. ' + poss(f) + ' pay is not held.' : 'Undone. ' + poss(f) + ' pay is blocked again.', toast: o.status + ': ' + t.title + '. Logged for Finance.' } };
+  }
+  R.hold = function (p) { return payCard(p, 'hold'); };
+  R.pay = function (p) { return payCard(p, 'pay'); };
+  R.release = function () {
+    var b = D.blockingTasks(), R0 = D.run, left = b.map(function (t) { return D.person[t.person].name + ': ' + t.title + ', due ' + t.due; });
+    if (R0.stage === 'inputs') left.push('Lock run v' + R0.version + ' (you)');
+    if (!R0.approvals[0].done) left.push('Sign off run v' + R0.version + ' (you)');
+    left.push('Approve and release pay (Rohit Sen, Finance)');
+    return { reading: 'Reading the November run and its approvals', tag: 'payroll',
+      text: 'I can’t release pay, approve the run or send the bank file. People do that, so every rupee that moves has a name on it. Here is what still has to happen before pay goes out ' + R0.paydayLabel + '.',
+      sources: [{ label: 'November run, approvals', go: 'payroll' }].concat(b.map(T)),
+      card: { type: 'fail', kind: 'scope', title: 'Naya can’t release pay', what: 'HR (you) resolves the open items, locks the run and signs off. Then Rohit Sen in Finance approves it and releases pay.', notDone: left, open: { label: 'Open Payroll', go: 'payroll' } } };
+  };
+  R.draft = function () {
+    var nov = D.payTotals('2026-11'), b = D.blockingTasks(), leave = D.timeoff.requests.filter(function (r) { return r.status === 'Approved' && r.start.slice(0, 7) === '2026-11'; }).length;
+    var exc = D.payDiffs('2026-10', '2026-11').filter(function (x) { return Math.abs(x.pct) > 10; }).length, t = b[0], p = t && D.person[t.person];
+    var steps = [{ label: 'Read attendance', note: D.company.people + ' people, 1 to 20 Nov' }, { label: 'Apply leave', note: plural(leave, 'approved request') }, { label: 'Compute pay', note: 'Gross, PF, ESI, PT and TDS for ' + nov.people + ' people' }, { label: 'Flag exceptions', note: 'Changes over 10% from October', doneNote: plural(exc, 'change') + ' over 10% from October' }];
+    return { reading: 'Reading attendance, leave and salaries for ' + D.company.people + ' people', tag: 'payroll',
+      text: 'I’m preparing the November draft from attendance, leave and salaries. I stop when a person needs to decide, and nothing is saved to the run until you approve it.',
+      sources: [{ label: 'Attendance import, 23 Nov', go: 'tasks' }, { label: 'Time off requests', go: 'timeoff/requests' }, { label: 'November run', go: 'payroll' }],
+      card: { type: 'run', title: 'Prepare the November payroll draft', meta: 'For ' + D.me.name + ' · nothing changes until a person approves', steps: steps, block: 2,
+        wait: t ? { text: plural(b.length, 'person needs', 'people need') + ' a decision. First: ' + p.name + '. ' + t.why + ' Naya carries on once it is decided.', label: 'Open ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), go: 'task-' + t.id, note: p.name + ' needs a decision', task: t.id } : null,
+        doneText: 'Draft ready: ' + nov.people + ' payslips, ' + plural(exc, 'change') + ' over 10% flagged. Nothing changes until a person approves the run.', open: { label: 'Open the November run', go: 'payroll' } } };
+  };
+  R.export = function () {
+    var n = D.payTotals('2026-11').people;
+    return { reading: 'Reading ' + n + ' November payslips', tag: 'payroll', text: 'I tried to export all ' + n + ' November payslips as one PDF file.', sources: [{ label: 'November payslips', go: 'payroll/payslips' }],
+      card: { type: 'fail', kind: 'retry', title: 'Export of ' + n + ' payslips failed', what: 'The payslip service didn’t answer in time. No file was made and nothing was sent to anyone.', notDone: ['One PDF with ' + n + ' November payslips', 'A download link in Payroll, Payslips'], retryLabel: 'Retry export',
+        retryDone: 'Exported ' + n + ' payslips on the second try. The file is in Payroll, Payslips. Nothing was sent to anyone.' } };
+  };
+  var SUGGEST = ['What blocks the run?', 'What changes from October?', 'Show Kavya’s payslip', 'Who is on leave this week?', 'Who still needs to approve?', 'Prepare the payroll draft', 'Remind Kavya to fix her bank name', 'What is Kavya’s leave balance?'];
+  var HINT = { 'What blocks the run?': 'block open task need decide due late problem issue stuck deadline', 'What changes from October?': 'change october month total cost budget spend gross increase decrease trend headcount', 'Show Kavya’s payslip': 'payslip salary pay net bonus deduction tds pf esi tax ctc', 'Who is on leave this week?': 'leave holiday away absent off vacation sick week team attendance', 'Who still needs to approve?': 'approve approval sign finance manager rohit', 'Prepare the payroll draft': 'prepare draft run compute calculate process', 'Remind Kavya to fix her bank name': 'remind message email send bank name ask', 'What is Kavya’s leave balance?': 'balance days left remaining quota policy' };
+  C.closest = function (q) {
+    var w = String(q || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(function (x) { return x.length > 2; });
+    return SUGGEST.map(function (s, i) { var bag = (s + ' ' + HINT[s]).toLowerCase(); return { s: s, i: i, n: w.filter(function (x) { return bag.indexOf(x) > -1; }).length }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).slice(0, 3).map(function (x) { return x.s; });
+  };
+  R.unknown = function (p, q) {
+    return { reading: 'Searching payroll, people, tasks and time off', tag: p ? 'people' : 'payroll',
+      text: 'I don’t have records for that, so I won’t guess. I can answer from November payroll, open tasks, pay for one person and time off. These are the closest questions I can answer.', sources: [], follow: C.closest(q),
+      card: { type: 'fail', kind: 'scope', badge: ['info', 'No records'], title: 'Hand this to Neha Kulkarni (HR)', what: 'Neha can answer questions that Naya has no records for. She gets your question and this chat.', handTo: 'Neha Kulkarni (HR)',
+        context: ['Your question: “' + q + '”', 'Asked by ' + D.me.name + ', ' + D.me.role + ', ' + D.clock(), 'Naya searched payroll, people, tasks and time off and found no records', 'A link to this chat'] } };
+  };
+  C.reply = function (q) {
+    var m = C.match(q), p = m.person ? D.person[m.person] : null, a = R[m.intent](p, q);
+    a.intent = m.intent; a.person = m.person; a.q = q; a.sources = a.sources || []; a.follow = a.follow || [];
+    return a;
+  };
+  /* a person confirms a card: the same decision path as the task page; returns { error } or { prev } */
+  C.commit = function (card, input) {
+    input = input || {};
+    var r = D.decide(card.task, card.option, { note: String(input.reason || input.text || '').trim() });
+    if (!r.error) card.prev = r.prev;
+    return r;
+  };
+  C.undo = function (card) { var r = D.undoDecision(card.task, card.prev || null); if (!r.error) card.prev = null; return r; };
+  /* the empty state: four prompts that all have scripted answers, about the place chat was opened from */
+  C.starters = function (ctx) {
+    var id = String(ctx || '').replace(/^(task|person)-/, ''), t = /^task-/.test(ctx || '') ? D.task[id] : null, p = t ? D.person[t.person] : /^person-/.test(ctx || '') ? D.person[id] : null;
+    if (p) {
+      var f = first(p), tk = taskOf(p), opts = tk ? D.optionsOf(tk.id) : [], list = [];
+      if (tk && tk.blocks) list.push('Why is ' + f + ' blocked?');
+      list.push('Show ' + poss(f) + ' payslip');
+      if (tk && REMIND_Q[tk.id]) list.push(REMIND_Q[tk.id]);
+      if (opts.some(function (o) { return o.id === 'hold'; })) list.push('Hold ' + poss(f) + ' pay');
+      list.push('What is ' + poss(f) + ' leave balance?', 'Who is on leave this week?', 'What blocks the run?');
+      return { title: 'Ask about ' + p.name, sub: t ? 'From ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + '. Naya reads the records and drafts; you decide.' : 'Naya reads the records and drafts; you decide.', prompts: list.slice(0, 4) };
+    }
+    return { title: 'Ask about November payroll', sub: 'Naya reads the records and drafts; you decide.', prompts: ['What blocks the run?', 'What changes from October?', 'Who is on leave this week?', 'Prepare the payroll draft'] };
+  };
+
+  /* starting threads, in the same message shape as new answers */
+  var seq = 0, naya = function (q) { var a = C.reply(q); seq += 1; return { who: 'naya', id: 'seed' + seq, q: q, intent: a.intent, reading: a.reading, text: a.text, sources: a.sources, follow: [], card: null, state: 'done' }; };
+  var oct = C.answers['What changes from October?'];
+  C.threads = [
+    { id: 't1', title: 'Why is Kavya blocked?', when: '09:12', tag: 'payroll', ctx: 'task-kavya', msgs: [{ who: 'me', text: 'Why is Kavya blocked?' }, naya('Why is Kavya blocked?')] },
+    { id: 't2', title: 'October vs November', when: 'Fri', tag: 'payroll', msgs: [{ who: 'me', text: 'What changes from October?' }, { who: 'naya', id: 'seed-oct', q: 'What changes from October?', intent: 'changes', reading: 'Reading October and November payroll', text: oct.text, sources: [{ label: 'Payroll runs, October and November', go: 'payroll/runs' }, { label: 'Salary register', go: 'reports/salary' }], follow: [], card: null, state: 'done' }] },
+    { id: 't3', title: 'New joiner documents', when: 'Thu', tag: 'people', msgs: [{ who: 'me', text: 'Which new joiners still owe documents?' }, { who: 'naya', id: 'seed-docs', q: 'Which new joiners still owe documents?', intent: 'docs', reading: 'Reading onboarding checklists', text: 'Harsh Iyer hasn’t submitted Form 124 (earlier 12BB). Ishita Rao and Kavya Menon are complete.', sources: [{ label: 'Collect Form 124 from Harsh', go: 'task-form12bb' }, { label: 'Harsh’s profile', go: 'person-harsh' }], follow: [], card: null, state: 'done' }] }
+  ];
+})();

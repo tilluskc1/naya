@@ -497,11 +497,12 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
 
     <div class="stage">
       <div><h3 class="n-section-title" style="color:var(--canvas-ink)">Error and hand-off</h3>
-      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya could not finish. Say what failed in plain words, what was not done, and offer Retry or a hand-off to a named person, showing the context they will get. Keyboard: Retry, then Hand to; after either, focus moves to the result.</p></div>
+      <p style="color:var(--canvas-ink-soft);max-width:68ch">When to use: Naya could not finish. Say what failed in plain words, what was not done, and offer Retry or a hand-off to a named person, showing the context they will get. When Naya has no records for a question, use the scope kind with the No records badge and a hand-off, never an invented answer. Keyboard: Retry, then Hand to; after either, focus moves to the result.</p></div>
       <div class="cols2" style="align-items:start">
         <script type="application/json" data-agent="fail">{"kind":"retry","title":"Naya couldn't send the reminder to Rohit Sen","what":"The mail service didn't answer at 6:32 pm, so the reminder is still a draft.","notDone":["Reminder to Rohit Sen not sent","Claim EXP-221 still waiting for approval"],"handTo":{"name":"Neha Kulkarni"},"context":["Your question: why is Pooja's pay lower?","Naya's draft reminder to Rohit Sen","Claim EXP-221 and Pooja's October payslip"],"retryLabel":"Retry sending","retryDone":"Sent to Rohit Sen on the second try."}</script>
         <script type="application/json" data-agent="fail">{"kind":"permission","title":"Naya couldn't read salary revisions","what":"You don't have access to salary revisions, so Naya can't compare Dev Shah's pay with April.","notDone":["Pay comparison for Dev Shah"],"handTo":{"name":"Neha Kulkarni"},"context":["Your question: why did Dev Shah's pay change?","Dev Shah's November draft payslip"]}</script>
         <script type="application/json" data-agent="fail">{"kind":"scope","title":"Naya can't release pay","what":"Naya can't release pay. Open the run to approve it.","notDone":["November pay not released"],"open":{"label":"Open the November run","href":"#h-agent"}}</script>
+        <script type="application/json" data-agent="fail">{"kind":"scope","badge":["info","No records"],"title":"Hand this to Neha Kulkarni (HR)","what":"Naya has no records for notice periods, so it won't guess. Neha gets your question and this chat.","handTo":"Neha Kulkarni (HR)","context":["Your question: what is Tanvi's notice period?","Naya searched payroll, people, tasks and time off and found no records","A link to this chat"]}</script>
       </div>
     </div>
 

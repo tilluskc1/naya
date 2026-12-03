@@ -651,7 +651,7 @@
    NayaAgent.action(el, cfg)       action card (n-action, n-action--pay) -> { set(state) }
    NayaAgent.approval(el, cfg)     approval request (n-approval) -> { set(state) }
    NayaAgent.run(el, cfg)          multi-step job (n-agentrun) -> { step(i, status, note), start(), pause(), resume(), cancel() }
-   NayaAgent.fail(el, cfg)         error and hand-off (n-agentfail--retry|permission|scope)
+   NayaAgent.fail(el, cfg)         error and hand-off (n-agentfail--retry|permission|scope); cfg.badge [tone, word], cfg.state 'handed'|'fixed' + cfg.result, onHand(result), onUndo
    NayaAgent.nudge(el, cfg)        agent-started nudge (n-nudge)
    NayaAgent.log(el, rows)         activity log rows (n-agentlog)
    NayaAgent.sources(list)         source chip HTML;  NayaAgent.init(root) mounts <script type="application/json" data-agent="kind">
@@ -1052,11 +1052,11 @@
   var FAIL_BADGE = { retry: ['danger', 'Failed'], permission: ['warning', 'No access'], scope: ['info', 'Not something Naya does'] };
   function fail(el, c) {
     c = c || {};
-    var kind = c.kind || 'retry', id = uid('fail'), st = { state: 'open', result: '' };
+    var kind = c.kind || 'retry', id = uid('fail'), st = { state: c.state || 'open', result: c.result || '' }; /* c.state 'handed'|'fixed' with c.result re-mounts a finished card */
     var view = shell(el, 'n-agentfail n-agentfail--' + kind, id);
     var hand = c.handTo ? (typeof c.handTo === 'object' ? c.handTo : { name: c.handTo }) : null;
     function html() {
-      var b = FAIL_BADGE[kind], h = '';
+      var b = c.badge || FAIL_BADGE[kind], h = ''; /* c.badge [tone, word] overrides the kind's badge, e.g. ['info', 'No records'] */
       h += '<div class="n-agent-top">' + badge(b[0], b[1]) + byNaya('Naya') + '</div>';
       h += '<h3 class="n-agent-title" id="' + id + '-t" tabindex="-1">' + esc(c.title) + '</h3>';
       if (c.what) h += '<p>' + esc(c.what) + '</p>';
@@ -1080,8 +1080,8 @@
         if (typeof c.onRetry === 'function') c.onRetry(end); else setTimeout(function () { end(true, c.retryDone); }, 900);
       } else if (a === 'hand') {
         st.state = 'handed'; st.result = 'Handed to ' + hand.name + ', ' + clock() + '. ' + first(hand.name) + ' got the context above. Naya won\'t retry this.';
-        render('.n-agent-done [data-na-focus]'); say(el, st.result); if (typeof c.onHand === 'function') c.onHand();
-      } else if (a === 'undo') { st.state = 'open'; render('[data-na="hand"]'); say(el, 'Undone. ' + hand.name + ' won\'t get it.'); }
+        render('.n-agent-done [data-na-focus]'); say(el, st.result); if (typeof c.onHand === 'function') c.onHand(st.result);
+      } else if (a === 'undo') { st.state = 'open'; render('[data-na="hand"]'); say(el, 'Undone. ' + hand.name + ' won\'t get it.'); if (typeof c.onUndo === 'function') c.onUndo(); }
     });
     render();
     return { el: el };
