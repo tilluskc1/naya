@@ -54,7 +54,7 @@
       opt = opt || {};
       return '<header class="top' + (opt.back ? ' top--back' : '') + (opt.greet ? ' top--greet' : '') + '">' +
         (opt.back ? '<button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="back" aria-label="Back">' + icon('back') + '</button>' : '') +
-        '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '</header>';
+        '<h1 class="title" tabindex="-1">' + esc(title) + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h1>' + (opt.end || '') + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button></header>';
     }
     function greet() { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + D.me.name.split(' ')[0]; }
     function updates() { var n = todo().length; return n ? n + (n === 1 ? ' thing needs' : ' things need') + ' you before payday' : 'Nothing needs you. Payroll goes out ' + D.run.paydayShort; }
@@ -62,14 +62,14 @@
       var r = 28, C = 2 * Math.PI * r, left = notReady().length / D.company.people;
       return '<svg class="ring" viewBox="0 0 64 64" role="img" aria-label="' + ready() + ' of ' + D.company.people + ' people ready, ' + notReady().length + ' left"><circle class="ring__ok" cx="32" cy="32" r="' + r + '"/>' +
         (left ? '<circle class="ring__left" cx="32" cy="32" r="' + r + '" stroke-dasharray="' + Math.max(C * left, 3).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 32 32)"/>' : '') +
-        '<text class="ring__s" x="32" y="33" text-anchor="middle">' + ready() + '/' + D.company.people + '</text><text class="ring__sub ring__s" x="32" y="44" text-anchor="middle">' + notReady().length + ' left</text><text class="ring__big" x="32" y="40" text-anchor="middle">' + ready() + '</text></svg>';
+        '<text class="ring__s ring__n" x="32" y="33" text-anchor="middle">' + notReady().length + '</text><text class="ring__sub ring__s" x="32" y="46" text-anchor="middle">left</text><text class="ring__big" x="32" y="40" text-anchor="middle">' + ready() + '</text></svg>';
     }
     function strip(sel, mode) {
       var start = toD('2026-11-23'), html = '';
       for (var i = 0; i < 7; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i); var k = iso(d), isToday = k === D.today, isPay = k === D.run.payday;
-        var lab = DAYS[i] + ' ' + d.getDate() + ' ' + MONTH[d.getMonth()] + (isToday ? ', today' : '') + (isPay ? ', payday' : '') + ((D.agenda[k] || []).length ? ', ' + D.agenda[k].length + ' on the agenda' : '');
-        html += '<li><button type="button" class="day' + (isToday ? ' is-today' : '') + (isPay ? ' is-pay' : '') + '" data-day="' + k + '" aria-label="' + esc(lab) + '"' + (mode === 'select' ? ' aria-pressed="' + (k === sel) + '"' : '') + (isToday ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><b aria-hidden="true">' + d.getDate() + '</b>' + (isToday ? '<em aria-hidden="true">Today</em>' : isPay ? '<em aria-hidden="true">Payday</em>' : '') + '</button></li>';
+        var lab = (isToday ? ', today' : '') + (isPay ? ', payday' : '') + ((D.agenda[k] || []).length ? ', ' + D.agenda[k].length + ' on the agenda' : '');
+        html += '<li><button type="button" class="day' + (isToday ? ' is-today' : '') + (isPay ? ' is-pay' : '') + '" data-day="' + k + '"' + (mode === 'select' ? ' aria-pressed="' + (k === sel) + '"' : '') + (isToday ? ' aria-current="date"' : '') + '><small aria-hidden="true">' + DAYS[i][0] + '</small><span class="sr">' + DAYS[i] + ' </span><b>' + d.getDate() + '</b><span class="sr"> ' + MONTH[d.getMonth()] + esc(lab) + '</span>' + (isToday ? '<em aria-hidden="true">Today</em>' : isPay ? '<em aria-hidden="true">Payday</em>' : '') + '</button></li>';
       }
       return '<ol class="strip" aria-label="This week">' + html + '</ol>';
     }
@@ -90,7 +90,7 @@
       var hero = t ? '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus · 1 of ' + list.length + '</p><h2 id="t-hero-' + uid + '">' + esc(t.hero || t.title) + '</h2>' + cta(esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span>', 'task-' + t.id) + '</article>'
         : '<article class="hero" aria-labelledby="t-hero-' + uid + '"><p class="eyebrow">Today’s focus</p><h2 id="t-hero-' + uid + '">Nothing blocks the run</h2><p class="lede">Every decision is made. Approve the run next.</p>' + cta('Review the run', 'payroll') + '</article>';
       return '<section class="screen screen--today" aria-label="Today">' +
-        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="n-btn n-btn--icon n-btn--glass areas-open" data-act="dialog" data-v="areas" aria-haspopup="dialog" aria-label="All areas">' + icon('grid') + '</button><button type="button" class="n-btn n-btn--icon n-btn--glass me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
+        head(greet(), updates(), { greet: true, end: ring() + '<button type="button" class="n-btn n-btn--icon n-btn--glass me" data-act="appearance" aria-haspopup="dialog" aria-expanded="' + st.ap + '" aria-label="Preferences" title="Preferences">' + icon('settings') + '</button>' }) +
         '<div class="cols tp"><div class="col-main"><div class="stack">' +
           '<button type="button" class="back-card" data-go="payroll"><span>' + esc(D.run.name) + ' · ' + D.run.approvalsDone + ' of ' + D.run.approvals.length + ' approved</span>' + icon('next', 'ic--sm') + '</button>' +
           hero +
@@ -254,7 +254,9 @@
 
     /* ---------- data tables: NayaTable from the library; state lives in st.tb ---------- */
     st.tb = {}; st.tbStatus = st.tbStatus || {};
-    function table(key, cfg) { if (!st.tb[key]) st.tb[key] = NayaTable.state(cfg); cfg.status = st.tbStatus[key] || null; return NayaTable.render(key, cfg, st.tb[key], uid); }
+    /* QA switch: ?tables=loading or ?tables=error puts every table in that state; Try again clears it per table */
+    var QA_TABLES = (typeof location !== 'undefined' && /[?&]tables=(loading|error)\b/.exec(location.search || '') || [])[1] || null;
+    function table(key, cfg) { if (!st.tb[key]) st.tb[key] = NayaTable.state(cfg); cfg.status = (key in st.tbStatus ? st.tbStatus[key] : QA_TABLES) || null; return NayaTable.render(key, cfg, st.tb[key], uid); }
     function tableEvent(e) { var r = NayaTable.handle(e, st.tb); if (!r) return false; if (r.retry) st.tbStatus[r.retry] = null; if (r.toast) toast(r.toast); if (!r.stay) rerender(r.focus); return true; }
 
     /* ---------- dialogs ---------- */
@@ -466,23 +468,30 @@
       else { var f = new Date(c.getFullYear(), c.getMonth(), 1), n = new Date(c.getFullYear(), c.getMonth() + 1, 0).getDate(); for (var j = 1; j <= n; j++) days.push(new Date(c.getFullYear(), c.getMonth(), j)); }
       return days;
     }
-    function evChip(e) { return '<span class="n-ev n-ev--' + e.type + '"><span>' + esc(e.title) + '</span></span>'; }
+    /* time off carries its decision: dashed edge = pending, solid = approved (the hatching stays the time-off mark);
+       a leave that spans days shows on each of them, with a mark where it continues from or into the next day */
+    function evPending(e) { return e.type === 'timeoff' && /pending/.test(e.note || ''); }
+    function evChip(e, k) {
+      var multi = e.end && e.end > e.date, cls = e.type === 'timeoff' ? (evPending(e) ? ' n-ev--pending' : ' n-ev--approved') : '';
+      return '<span class="n-ev n-ev--' + e.type + cls + '"><span>' + (multi && k > e.date ? '‹ ' : '') + esc(e.title) + (multi && k < e.end ? ' ›' : '') + '</span></span>';
+    }
     function dayBtn(d, cls, inner) {
       var k = iso(d), evs = evOn(k), isT = k === D.today, isP = k === D.run.payday;
-      var lab = DAYS[dow(d)] + ' ' + d.getDate() + ' ' + MONTH[d.getMonth()] + (isT ? ', today' : '') + (isP ? ', payday' : '') + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + EVNAME[e.type] + ')'; }).join('; ') : '');
-      return '<button type="button" class="' + cls + (isT ? ' is-today' : '') + (isP ? ' is-pay' : '') + '" data-day="' + k + '" aria-pressed="' + (k === st.calSel) + '" aria-label="' + esc(lab) + '"' + (isT ? ' aria-current="date"' : '') + '>' + inner(d, evs) + '</button>';
+      var lab = DAYS[dow(d)] + ' ' + d.getDate() + ' ' + MONTH[d.getMonth()] + (isT ? ', today' : '') + (isP ? ', payday' : '') + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + EVNAME[e.type] + (e.type === 'timeoff' ? ', ' + (evPending(e) ? 'pending' : 'approved') : '') + (e.end && e.end > e.date ? (k > e.date ? ', continued' : ', continues') : '') + ')'; }).join('; ') : '');
+      /* the name is real content (visually hidden), so it always holds the visible text */
+      return '<button type="button" class="' + cls + (isT ? ' is-today' : '') + (isP ? ' is-pay' : '') + '" data-day="' + k + '" aria-pressed="' + (k === st.calSel) + '"' + (isT ? ' aria-current="date"' : '') + '>' + inner(d, evs) + '<span class="sr">' + esc(lab) + '</span></button>';
     }
     function calBody(days) {
       var web = WEB();
       if (st.calView === 'month') {
         var lead = dow(days[0]), cells = '';
         for (var i = 0; i < lead; i++) cells += '<li aria-hidden="true"></li>';
-        days.forEach(function (d) { cells += '<li>' + dayBtn(d, 'mday', function (dd, evs) { return '<b aria-hidden="true">' + dd.getDate() + '</b>' + (web ? '<span class="mday__evs" aria-hidden="true">' + evs.slice(0, 2).map(evChip).join('') + (evs.length > 2 ? '<span class="more">+' + (evs.length - 2) + ' more</span>' : '') + '</span>' : (evs.length ? '<i aria-hidden="true"></i>' : '')); }) + '</li>'; });
+        days.forEach(function (d) { cells += '<li>' + dayBtn(d, 'mday', function (dd, evs) { return '<b aria-hidden="true">' + dd.getDate() + '</b>' + (web ? '<span class="mday__evs" aria-hidden="true">' + evs.slice(0, 2).map(function (e) { return evChip(e, iso(dd)); }).join('') + (evs.length > 2 ? '<span class="more">+' + (evs.length - 2) + ' more</span>' : '') + '</span>' : (evs.length ? '<i aria-hidden="true"></i>' : '')); }) + '</li>'; });
         return '<div class="month' + (web ? ' month--web' : '') + '"><ol class="month__dow" aria-hidden="true">' + DAYS.map(function (x) { return '<li>' + (web ? x.slice(0, 3) : x[0]) + '</li>'; }).join('') + '</ol><ol class="month__grid" aria-label="' + MONTH[days[0].getMonth()] + ' ' + days[0].getFullYear() + '">' + cells + '</ol></div>';
       }
       if (st.calView === 'week') {
         if (!web) return '<ol class="strip" aria-label="Week">' + days.map(function (d) { return '<li>' + dayBtn(d, 'day', function (dd, evs) { return '<small aria-hidden="true">' + DAYS[dow(dd)][0] + '</small><b aria-hidden="true">' + dd.getDate() + '</b>' + (evs.length ? '<i aria-hidden="true"></i>' : ''); }) + '</li>'; }).join('') + '</ol>';
-        return '<ol class="week" aria-label="Week">' + days.map(function (d) { return '<li>' + dayBtn(d, 'wday', function (dd, evs) { return '<span class="wday__h" aria-hidden="true">' + DAYS[dow(dd)].slice(0, 3) + ' <b>' + dd.getDate() + '</b></span><span class="wday__evs" aria-hidden="true">' + evs.map(evChip).join('') + '</span>'; }) + '</li>'; }).join('') + '</ol>';
+        return '<ol class="week" aria-label="Week">' + days.map(function (d) { return '<li>' + dayBtn(d, 'wday', function (dd, evs) { return '<span class="wday__h" aria-hidden="true">' + DAYS[dow(dd)].slice(0, 3) + ' <b>' + dd.getDate() + '</b></span><span class="wday__evs" aria-hidden="true">' + evs.map(function (e) { return evChip(e, iso(dd)); }).join('') + '</span>'; }) + '</li>'; }).join('') + '</ol>';
       }
       return '';
     }
@@ -490,10 +499,11 @@
       var evs = evOn(k);
       return '<section class="agenda" aria-live="polite" aria-labelledby="ag-' + uid + '"><h2 class="group__h" id="ag-' + uid + '">' + esc(dayLabel(k)) + (k === D.run.payday ? ' · payday' : '') + '</h2>' +
         (evs.length ? '<ul class="n-entries">' + evs.map(function (e) {
-          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="n-entry__t">' + esc(e.title) + '<small class="n-entry__s">' + esc(e.note || '') + '</small></span>';
+          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="n-entry__t">' + esc(e.title) + '<small class="n-entry__s">' + esc(e.note || '') + '</small></span>' + (e.type === 'timeoff' ? badge(evPending(e) ? 'Pending' : 'Approved', evPending(e) ? 'warning' : 'success') : '');
           return '<li>' + (e.go ? '<button type="button" class="n-entry n-entry--agenda" data-go="' + e.go + '">' + inner + '</button>' : e.person ? '<button type="button" class="n-entry n-entry--agenda" data-go="person-' + e.person + '">' + inner + '</button>' : '<div class="n-entry n-entry--agenda n-entry--static">' + inner + '</div>') + '</li>';
         }).join('') + '</ul>' : '<p class="n-empty">Nothing planned.</p>') + '</section>';
     }
+    function calSearch() { return '<label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>'; }
     S.calendar = function () {
       if (st.calTab === 'absence') return '<section class="screen" aria-label="Calendar">' + head('Calendar', 'Absence tracking') + tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'absence', 'Calendar section') + tabpanel('caltab', 'absence', requestsTable('absence')) + '</section>';
       var days = range(), c = toD(st.calSel);
@@ -504,10 +514,10 @@
         tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'calendar', 'Calendar section') + '<div class="tabpanel" ' + panelAttrs('caltab', 'calendar') + '>' +
         '<div class="cal__bar">' + seg('calview', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], st.calView, 'Calendar view') +
           '<span class="cal__nav"><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="n-btn n-btn--secondary" data-act="calnav" data-v="0">Today</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
-          '<label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>' +
-          btn('Advanced filters', 'data-act="calfilters" aria-expanded="' + st.calFilters + '" aria-controls="cf-' + uid + '"', 'glass', 'filter') + '</div>' +
-        (st.calFilters ? '<fieldset class="n-plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
-        legend + (st.calView === 'week' && WEB() /* the week needs the full width to show readable events; the day's agenda follows below */
+          (WEB() ? calSearch() + btn('Advanced filters', 'data-act="calfilters" aria-expanded="' + st.calFilters + '" aria-controls="cf-' + uid + '"', 'glass', 'filter')
+            : btn('Filters' + (st.calQ || Object.keys(st.calOff).some(function (t) { return st.calOff[t]; }) ? ' (on)' : ''), 'data-act="dialog" data-v="calfilt" aria-haspopup="dialog"', 'glass', 'filter')) + '</div>' +
+        (st.calFilters && WEB() ? '<fieldset class="n-plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
+        (WEB() ? legend : '') + ((st.calView === 'week' || st.calView === 'month') && WEB() /* the week and the month need the full width to show readable events; the day's agenda follows below */
           ? calBody(days) + agendaFor(st.calSel)
           : '<div class="cols"><div class="col-main">' + calBody(days) + (st.calView === 'day' ? agendaFor(st.calSel) : '') + '</div><div class="col-side">' + (st.calView === 'day' ? '' : agendaFor(st.calSel)) + '</div></div>') + '</div></section>';
     };
@@ -618,27 +628,60 @@
     function chartFig(key, title, sub) {
       return '<figure class="n-chart" data-chart="' + key + '"><div class="n-chart__head"><div><h3>' + esc(title) + '</h3><p>' + esc(sub) + '</p></div><div class="n-seg" data-view role="group" aria-label="Show ' + esc(title.toLowerCase()) + ' as"><button type="button" data-v="chart" aria-pressed="true">Chart</button><button type="button" data-v="table" aria-pressed="false">Table</button></div></div><div class="n-chart__plot"></div><div data-legend></div></figure>';
     }
+    /* the period drives every figure and chart on the overview: month and last day of it */
+    var REPM = [['2026-08', 'August 2026'], ['2026-09', 'September 2026'], ['2026-10', 'October 2026'], ['2026-11', 'November 2026']];
+    var repMonth = function () { return st.repMonth || '2026-11'; };
+    var repName = function (m) { return REPM.filter(function (x) { return x[0] === m; })[0][1]; };
+    var monthEnd = function (m) { return m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0'); };
+    var prevM = function (m) { var i = REPM.map(function (x) { return x[0]; }).indexOf(m); return i > 0 ? REPM[i - 1][0] : null; };
+    function repFigures(m) {
+      var t = D.payTotals(m), pm = prevM(m), pt = pm ? D.payTotals(pm) : null, end = monthEnd(m);
+      return { t: t, pt: pt, pm: pm,
+        joiners: D.people.filter(function (p) { return p.start && p.start.slice(0, 7) === m; }).length,
+        leaving: D.people.filter(function (p) { return p.lastDay && isoOf(p.lastDay).slice(0, 7) === m; }).length,
+        pending: D.timeoff.requests.filter(function (r) { return r.status === 'Pending' && r.start <= end && r.end >= m + '-01'; }).length,
+        onBooks: D.people.filter(function (p) { return p.start && p.start <= end; }) };
+    }
+    var chgText = function (now, was, unit) { if (was == null) return 'First month shown'; var d = now - was; return d ? (d > 0 ? 'Up ' : 'Down ') + unit(Math.abs(d)) + ' (' + (Math.round(Math.abs(d) / was * 1000) / 10) + '%) from ' + repName(prevM(repMonth())).split(' ')[0] : 'Same as ' + repName(prevM(repMonth())).split(' ')[0]; };
     var CHARTS = {
       dept: function (el) {
-        var by = {}; D.people.forEach(function (p) { by[p.department] = (by[p.department] || 0) + 1; });
+        var by = {}; repFigures(repMonth()).onBooks.forEach(function (p) { by[p.department] = (by[p.department] || 0) + 1; });
         var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a > b ? 1 : -1); });
-        NayaChart.hbar(el, { title: 'Headcount by department', xLabel: 'Department', categories: cats, series: [{ name: 'People', values: cats.map(function (c) { return by[c]; }) }], padL: 96, format: function (v) { return v + (v === 1 ? ' person' : ' people'); }, summary: 'Bar chart. ' + cats[0] + ' is the largest department with ' + by[cats[0]] + ' people.' });
+        NayaChart.hbar(el, { title: 'Headcount by department', xLabel: 'Department', categories: cats, series: [{ name: 'People', values: cats.map(function (c) { return by[c]; }) }], padL: 96, format: function (v) { return v + (v === 1 ? ' person' : ' people'); }, summary: 'Bar chart. ' + (cats.length ? cats[0] + ' is the largest department with ' + by[cats[0]] + ' people.' : 'No one on the books.') });
       },
       net: function (el) {
-        var ms = ['2026-08', '2026-09', '2026-10', '2026-11'], v = ms.map(function (m) { return D.payTotals(m).net; });
-        NayaChart.bar(el, { title: 'Net pay by month', xLabel: 'Month', categories: ms.map(function (m) { return MON[+m.slice(5) - 1]; }), series: [{ name: 'Net pay', values: v }], format: lakhs, tick: function (x) { return String(Math.round(x / 1e4) / 10); }, padL: 40, summary: 'Bar chart. Net pay was ' + lakhs(v[0]) + ' in August and ' + lakhs(v[3]) + ' in November.' });
+        var ms = REPM.map(function (x) { return x[0]; }), v = ms.map(function (m) { return D.payTotals(m).net; });
+        NayaChart.bar(el, { title: 'Net pay by month', xLabel: 'Month', categories: ms.map(function (m, i) { return MON[+m.slice(5) - 1] + ' ' + lakhs(v[i]).replace('₹', '').replace(' L', ''); }), series: [{ name: 'Net pay', values: v }], format: lakhs, tick: function (x) { return String(Math.round(x / 1e4) / 10); }, padL: 40, summary: 'Bar chart, in lakh. Net pay was ' + lakhs(v[0]) + ' in August and ' + lakhs(v[3]) + ' in November.' });
       },
       leave: function (el) {
-        var by = {}; D.timeoff.requests.forEach(function (r) { if (r.status === 'Approved' || r.status === 'Pending') by[typeName(r.type)] = (by[typeName(r.type)] || 0) + r.days; });
+        var m = repMonth(), end = monthEnd(m), by = {}; D.timeoff.requests.forEach(function (r) { if ((r.status === 'Approved' || r.status === 'Pending') && r.start <= end && r.end >= m + '-01') by[typeName(r.type)] = (by[typeName(r.type)] || 0) + r.days; });
         var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a > b ? 1 : -1); });
         NayaChart.hbar(el, { title: 'Leave days by type', xLabel: 'Leave type', categories: cats, series: [{ name: 'Days', values: cats.map(function (c) { return by[c]; }) }], padL: 104, format: function (v) { return v + (v === 1 ? ' day' : ' days'); }, summary: 'Bar chart of approved and pending leave days. ' + (cats.length ? cats[0] + ' has the most, ' + by[cats[0]] + ' days.' : 'No leave booked.') });
       }
     };
+    function repRows() {
+      var m = repMonth(), f = repFigures(m), n = repName(m);
+      return [['People paid, ' + n, f.t.people], ['Gross pay, ' + n, f.t.gross], ['Net pay, ' + n, f.t.net], ['New joiners, ' + n, f.joiners], ['Leaving, ' + n, f.leaving], ['Leave requests pending, ' + n, f.pending]];
+    }
+    function repExport() {
+      var rows = repRows().concat(REPM.map(function (x) { return ['Net pay by month, ' + x[1], D.payTotals(x[0]).net]; })).map(function (r) { return { k: r[0], v: r[1] }; });
+      var cfg = { label: 'Reports overview ' + repMonth(), rows: rows, cols: [{ k: 'k', label: 'Figure' }, { k: 'v', label: 'Value', num: true }] };
+      var out = NayaTable.csv(cfg, NayaTable.state(cfg));
+      var a = document.createElement('a'), url = URL.createObjectURL(new Blob([out.text], { type: 'text/csv;charset=utf-8' }));
+      a.href = url; a.download = out.name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      toast('Exported ' + out.rows + ' figures for ' + repName(repMonth()) + '.');
+    }
     function reportOverview() {
-      var R = D.run, j = D.company.newJoiners, k = function (label, value, note) { return '<div class="n-kpi"><span class="n-kpi__label">' + esc(label) + '</span><span class="n-kpi__value">' + esc(value) + '</span><span class="n-kpi__delta">' + esc(note) + '</span></div>'; };
-      return '<h2 class="sr">November at a glance</h2><div class="n-kpis">' + k('People', D.company.people, R.people + ' paid in November') + k('November gross', lakhs(R.gross), inr(R.gross)) + k('November net', lakhs(R.net), inr(R.net)) +
-        k('New joiners in November', j, 'Start date in November') + k('Leaving soon', R.leaving, 'Last day is set') + k('Leave requests pending', pendingLeave(), 'Waiting for a decision') + '</div>' +
-        '<div class="rep-charts">' + chartFig('dept', 'Headcount by department', 'People on the books') + chartFig('net', 'Net pay by month', 'August to November, ₹ lakh') + chartFig('leave', 'Leave days by type', 'Approved and pending requests') + '</div>';
+      var m = repMonth(), n = repName(m), f = repFigures(m), k = function (label, value, note) { return '<div class="n-kpi"><span class="n-kpi__label">' + esc(label) + '</span><span class="n-kpi__value">' + esc(value) + '</span><span class="n-kpi__delta">' + esc(note) + '</span></div>'; };
+      var open = function (id, label) { return '<button type="button" class="linkbtn rep-open" data-act="report" data-v="' + id + '">Open report: ' + label + icon('next', 'ic--sm') + '</button>'; };
+      var nm = f.t.net, was = f.pt ? f.pt.net : null;
+      return '<div class="rep-bar"><label class="rep-period"><span>Period</span><span class="n-select"><select class="n-input" data-act="repmonth">' + REPM.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === m ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' + icon('down', 'ic--sm') + '</span></label>' +
+        btn('Export overview', 'data-act="repexport"', 'glass', 'download') + '</div>' +
+        '<h2 class="sr">' + esc(n) + ' at a glance</h2><div class="n-kpis">' + k('People paid', f.t.people, 'Paid in ' + n.split(' ')[0]) + k('Gross pay', lakhs(f.t.gross), chgText(f.t.gross, f.pt && f.pt.gross, lakhs)) + k('Net pay', lakhs(nm), chgText(nm, was, lakhs)) +
+        k('New joiners', f.joiners, 'Start date in ' + n.split(' ')[0]) + k('Leaving', f.leaving, 'Last day in ' + n.split(' ')[0]) + k('Leave requests pending', f.pending, 'Waiting for a decision') + '</div>' +
+        '<div class="rep-charts"><div class="rep-chart">' + chartFig('dept', 'Headcount by department', 'People on the books at the end of ' + n.split(' ')[0]) + open('headcount', 'Headcount') + '</div>' +
+        '<div class="rep-chart">' + chartFig('net', 'Net pay by month', 'August to November, ₹ lakh. ' + chgText(nm, was, lakhs).replace('First month shown', 'No earlier month to compare')) + open('salary', 'Salary register') + '</div>' +
+        '<div class="rep-chart">' + chartFig('leave', 'Leave days by type', 'Approved and pending requests in ' + n.split(' ')[0]) + open('leave', 'Leave balances') + '</div></div>';
     }
     function reportList() {
       return '<section class="n-plate replist" aria-label="All reports"><ul>' + REPORTS.map(function (r) {
@@ -690,7 +733,7 @@
     }
     S.reports = function () {
       var open = REPORTS.some(function (x) { return x[0] === st.report; }), tab = open ? 'all' : st.repTab;
-      return '<section class="screen" aria-label="Reports">' + head('Reports', D.company.name + ' · November 2026') +
+      return '<section class="screen" aria-label="Reports">' + head('Reports', D.company.name + ' · ' + (tab === 'overview' ? repName(repMonth()) : 'November 2026')) +
         tabs('reptab', [['overview', 'Overview'], ['all', 'All reports']], tab, 'Reports section') +
         tabpanel('reptab', tab, open ? reportView(st.report) : tab === 'all' ? reportList() : reportOverview()) + '</section>';
     };
@@ -726,7 +769,8 @@
     function curPerson() { return person(st.drawer || (st.route.indexOf('person-') === 0 ? st.route.slice(7) : '')); }
     function dlg() {
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
-      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '">' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
+      if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
+      if (d === 'calfilt') return dialog('Filters', '<div class="n-dialog__body">' + calSearch() + '<fieldset class="calfilt"><legend class="group__h">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset></div>', '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--primary" data-act="dclose">Show events</button></div>', 'areas-sheet');
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
         return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
           co.map(function (o) { return field(o.key, o.city + ' office address', 'text', st.dlgVals ? cv[o.key] : o.address, { required: true, error: e[o.key] }); }).join('') + '</div></div>' + formFoot() + '</form>'); }
@@ -750,15 +794,23 @@
 
     /* ---------- render + navigation ---------- */
     var uid = Math.random().toString(36).slice(2, 7), focusNext = false, lastFocus = null;
+    function pageName(name, arg) {
+      if (st.drawer && D.person[st.drawer]) return person(st.drawer).name;
+      if (name === 'task') return D.task[arg] ? D.task[arg].title : 'Tasks';
+      var d = DOCK.concat(MORE).filter(function (x) { return x[0] === name; })[0];
+      return d ? d[1] : 'Today';
+    }
     function render() {
       var parts = st.route.split('-'), name = parts[0], arg = parts.slice(1).join('-');
       if (name === 'person') { if (!st.drawer) st.drawer = arg; st.route = name = 'people'; arg = ''; }
       var body = name === 'task' ? S.task(arg) : (S[name] || S.today)();
-      root.innerHTML = '<div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + body + dock() + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
+      var nav = dock();
+      root.innerHTML = '<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app' + (name === 'chat' ? ' app--chat' : '') + '">' + (WEB() ? nav + body : body + nav) + '</div>' + (st.drawer ? drawer(st.drawer) : '') + dlg() + appearance() ;
       if (window.NayaChart) root.querySelectorAll('[data-chart]').forEach(function (el) { CHARTS[el.getAttribute('data-chart')](el); });
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); if (pt && pa && pt.scrollWidth > pt.clientWidth) pt.scrollLeft = pa.offsetLeft - (pt.clientWidth - pa.offsetWidth) / 2;
       var panel = root.querySelector('[data-ap-panel]'); if (panel && window.NayaAppearance) window.NayaAppearance.mount(panel);
       if (opts.inert) { root.querySelectorAll('button,input,a').forEach(function (b) { b.tabIndex = -1; }); return; }
+      if (opts.hash) document.title = 'Naya · ' + pageName(name, arg);
       var pt = root.querySelector('.ptabs'), pa = pt && pt.querySelector('[aria-selected="true"]'); /* keep the active profile tab in view inside its strip */
       if (pa) { var r1 = pt.getBoundingClientRect(), r2 = pa.getBoundingClientRect(); pt.scrollLeft += r2.left - r1.left - (r1.width - r2.width) / 2; }
       if (focusNext) { focusNext = false; var h = root.querySelector(st.dialog ? '.n-dialog h2' : st.drawer ? '.n-drawer h2' : '.phead__n, .title'); if (h) h.focus({ preventScroll: true }); }
@@ -789,7 +841,8 @@
       if (tableEvent(e)) return;
       var a = t.closest('[data-act]'); if (!a) return;
       var act = a.getAttribute('data-act'), v = a.getAttribute('data-v');
-      if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
+      if (act === 'skip') { var h1 = root.querySelector('.title'); if (h1) h1.focus(); }
+      else if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
       else if (act === 'tasktab') { st.taskTab = v; render(); root.querySelector('[data-v="' + v + '"]').focus(); }
       else if (act === 'calview') { st.calView = v; rerender('[data-act="calview"][data-v="' + v + '"]'); }
       else if (act === 'filter') { st.filter = v; render(); root.querySelector('[data-act="filter"][data-v="' + v + '"]').focus(); }
@@ -824,6 +877,7 @@
       else if (act === 'calnav') { var cd = toD(st.calSel), n = +v; if (!n) cd = toD(D.today); else if (st.calView === 'day') cd.setDate(cd.getDate() + n); else if (st.calView === 'week') cd.setDate(cd.getDate() + 7 * n); else cd = new Date(cd.getFullYear(), cd.getMonth() + n, 1); st.calSel = iso(cd); rerender('[data-act="calnav"][data-v="' + v + '"]'); }
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
       else if (act === 'toreq') { var rq = D.setRequestStatus(v, a.getAttribute('data-s')); D.events.forEach(function (ev) { if (ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start) ev.note = 'Time off, ' + rq.days * 8 + ' hrs'; }); if (rq.status === 'Denied') D.events = D.events.filter(function (ev) { return !(ev.type === 'timeoff' && ev.person === rq.person && ev.date === rq.start); }); render(); toast(rq.status + ': ' + person(rq.person).name + ', ' + typeName(rq.type) + '.'); refocus('[data-tq="requests"]'); }
+      else if (act === 'repexport') { repExport(); }
       else if (act === 'reptab') { st.repTab = v; st.report = null; rerender('[data-act="reptab"][data-v="' + v + '"]'); }
       else if (act === 'report') { var was = st.report; st.report = v || null; st.repTab = 'all'; rerender(v ? '.rep-back' : '[data-act="report"][data-v="' + was + '"]'); }
       else if (act === 'settab') { st.setTab = v; st.setErr = st.setVals = null; rerender('[data-act="settab"][data-v="' + v + '"]'); }
@@ -881,6 +935,7 @@
       if (paydraft(t)) return;
       if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
       else if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
+      else if (t.getAttribute('data-act') === 'repmonth') { st.repMonth = t.value; rerender('[data-act="repmonth"]'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
     root.addEventListener('input', function (e) {
@@ -919,10 +974,18 @@
       document.body.appendChild(host);
       window.NayaUI.init(host);
       var pal = document.getElementById('n-palette');
-      var items = DOCK.concat(MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], go: d[0] }; })
-        .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', go: 'person-' + p.id }; }));
+      var dlgOpen = function (v) { st.dlgFrom = v; st.dialog = v; st.dialogT = null; st.dlgErr = null; st.dlgVals = null; focusNext = true; render(); };
+      var items = [
+        { label: 'Request time off', kind: 'Action', icon: 'leave', group: 'Actions', keywords: 'leave vacation holiday absence apply', act: 'request' },
+        { label: 'Add employee', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'new hire joiner person people create', act: 'addemp' },
+        { label: 'Open the November run', kind: 'Action', icon: 'pay', group: 'Actions', keywords: 'payroll pay approve salary', go: 'payroll' },
+        { label: 'Ask Naya', kind: 'Action', icon: 'chat', group: 'Actions', keywords: 'assistant help question chat', go: 'chat' },
+        { label: 'Add event', kind: 'Action', icon: 'plus', group: 'Actions', keywords: 'calendar meeting schedule', act: 'event' }]
+        .concat(DOCK.concat(MORE).map(function (d) { return { label: d[1], kind: 'Page', icon: d[2], group: 'Pages', keywords: '', go: d[0] }; }))
+        .concat(D.tasks.map(function (t) { return { label: t.title, kind: 'Task · ' + t.due, icon: 'tasks', group: 'Tasks', keywords: (t.app || '') + ' ' + (t.assignee || '') + ' ' + (t.related || ''), go: D.task[t.id] ? 'task-' + t.id : 'tasks' }; }))
+        .concat(D.people.map(function (p) { return { label: p.name, kind: p.position || 'Person', icon: 'user', group: 'People', keywords: [p.department, p.position, p.empNo].join(' '), go: 'person-' + p.id }; }));
       if (pal._setItems) pal._setItems(items);
-      pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); go(ev.detail.go); });
+      pal.addEventListener('n-palette-pick', function (ev) { ev.preventDefault(); if (ev.detail.act) dlgOpen(ev.detail.act); else go(ev.detail.go); });
     }
     render();
     return { go: go, state: st };
