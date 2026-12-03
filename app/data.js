@@ -304,6 +304,16 @@
     var open = D.tasks.filter(function (t) { return t.state === 'todo' && D.isOpen(t.id); }), blocking = D.blockingTasks().length;
     return { people: D.company.people, notReady: blocking, ready: D.company.people - blocking, todo: open.length, blocking: blocking };
   };
+  /* what goes to the bank on payday: the engine's net minus the pay a person put on hold. Held pay stays in the run and waits. */
+  D.runPayable = function () {
+    var ym = D.runs[0].runDate.slice(0, 7), net = D.run.net, held = [];
+    Object.keys(D.decisions).forEach(function (k) {
+      var d = D.decisions[k], t = D.task[k], p = t && D.person[t.person], s = p && d.choice === 'hold' ? D.payOf(p, ym) : null;
+      if (s) held.push({ person: p, amt: s.net });
+    });
+    var h = held.reduce(function (a, x) { return a + x.amt; }, 0);
+    return { net: net, held: held, heldAmt: h, payable: net - h, paid: D.run.people - held.length };
+  };
   D.clock = function (d) { d = d || new Date(); var h = d.getHours(), m = d.getMinutes(); return 'Mon 23 Nov, ' + (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' am' : ' pm'); };
   /* Returns { error } or { prev } (pass prev to undoDecision). */
   D.decide = function (id, choice, o) {
@@ -670,6 +680,8 @@
     var s = ' ' + String(q || '').toLowerCase().replace(/['’]s\b/g, '').replace(/[^a-z\s-]/g, ' ').replace(/\s+/g, ' ') + ' ', hit = null;
     D.people.some(function (p) { if (s.indexOf(' ' + p.name.toLowerCase() + ' ') > -1) hit = p; return !!hit; });
     if (!hit) D.people.some(function (p) { if (s.indexOf(' ' + first(p).toLowerCase() + ' ') > -1) hit = p; return !!hit; });
+    /* a possessive typed without the apostrophe: "kavyas pay" */
+    if (!hit) D.people.some(function (p) { if (s.indexOf(' ' + first(p).toLowerCase() + 's ') > -1) hit = p; return !!hit; });
     return hit;
   }
   C.findPerson = findPerson;
@@ -788,7 +800,7 @@
   };
   /* hold or pay: changes pay, so the card needs a reason and shows before and after */
   function payCard(p, want) {
-    var t = taskOf(p), f = first(p), s = D.payOf(p), net = s ? s.net : 0, payday = D.run.paydayLabel;
+    var t = D.tasks.filter(function (x) { return x.person === p.id && x.blocks && x.state === 'todo'; })[0], f = first(p), s = D.payOf(p), net = s ? s.net : 0, payday = D.run.paydayLabel; /* decided or not: a decision can change until the run is locked */
     if (!t || !t.blocks) return { reading: 'Reading ' + poss(p.name) + ' November pay', tag: 'payroll', text: poss(p.name) + ' November pay is ' + D.payStatusOf(p, D.notReadyIds()).toLowerCase() + ' and has no open decision. Naya only drafts decisions on open payroll items, so there is nothing to ' + (want === 'hold' ? 'hold' : 'release') + ' here.', sources: [P(p), { label: 'November payslips', go: 'payroll/payslips' }], follow: ['Show ' + poss(f) + ' payslip'] };
     var o = D.optionsOf(t.id).filter(function (x) { return want === 'hold' ? x.id === 'hold' : x.id === 'pay' || x.id === 'present'; })[0];
     if (!o) return { reading: 'Reading ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), tag: 'payroll', text: t.title + ' has no ' + (want === 'hold' ? 'hold' : 'pay as usual') + ' choice. The choices are: ' + D.optionsOf(t.id).map(function (x) { return x.label.toLowerCase(); }).join(', or ') + '. Open the task to decide.', sources: [T(t), P(p)], follow: ['Why is ' + f + ' blocked?'] };
@@ -802,7 +814,7 @@
       sources: [T(t), P(p), { label: 'November payslips', go: 'payroll/payslips' }],
       card: { type: 'action', pay: true, need: 'reason', task: t.id, option: o.id, title: hold ? 'Hold ' + poss(p.name) + ' November pay' : 'Pay ' + p.name + o.label.slice(3),
         affects: 'Affects ' + p.name + ', ' + (p.position || p.role) + '. Finance sees the decision and your reason on run v' + D.run.version + '.',
-        before: hold ? (d ? now : inr(net) + ' due ' + payday + ' once decided') : now, after: hold ? '₹0 paid ' + payday + ', ' + inr(net) + ' held' : inr(net) + ' paid ' + payday,
+        before: now, after: hold ? '₹0 paid ' + payday + ', ' + inr(net) + ' held' : inr(net) + ' paid ' + payday,
         consequence: o.effect || (f + ' is paid ' + inr(net) + ' on ' + payday + '. ' + (o.note || '')), reasonLabel: hold ? 'Reason for holding pay' : 'Reason for paying as usual',
         reasonHint: 'Saved with the decision. Finance sees it. You can undo until the run is locked.', sources: [T(t)],
         confirm: hold ? 'Confirm hold of ' + poss(f) + ' pay' : 'Confirm ' + f + ' is paid', busy: 'Saving…', doneVerb: hold ? 'Held' : 'Decided',
@@ -828,7 +840,7 @@
       text: 'I’m preparing the November draft from attendance, leave and salaries. I stop when a person needs to decide, and nothing is saved to the run until you approve it.',
       sources: [{ label: 'Attendance import, 23 Nov', go: 'tasks' }, { label: 'Time off requests', go: 'timeoff/requests' }, { label: 'November run', go: 'payroll' }],
       card: { type: 'run', title: 'Prepare the November payroll draft', meta: 'For ' + D.me.name + ' · nothing changes until a person approves', steps: steps, block: 2,
-        wait: t ? { text: plural(b.length, 'person needs', 'people need') + ' a decision. First: ' + p.name + '. ' + t.why + ' Naya carries on once it is decided.', label: 'Open ' + t.title.charAt(0).toLowerCase() + t.title.slice(1), go: 'task-' + t.id, note: p.name + ' needs a decision', task: t.id } : null,
+        wait: t ? { text: p.name + (b.length > 1 ? ' and ' + (b.length - 1) + (b.length === 2 ? ' other person need' : ' other people need') : ' needs') + ' a decision before pay can be computed. ' + t.why + ' Naya carries on once ' + (b.length > 1 ? 'they are' : 'it is') + ' decided.', label: 'Open task: ' + t.title, go: 'task-' + t.id, note: p.name + ' needs a decision', task: t.id } : null,
         doneText: 'Draft ready: ' + nov.people + ' payslips, ' + plural(exc, 'change') + ' over 10% flagged. Nothing changes until a person approves the run.', open: { label: 'Open the November run', go: 'payroll' } } };
   };
   R.export = function () {
@@ -873,7 +885,7 @@
       if (tk && REMIND_Q[tk.id]) list.push(REMIND_Q[tk.id]);
       if (opts.some(function (o) { return o.id === 'hold'; })) list.push('Hold ' + poss(f) + ' pay');
       list.push('What is ' + poss(f) + ' leave balance?', 'Who is on leave this week?', 'What blocks the run?');
-      return { title: 'Ask about ' + p.name, sub: t ? 'From ' + t.title.charAt(0).toLowerCase() + t.title.slice(1) + '. Naya reads the records and drafts; you decide.' : 'Naya reads the records and drafts; you decide.', prompts: list.slice(0, 4) };
+      return { title: 'Ask about ' + p.name, sub: t ? 'From the task: ' + t.title + '. Naya reads the records and drafts; you decide.' : 'Naya reads the records and drafts; you decide.', prompts: list.slice(0, 4) };
     }
     return { title: 'Ask about November payroll', sub: 'Naya reads the records and drafts; you decide.', prompts: ['What blocks the run?', 'What changes from October?', 'Who is on leave this week?', 'Prepare the payroll draft'] };
   };

@@ -95,3 +95,17 @@ test('decisions on blocking tasks are frozen while the run is locked', () => {
   assert.equal(D.undoDecision('kavya', null).error, 'locked');
   assert.equal(D.decide('december', 'done').prev, null, 'simple tasks still close');
 });
+
+test('pay on hold comes off what goes to the bank, and undo puts it back', () => {
+  const D = load(), kavya = D.payOf(D.person.kavya, '2026-11').net;
+  assert.deepEqual(plain(D.runPayable()).held, []);
+  assert.equal(D.runPayable().payable, D.run.net);
+  const r = D.decide('kavya', 'hold', { at, note: 'Bank name mismatch' });
+  const y = D.runPayable();
+  assert.equal(y.heldAmt, kavya);
+  assert.equal(y.payable, D.run.net - kavya);
+  assert.equal(y.paid, D.run.people - 1);
+  assert.equal(y.held[0].person.name, 'Kavya Menon');
+  D.undoDecision('kavya', r.prev);
+  assert.equal(D.runPayable().payable, D.run.net);
+});

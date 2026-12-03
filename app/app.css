@@ -109,6 +109,20 @@ a.linkbtn{display:inline-flex;align-items:center}
 .composer-wrap{margin-top:auto;display:flex;flex-direction:column;gap:var(--s-2)}
 .lockline{align-self:center;display:flex;align-items:center;justify-content:center;gap:6px;padding:var(--s-1) var(--s-3);border-radius:var(--r-pill);background:var(--frost-bg);font-size:var(--fs-xs);color:var(--text-strong);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
 .lockline--card{align-self:flex-start;justify-content:flex-start;margin-top:var(--s-2);padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--text)}
+/* Ask Naya: answers and agent cards (library n-answer, n-action, n-agentrun, n-agentfail) */
+html:has(.app--chat){scroll-padding-bottom:11.5rem} /* focus and scrolled-to content stay clear of the sticky composer and the dock */
+.chat-a{display:flex;flex-direction:column;gap:var(--s-4);min-width:0}
+.chat-a > .n-bubble{min-width:0}
+[data-follow]:empty,[data-card]:empty{display:none}
+.chat-follow{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.chat-empty__sub{max-width:28rem;color:var(--text);font-size:var(--fs-sm)}
+.composer-wrap{position:sticky;bottom:calc(var(--s-3) + 3.25rem + var(--s-3) + env(safe-area-inset-bottom,0px));z-index:var(--z-sticky,5);padding:var(--s-2);border-radius:var(--r-2xl);background:var(--frost-strong-bg);box-shadow:var(--card-shadow);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)} /* a chrome tray above the phone dock (3.25rem), so the thread scrolls under it */
+.composer-wrap .lockline{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding-top:0;padding-bottom:0}
+.composer-wrap .n-composer{box-shadow:none}
+[data-kb="open"] .composer-wrap{bottom:calc(var(--kb) + var(--s-2))} /* on-screen keyboard: sit on it, hide the dock */
+[data-kb="open"] .app--chat .dock{display:none}
+body:has(.composer-wrap) .n-toasts{bottom:12.5rem} /* toasts sit above the chat composer, not on it */
+.ask-task{align-self:flex-start;gap:var(--s-2)}
 
 /* ---------- people ---------- */
 .searchpill{display:flex;align-items:center;gap:var(--s-2);min-height:3rem;padding:0 var(--s-4);border-radius:var(--r-pill);background:var(--frost-strong-bg);color:var(--text);-webkit-backdrop-filter:var(--panel-blur);backdrop-filter:var(--panel-blur)}
@@ -202,6 +216,10 @@ a.linkbtn{display:inline-flex;align-items:center}
   .col-main,.col-side{display:flex;flex-direction:column;gap:var(--s-5);min-width:0}
   .screen--chat{max-width:48rem}
   .app--chat .screen{min-height:calc(100dvh - var(--s-12))}
+  .composer-wrap{bottom:var(--s-4)}
+  body:has(.composer-wrap) .n-toasts{bottom:8.5rem}
+  .chatgrid > .chatlist{position:sticky;top:var(--s-6)}
+  html:has(.app--chat){scroll-padding-bottom:8rem}
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
   .searchpill{max-width:28rem}
   .pop--ap{top:6rem;right:var(--s-8)}

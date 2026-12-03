@@ -115,7 +115,7 @@
           '<div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="task-' + t.id + '">' + esc(t.cta) + ' <span class="n-btn__meta">· ' + t.mins + ' min</span></button><span class="n-muted">Due ' + esc(t.due) + '</span></div></article>'
         : '<article class="n-evidence" aria-labelledby="tw-f-' + uid + '"><div class="n-evidence__top"><span>Today’s focus</span></div><h3 id="tw-f-' + uid + '">Nothing blocks the run</h3><p>' + esc(runNext()) + '</p><div class="n-evidence__act"><button type="button" class="n-btn n-btn--primary n-btn--lg" data-go="payroll">Open the run</button></div></article>';
       return '<div class="tw">' +
-        '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(D.run.netShort) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
+        '<div class="tw-head"><p class="tw-meta"><span>' + esc(D.todayLabel) + '</span><i aria-hidden="true">•</i><b>Payroll goes out ' + esc(D.run.paydayLabel) + '</b><i aria-hidden="true">•</i><span>Net payable ' + esc(payShort()) + ', ' + esc(D.run.status) + '</span><i aria-hidden="true">•</i><span>Times in IST</span></p>' +
           '<div class="tw-ready"><b>' + ready() + ' of ' + D.company.people + ' ready</b><small>' + (left.length ? '<span class="tw-dot" aria-hidden="true"></span>' + left.length + ' left · ' + esc(names.join(', ')) : 'Everyone is ready') + '</small></div></div>' +
         '<div class="tw-cols"><div class="tw-l">' +
           '<section class="tw-panel tw-run" aria-labelledby="tw-r-' + uid + '"><div class="tw-run__head"><span class="tw-spin" aria-hidden="true"></span><h2 id="tw-r-' + uid + '"><b>' + esc(D.run.name) + '</b><span>' + esc(D.run.netShort) + ' ' + esc(D.run.status) + '</span></h2><span class="tw-run__who">You approve, then ' + esc(D.run.approvals[1].name) + ', ' + esc(D.run.approvals[1].role) + '</span></div>' +
@@ -221,6 +221,13 @@
       if (res && res.error) { toast(res.error === 'blocked' ? 'Resolve the items that block the run first.' : 'That isn’t possible at this stage.'); return; }
       first(to); toast(msg); return e;
     }
+    /* pay on hold stays out of the bank file: say so wherever the run's total is stated */
+    function money(n) { return '₹' + INR.format(n); }
+    function payShort() { return '₹' + (D.runPayable().payable / 1e5).toFixed(1) + ' L'; }
+    function heldLine(cls) {
+      var y = D.runPayable(); if (!y.held.length) return '';
+      return '<p class="' + cls + '">' + esc(money(y.heldAmt)) + ' is on hold for ' + esc(y.held.map(function (x) { return x.person.name; }).join(', ')) + '. ' + esc(money(y.payable)) + ' goes to the bank for ' + y.paid + ' people on ' + esc(D.run.paydayLabel) + '.</p>';
+    }
     function runDialog(d, e) {
       var R = D.run, v = 'run v' + R.version, note = function (label, hint) { var fid = 'f-note-' + uid;
         return '<div class="n-field"><label class="n-label" for="' + fid + '">' + esc(label) + ' <span aria-hidden="true">*</span></label><textarea class="n-input n-textarea" id="' + fid + '" name="note" rows="3" required aria-required="true"' + (e.note ? ' aria-invalid="true" aria-describedby="' + fid + '-e ' + fid + '-h"' : ' aria-describedby="' + fid + '-h"') + '></textarea>' +
@@ -231,7 +238,7 @@
         return dialog(op.verb + '?', '<form data-form="decide" data-id="' + t.id + '" data-o="' + op.id + '" novalidate><div class="n-dialog__body"><div class="n-alert n-alert--warning">' + icon('alert', 'ic--sm') + '<div><b>' + esc(op.effect) + '</b></div></div>' +
           (op.reason ? note('Reason', 'Finance sees this with the hold. You can undo it or change the decision until the run is locked.') : '<p class="dlg-p">This is logged with your name for Finance. You can undo it or change the decision until the run is locked.</p>') + '</div>' + foot(op.verb) + '</form>');
       }
-      if (d === 'lock') return dialog('Lock ' + v + '?', '<form data-form="runact" data-k="lock" novalidate><div class="n-dialog__body"><p class="dlg-p">Locking freezes pay for ' + R.people + ' people at ' + esc(R.netFull) + ' and opens your sign-off. Decisions on tasks can’t change while the run is locked.</p>' +
+      if (d === 'lock') return dialog('Lock ' + v + '?', '<form data-form="runact" data-k="lock" novalidate><div class="n-dialog__body"><p class="dlg-p">Locking freezes pay for ' + R.people + ' people at ' + esc(R.netFull) + ' and opens your sign-off. Decisions on tasks can’t change while the run is locked.</p>' + heldLine('dlg-p') +
         '<p class="dlg-p">When you approve, Rohit Sen in Finance is told and approves next. You can unlock the run until you approve; changes then go into run v' + (R.version + 1) + '.</p></div>' + foot('Lock ' + v) + '</form>');
       if (d === 'unlock') return dialog('Unlock ' + v + '?', '<form data-form="runact" data-k="unlock" novalidate><div class="n-dialog__body"><p class="dlg-p">The run goes back to inputs as run v' + (R.version + 1) + '. Decisions can change again, and you lock and sign off again before Tue 6 pm.</p></div>' + foot('Unlock run') + '</form>');
       if (d === 'withdraw') return dialog('Withdraw your approval?', '<form data-form="runact" data-k="withdraw" novalidate><div class="n-dialog__body"><p class="dlg-p">Run v' + R.version + ' stays locked and waits on you again. Rohit Sen is told and can’t approve until you sign off again.</p></div>' + foot('Withdraw approval') + '</form>');
@@ -244,7 +251,7 @@
        element in chatLive and is moved into the new DOM on re-render, so it never restarts or duplicates. */
     var chatLive = {}, chatSeq = 0;
     function thread() { return st.threads.filter(function (t) { return t.id === st.chatId; })[0]; }
-    function chatBusy() { return (st.chat || []).some(function (m) { return !!chatLive[m.id]; }); }
+    function chatBusy() { return (st.chat || []).some(function (m) { return m.state === 'streaming'; }); }
     function nowShort() { return D.clock().split(', ').pop(); }
     function lastLine(m) {
       if (!m) return 'No messages yet';
@@ -357,14 +364,16 @@
       } else if (c.type === 'fail') {
         NayaAgent.fail(slot, { kind: c.kind, badge: c.badge, title: c.title, what: c.what, notDone: c.notDone, handTo: c.handTo, context: c.context, open: href(c.open), retryLabel: c.retryLabel,
           state: c.done ? (c.kind === 'retry' ? 'fixed' : 'handed') : null, result: c.result,
-          onRetry: function (end) { setTimeout(function () { c.done = true; c.result = c.retryDone; end(true, c.result); chatToastPlain(c.retryDone); }, reduce ? 0 : 900); },
+          onRetry: function (end) { setTimeout(function () { c.done = true; c.result = c.retryDone; end(true, c.result); }, reduce ? 0 : 900); },
           onHand: function (res) { c.done = true; c.result = res; },
           onUndo: function () { c.done = false; c.result = ''; } });
       } else if (c.type === 'run') chatRun(m, slot);
     }
-    function chatToastPlain(msg) { if (window.NayaUI && NayaUI.toast) NayaUI.toast(msg); }
     function chatUndo(m, fromCard) {
-      var c = m.card, r = D.chat.undo(c);
+      var c = m.card, d = D.decisionOf(c.task);
+      if (!fromCard && c.state !== 'done') return; /* already undone on the card */
+      if (!(d && d.choice === c.option)) { c.state = 'draft'; toast('Nothing to undo. This decision has changed since.'); if (st.route === 'chat') render(); return; } /* changed elsewhere: never undo someone else's decision */
+      var r = D.chat.undo(c);
       if (r.error) { c.state = 'done'; toast('The run is locked. Unlock it on Payroll to change this.'); if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] [data-na-focus], .n-composer input'); } return; }
       c.state = 'draft'; c.when = null;
       if (!fromCard) { if (st.route === 'chat') { render(); refocus('[data-card="' + m.id + '"] .n-agent-title, .n-composer input'); } toast(c.undoText); }
@@ -378,7 +387,7 @@
       if (w && w.status === 'waiting' && !D.blockingTasks().length) w.status = 'running'; /* decided elsewhere: carry on */
       var wt = c.wait;
       if (w && w.status === 'waiting' && wt) { var b = D.blockingTasks(), t0 = b[0], p0 = D.person[t0.person]; /* point at the first blocker as it is now */
-        wt.text = b.length + (b.length === 1 ? ' person needs' : ' people need') + ' a decision. First: ' + p0.name + '. ' + t0.why + ' Naya carries on once it is decided.'; wt.label = 'Open ' + t0.title.charAt(0).toLowerCase() + t0.title.slice(1); wt.go = 'task-' + t0.id; wt.note = p0.name + ' needs a decision'; w.note = wt.note; }
+        wt.text = p0.name + (b.length > 1 ? ' and ' + (b.length - 1) + (b.length === 2 ? ' other person need' : ' other people need') : ' needs') + ' a decision before pay can be computed. ' + t0.why + ' Naya carries on once ' + (b.length > 1 ? 'they are' : 'it is') + ' decided.'; wt.label = 'Open task: ' + t0.title; wt.go = 'task-' + t0.id; wt.note = p0.name + ' needs a decision'; w.note = wt.note; }
       var api = NayaAgent.run(slot, { title: c.title, meta: c.meta, state: c.cancelled ? 'cancelled' : null, doneText: c.doneText, open: { label: c.open.label, href: '#' + c.open.go },
         steps: c.steps.map(function (s, i) { return { label: s.label, note: s.note, status: s.status, wait: i === c.block && wt ? { text: wt.text, label: wt.label, href: '#' + wt.go } : null }; }),
         onDecide: function () { chatRef(wt.go); },
@@ -429,7 +438,7 @@
       var due = 'Approval due ' + dayLabel(by.slice(0, 10)) + ', ' + (hr % 12 || 12) + (mm === '00' ? '' : ':' + mm) + (hr < 12 ? ' am' : ' pm') + ' · ' + (left > 1 ? left + ' days left' : left === 1 ? '1 day left' : left === 0 ? 'today' : 'past due');
       var STAGES = ['Inputs', 'Locked', 'Approved', 'Released', 'Paid', 'Published'], cur = R.stages.indexOf(R.stage), a0 = R.approvals[0], ver = 'run v' + R.version;
       var pl = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
-      var hero = '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + pl(R.people, 'person', 'people') + ' · ' + esc(R.paydayLabel) + '</p><p class="total">' + esc(R.netFull) + '</p>' +
+      var hero = '<article class="hero hero--total" aria-label="Payroll total"><p class="eyebrow">Net pay · ' + pl(R.people, 'person', 'people') + ' · ' + esc(R.paydayLabel) + '</p><p class="total">' + esc(R.netFull) + '</p>' + heldLine('runline runline--held') +
         '<p class="runline">' + (change ? (change > 0 ? 'Up ' : 'Down ') + inr(Math.abs(change)) + ' (' + pct + '%) from October' : 'Same as October') + '</p>' +
         '<p class="runline">Gross ' + inr(R.gross) + '</p><p class="runline runline--due">' + esc(due) + '</p>' +
         '<ol class="n-stepper runsteps" style="--n:6" aria-label="Run stages">' + STAGES.map(function (x, i) { return '<li' + (i < cur ? ' class="is-done"' : i === cur ? ' class="is-current" aria-current="step"' : '') + '><b>' + x + '</b>' + (i < cur ? 'Done' : i === cur ? 'Now' : '') + '</li>'; }).join('') + '</ol>' +
@@ -439,7 +448,7 @@
         }).join('') + '</ol><p class="lockline lockline--card">' + icon('lock', 'ic--sm') + 'Naya never releases pay on its own. Rohit Sen in Finance approves second and releases pay.</p></section>' +
         (R.stage === 'inputs' ? '<div class="actions"><button type="button" class="n-btn n-btn--primary n-btn--lg n-btn--block" data-act="dialog" data-v="lock" aria-haspopup="dialog"' + (ok ? '' : ' disabled aria-describedby="why-approve"') + '>Lock ' + ver + '</button>' +
           (ok ? '<p class="reason">Locking freezes pay and opens your sign-off.</p>' : '<p class="reason" id="why-approve">Resolve ' + n + ' ' + (n === 1 ? 'item that blocks' : 'items that block') + ' the run. <button type="button" class="linkbtn" data-act="toblocking">See ' + (n === 1 ? 'it' : 'them') + '</button></p>') + '</div>'
-        : !a0.done ? '<section class="n-plate signoff" aria-labelledby="so-' + uid + '"><h2 class="n-section-title" id="so-' + uid + '" tabindex="-1">Sign off ' + ver + '</h2><div class="n-sign"><dl class="n-dl"><div><dt>Run</dt><dd>PAY-NOV-2026 · v' + R.version + '</dd></div><div><dt>People</dt><dd>' + R.people + '</dd></div><div class="n-total"><dt>Net payable</dt><dd>' + esc(R.netFull) + '</dd></div></dl>' +
+        : !a0.done ? '<section class="n-plate signoff" aria-labelledby="so-' + uid + '"><h2 class="n-section-title" id="so-' + uid + '" tabindex="-1">Sign off ' + ver + '</h2><div class="n-sign"><dl class="n-dl"><div><dt>Run</dt><dd>PAY-NOV-2026 · v' + R.version + '</dd></div><div><dt>People</dt><dd>' + R.people + '</dd></div>' + (function () { var y = D.runPayable(); return y.held.length ? '<div><dt>Net pay</dt><dd>' + esc(R.netFull) + '</dd></div><div><dt>On hold, ' + esc(y.held.map(function (x) { return x.person.name; }).join(', ')) + '</dt><dd>' + esc(money(y.heldAmt)) + '</dd></div>' : ''; })() + '<div class="n-total"><dt>Net payable on ' + esc(R.paydayLabel) + '</dt><dd>' + esc(money(D.runPayable().payable)) + '</dd></div></dl>' +
           '<p class="n-sign__who">' + icon('user', 'ic--sm') + '<span>Signing as <b>' + esc(D.me.name) + '</b>, payroll admin. Naya prepared this run; you didn’t.</span></p>' +
           [['I’ve reviewed the decisions on ' + Object.keys(D.decisions).length + ' items and the change from October.', 'If the run changes after you approve, you approve again.'], ['I’ve checked joiners, leavers and pay on hold.', '']].map(function (x, i) { return '<label class="n-check"><input type="checkbox" data-attest="' + i + '"' + (st.attest[i] ? ' checked' : '') + '><span>' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</span></label>'; }).join('') +
           '<div class="n-btn-group"><button type="button" class="n-btn n-btn--primary" data-act="signoff"' + (st.attest[0] && st.attest[1] ? '' : ' disabled') + ' aria-describedby="so-why-' + uid + '">Approve ' + ver + '</button><button type="button" class="n-btn n-btn--secondary" data-act="dialog" data-v="sendback" aria-haspopup="dialog">Send back with a note</button><button type="button" class="n-btn n-btn--ghost" data-act="dialog" data-v="unlock" aria-haspopup="dialog">Unlock run</button></div>' +
@@ -1105,7 +1114,7 @@
       if (!th) { chatSeq += 1; th = { id: 'tn' + uid + chatSeq, title: 'New chat', when: 'Now', tag: 'payroll', ctx: 'today', msgs: [] }; st.threads.unshift(th); st.chatId = th.id; st.chat = th.msgs; }
       chatStop(); /* one answer at a time: a new question stops the one still streaming */
       var a = D.chat.reply(q);
-      if (!th.msgs.length || th.title === 'New chat') th.title = q.length > 40 ? q.slice(0, 38).replace(/\s+\S*$/, '') + '…' : q;
+      if (!th.msgs.length || th.title === 'New chat') th.title = q.charAt(0).toUpperCase() + (q.length > 40 ? q.slice(1, 38).replace(/\s+\S*$/, '') + '…' : q.slice(1));
       th.when = nowShort(); if (a.tag) th.tag = a.tag;
       st.threads.splice(st.threads.indexOf(th), 1); st.threads.unshift(th);
       chatSeq += 1;
@@ -1282,6 +1291,11 @@
     root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && chatBusy() && e.target.closest && e.target.closest('.chatmain')) { e.preventDefault(); chatStop(); } });
     root.addEventListener('click', function (e) { if (e.defaultPrevented) return; var a = e.target.closest && e.target.closest('.chatmain a[href^="#"]'); if (!a) return; e.preventDefault(); chatRef(a.getAttribute('href').slice(1)); });
     root.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('.n-composer input')) st.chatDraft = e.target.value; });
+    if (window.visualViewport && !mount.kbWired) { /* keyboard-safe composer: --kb is the height the on-screen keyboard covers */
+      mount.kbWired = true;
+      var vv = window.visualViewport, kb = function () { var h = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), de = document.documentElement; if (h > 80) { de.style.setProperty('--kb', h + 'px'); de.setAttribute('data-kb', 'open'); } else { de.style.removeProperty('--kb'); de.removeAttribute('data-kb'); } };
+      vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+    }
     if (window.matchMedia) { var mq = window.matchMedia('(min-width:1024px)'); var onMq = function () { render(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); }
     if (opts.hash) addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== st.route) go(h, true); });
     /* command palette (library n-palette): pages and people, Ctrl/Cmd+K or the sidebar Search button */
