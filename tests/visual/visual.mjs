@@ -26,7 +26,7 @@ const ROUTES = ['today', 'tasks', 'task-kavya', 'calendar', 'chat', 'people', 'p
 /* the other HR areas (app/modules): one hash per screen in golden/pages.json instead of a PNG each */
 const AREAS = ['performance', 'performance-reviews', 'performance-goals', 'performance-ones', 'performance-calibration', 'performance-review-kavya',
   'hiring', 'hiring-jobs', 'hiring-interviews', 'hiring-job-j101', 'hiring-candidate-ishaan-verma', 'onboarding', 'onboarding-offboarding', 'onboarding-plan-kavya', 'onboarding-exit-gaurav-shah', 'documents', 'documents-signatures', 'documents-requests',
-  'documents-templates', 'documents-policies', 'attendance', 'attendance-timesheets', 'attendance-regularisation', 'attendance-shifts',
+  'documents-templates', 'documents-policies', 'documents-doc-d529', 'attendance', 'attendance-timesheets', 'attendance-regularisation', 'attendance-shifts',
   'attendance-reports', 'attendance-policy', 'me', 'me-pay', 'me-timeoff', 'me-attendance', 'me-growth', 'me-documents', 'me-profile'];
 const COMBOS = [
   { look: 'glass', mode: 'light', w: 1440 },

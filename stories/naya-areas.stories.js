@@ -53,3 +53,5 @@ export const EmployeeHome = { name: 'View as employee, home', render: screen('me
 export const EmployeeNoAccess = { name: 'View as employee, no access to Payroll', render: screen('payroll', { persona: 'employee' }) };
 export const ManagerHome = { name: 'View as manager, home', render: screen('me', { persona: 'manager' }) };
 export const ManagerTeam = { name: 'View as manager, team', render: screen('me-team', { persona: 'manager' }) };
+export const ManagerReview = { name: 'View as manager, writes a review', render: screen('me-review-riya-bhat', { persona: 'manager' }) };
+export const EmployeeLetter = { name: 'View as employee, reads a letter to sign', render: screen('me-documents-doc-d30', { persona: 'employee' }) };
