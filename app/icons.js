@@ -48,7 +48,11 @@
     '<symbol id="ni-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>' +
     '<symbol id="ni-grip" viewBox="0 0 24 24"><circle cx="9" cy="6.5" r="1.1"/><circle cx="15" cy="6.5" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="9" cy="17.5" r="1.1"/><circle cx="15" cy="17.5" r="1.1"/></symbol>' +
     '<symbol id="ni-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>' +
+    '<symbol id="ni-bold" viewBox="0 0 24 24"><path d="M7.5 5h5.25a3.5 3.5 0 0 1 0 7H7.5zM7.5 12h6.25a3.5 3.5 0 0 1 0 7H7.5z"/></symbol>' +
+    '<symbol id="ni-italic" viewBox="0 0 24 24"><path d="M10.5 5H18M6 19h7.5M14.25 5l-4.5 14"/></symbol>' +
+    '<symbol id="ni-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1"/></symbol>' +
+    '<symbol id="ni-list-ol" viewBox="0 0 24 24"><path d="M10 6.5h10M10 12h10M10 17.5h10M4 5l1.5-.75V9M3.75 14.25a1.35 1.35 0 0 1 2.5.6c0 1.1-2.5 2-2.5 3.4h2.75"/></symbol>' +
     '</svg>';
-  window.NayaIcons = { names: ["alert", "back", "bell", "calendar", "card", "chat", "check", "chev", "chev-d", "chev-l", "chev-r", "columns", "down", "download", "edit", "file", "filter", "grid", "grip", "info", "leave", "list", "lock", "mail", "mic", "minus", "more", "next", "ok", "pause", "pay", "people", "phone", "play", "plus", "search", "send", "settings", "stop", "tasks", "today", "up", "upload", "user", "x"], mount: function () { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', S); } };
+  window.NayaIcons = { names: ["alert", "back", "bell", "bold", "calendar", "card", "chat", "check", "chev", "chev-d", "chev-l", "chev-r", "columns", "down", "download", "edit", "file", "filter", "grid", "grip", "info", "italic", "leave", "link", "list", "list-ol", "lock", "mail", "mic", "minus", "more", "next", "ok", "pause", "pay", "people", "phone", "play", "plus", "search", "send", "settings", "stop", "tasks", "today", "up", "upload", "user", "x"], mount: function () { if (!document.getElementById('naya-sprite')) document.body.insertAdjacentHTML('afterbegin', S); } };
   if (document.body) window.NayaIcons.mount(); else document.addEventListener('DOMContentLoaded', window.NayaIcons.mount);
 })();

@@ -43,7 +43,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
   <header class="lib-hero">
     <h1>Component library<span>Naya v1.4 · release candidate · 3 Dec 2026</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
-    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perf">Performance and recruiting</a></nav>
+    <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perfrec">Reviews and hiring</a><a href="#perf">Review and hiring variants</a></nav>
   </header>
 </div>
 <main class="lib">
@@ -522,7 +522,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
        Needs part.css + part.js, and the two icons in icons.txt (ni-grip, ni-minus).
        The <script> at the end mounts the data-driven demos after the page's own init. -->
   <section class="sec" id="perf" aria-labelledby="h-perf">
-    <h2 id="h-perf">Performance and recruiting</h2>
+    <h2 id="h-perf">Reviews and hiring: variants</h2>
     <p>Variants of existing parts for reviews, goals, 1:1s and hiring. Same anatomy as their base parts, solid plates for data, 44px controls.</p>
 
     <!-- 1. multi-select people picker -->
@@ -771,6 +771,199 @@ document.addEventListener('DOMContentLoaded', function () {
   NayaComments(document.getElementById('l4-cm-empty'), { label: 'Comments on Karthik Ghosh', me: 'Ananya Shah', people: people, comments: [] });
 });
 </script>
+
+  <!-- ============ PERFORMANCE AND RECRUITING (L3, 3 Dec 2026) ============
+       Insert into app/library.html after the HR patterns section; add <a href="#perfrec">Performance and recruiting</a> to .lib-toc.
+       The script at the end runs on DOMContentLoaded, so it works after components.js loads at the end of the page. -->
+  <section class="sec" id="perfrec" aria-labelledby="h-pr">
+    <h2 id="h-pr">Reviews and hiring: new parts</h2>
+    <p>Parts for reviews, goals, 1:1s, calibration and hiring. Every move by drag also works with the keyboard and with a Move to menu. Names, dates and scores are fictional.</p>
+
+    <!-- rating scale -->
+    <div class="demo">
+      <h3>Rating scale (n-rating)</h3>
+      <p class="n-muted">When to use: score one review question. Native radios: Tab into the group, arrow keys change the score. Every option is a 44px target.</p>
+      <div class="cols2">
+        <fieldset class="n-rating" aria-describedby="rt-delivery-hint">
+          <legend>Delivery: ships work that meets the bar</legend>
+          <p class="n-hint" id="rt-delivery-hint">Numeric, 1 to 5. 1 is well below expectations, 5 is well above.</p>
+          <div class="n-rating__track">
+            <div class="n-rating__scale"><label class="n-rating__opt"><input type="radio" name="rt-delivery" value="1"><span>1</span><span class="sr">, well below expectations</span></label><label class="n-rating__opt"><input type="radio" name="rt-delivery" value="2"><span>2</span></label><label class="n-rating__opt"><input type="radio" name="rt-delivery" value="3"><span>3</span></label><label class="n-rating__opt"><input type="radio" name="rt-delivery" value="4" checked><span>4</span></label><label class="n-rating__opt"><input type="radio" name="rt-delivery" value="5"><span>5</span><span class="sr">, well above expectations</span></label></div>
+            <div class="n-rating__ends" aria-hidden="true"><span>Well below</span><span>Well above</span></div>
+          </div>
+          <label class="n-check n-rating__na"><input type="checkbox" data-na>Not applicable this cycle</label>
+          <div class="n-field n-rating__comment"><label class="n-label" for="rt-delivery-c">Comment <span class="n-opt">(optional)</span></label><textarea class="n-textarea" id="rt-delivery-c" rows="3">Shipped the attendance import two weeks early and wrote the runbook.</textarea></div>
+        </fieldset>
+
+        <fieldset class="n-rating" aria-describedby="rt-growth-hint">
+          <legend>I get the feedback I need to grow</legend>
+          <p class="n-hint" id="rt-growth-hint">Numeric, 1 to 7, for pulse and upward feedback.</p>
+          <div class="n-rating__track">
+            <div class="n-rating__scale"><label class="n-rating__opt"><input type="radio" name="rt-growth" value="1"><span>1</span><span class="sr">, strongly disagree</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="2"><span>2</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="3"><span>3</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="4"><span>4</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="5"><span>5</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="6"><span>6</span></label><label class="n-rating__opt"><input type="radio" name="rt-growth" value="7"><span>7</span><span class="sr">, strongly agree</span></label></div>
+            <div class="n-rating__ends" aria-hidden="true"><span>Strongly disagree</span><span>Strongly agree</span></div>
+          </div>
+        </fieldset>
+      </div>
+
+      <fieldset class="n-rating n-rating--desc">
+        <legend>Overall rating for Pooja Nair</legend>
+        <div class="n-rating__track">
+          <div class="n-rating__scale">
+            <label class="n-rating__opt"><input type="radio" name="rt-overall" value="1"><b>1</b><span>Well below expectations</span></label>
+            <label class="n-rating__opt"><input type="radio" name="rt-overall" value="2"><b>2</b><span>Below expectations</span></label>
+            <label class="n-rating__opt"><input type="radio" name="rt-overall" value="3" checked><b>3</b><span>Meets expectations</span></label>
+            <label class="n-rating__opt"><input type="radio" name="rt-overall" value="4"><b>4</b><span>Exceeds expectations</span></label>
+            <label class="n-rating__opt"><input type="radio" name="rt-overall" value="5"><b>5</b><span>Well above expectations</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="cols2">
+        <fieldset class="n-rating n-rating--light" aria-describedby="rt-goal-hint">
+          <legend>Goal status: payroll errors under 0.5% by March</legend>
+          <p class="n-hint" id="rt-goal-hint">Traffic light. The word is always shown, so colour is never the only signal.</p>
+          <div class="n-rating__track">
+            <div class="n-rating__scale">
+              <label class="n-rating__opt" data-tone="danger"><input type="radio" name="rt-goal" value="off"><span>Off track</span><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-check"/></svg></label>
+              <label class="n-rating__opt" data-tone="warning"><input type="radio" name="rt-goal" value="risk"><span>At risk</span><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-check"/></svg></label>
+              <label class="n-rating__opt" data-tone="success"><input type="radio" name="rt-goal" value="on" checked><span>On track</span><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-check"/></svg></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="n-rating is-error" id="rt-own" aria-describedby="rt-own-err">
+          <legend>Ownership: follows through without reminders <span class="n-req" aria-hidden="true">*</span></legend>
+          <div class="n-rating__track">
+            <div class="n-rating__scale"><label class="n-rating__opt"><input type="radio" name="rt-own" value="1"><span>1</span><span class="sr">, well below expectations</span></label><label class="n-rating__opt"><input type="radio" name="rt-own" value="2"><span>2</span></label><label class="n-rating__opt"><input type="radio" name="rt-own" value="3"><span>3</span></label><label class="n-rating__opt"><input type="radio" name="rt-own" value="4"><span>4</span></label><label class="n-rating__opt"><input type="radio" name="rt-own" value="5"><span>5</span><span class="sr">, well above expectations</span></label></div>
+          </div>
+          <p class="n-error" id="rt-own-err" data-rating-error><svg class="ic ic--sm" aria-hidden="true"><use href="#ni-alert"/></svg>Pick a score, or mark it Not applicable.</p>
+          <label class="n-check n-rating__na"><input type="checkbox" data-na>Not applicable this cycle</label>
+          <div><button type="button" class="n-btn n-btn--secondary" data-rating-submit="rt-own">Save this answer</button></div>
+        </fieldset>
+      </div>
+
+      <h3>Read only: a submitted score</h3>
+      <div class="n-stack">
+        <div class="n-rating n-rating--read"><span class="n-rating__name">Delivery</span><span class="n-rating__pips" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i></i></span><b>4 of 5</b><span>Exceeds expectations</span><small>Rahul Iyer, manager · submitted 20 Nov</small></div>
+        <div class="n-rating n-rating--read"><span class="n-rating__name">Goal status</span><span class="n-badge n-badge--warning">At risk</span><small>Pooja Nair, self check-in · 18 Nov</small></div>
+        <div class="n-rating n-rating--read"><span class="n-rating__name">Collaboration</span><b>Not applicable</b><small>Rahul Iyer: joined the team in October</small></div>
+      </div>
+    </div>
+
+    <!-- rich text editor -->
+    <div class="demo">
+      <h3>Rich text editor (NayaEditor)</h3>
+      <p class="n-muted">When to use: long answers in reviews, interview feedback and offer notes. Bold, italic, lists and links only; pasted text arrives as plain text. Ctrl or Cmd + B, I and K. Arrow keys move along the toolbar.</p>
+      <div class="cols2">
+        <div class="n-field"><span class="n-label" id="pr-ed1-l">What went well this cycle?</span><div id="pr-ed1"></div></div>
+        <div class="n-field"><span class="n-label" id="pr-ed2-l">Interview feedback: Asha Rao</span><div id="pr-ed2"></div></div>
+        <div class="n-field"><span class="n-label" id="pr-ed3-l">Manager summary</span><span class="n-hint">Read only. Submitted by Rahul Iyer on 20 Nov.</span><div id="pr-ed3"></div></div>
+        <div class="n-field"><span class="n-label" id="pr-ed4-l">What would you change about how we run payroll? <span class="n-req" aria-hidden="true">*</span></span><div id="pr-ed4"></div></div>
+      </div>
+    </div>
+
+    <!-- kanban board -->
+    <div class="demo">
+      <h3>Kanban board (NayaBoard)</h3>
+      <p class="n-muted">When to use: candidates or tasks moving through stages. Drag with a mouse, or with a finger on the grip; Space, arrows and Space with the keyboard; or the Move to menu on each card. A stage can refuse a move and say why.</p>
+      <div id="pr-board"></div>
+    </div>
+
+    <!-- 9-box -->
+    <div class="demo">
+      <h3>9-box calibration (NayaNineBox)</h3>
+      <p class="n-muted">When to use: calibration meetings, performance against potential. Each box shows its count, its share and the target. Switch to List for a sortable table; phones open in List.</p>
+      <div id="pr-ninebox"></div>
+    </div>
+
+    <!-- time grid -->
+    <div class="demo">
+      <h3>Time grid: week (NayaTimeGrid)</h3>
+      <p class="n-muted">When to use: a person's or panel's week. Events use the calendar event colours; time off is hatched. Phones show one day with a day switcher.</p>
+      <div id="pr-week"></div>
+    </div>
+    <div class="demo">
+      <h3>Time grid: pick interview slots</h3>
+      <p class="n-muted">When to use: offer a candidate times the whole panel is free. Busy time is hatched and says Busy. Pick one or several, then send.</p>
+      <div id="pr-slots"></div>
+    </div>
+  </section>
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    NayaRating.init();
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rating-submit]'); if (!b) return;
+      if (NayaRating.validate(document.getElementById(b.getAttribute('data-rating-submit')))) NayaUI.toast('Answer saved');
+    });
+
+    /* editors */
+    NayaEditor(document.getElementById('pr-ed1'), { labelledby: 'pr-ed1-l', limit: 300, placeholder: 'Write about outcomes, not effort.',
+      value: '<p>Led the <b>November payroll run</b> with no late payslips. Three things went well:</p><ul><li>Attendance import ran two weeks early</li><li>Bank name checks fell from 9 to 2</li><li>Wrote the payroll runbook</li></ul>',
+      saved: '6:12 pm', onSave: function (html, done) { setTimeout(function () { done(true); }, 600); } });
+    var tries = 0;
+    NayaEditor(document.getElementById('pr-ed2'), { labelledby: 'pr-ed2-l', count: 'chars', limit: 1200, placeholder: 'What did you see? Quote examples.',
+      value: '<p><b>System design:</b> clear trade-offs, asked about load before drawing boxes.</p>',
+      onSave: function (html, done) { tries++; setTimeout(function () { done(tries > 1); }, 600); } });
+    NayaEditor(document.getElementById('pr-ed3'), { labelledby: 'pr-ed3-l', readOnly: true,
+      value: '<p>Pooja kept the run on time while onboarding two new joiners. <em>Next cycle:</em> hand the bank file checks to Aarav and spend the time on the PF reconciliation.</p>' });
+    var ed4 = NayaEditor(document.getElementById('pr-ed4'), { labelledby: 'pr-ed4-l', placeholder: 'At least 20 words.', value: '<p>Fewer manual bank checks.</p>',
+      onInput: function (api) { var n = api.count(); if (n >= 20) api.setError(''); } });
+    ed4.setError('Write at least 20 words. You have 4.');
+
+    /* board */
+    var c = function (id, name, role, tag, tone, days, extra) { var o = { id: id, name: name, role: role, tag: tag, tone: tone, days: days }; for (var k in extra || {}) o[k] = extra[k]; return o; };
+    NayaBoard(document.getElementById('pr-board'), {
+      label: 'Hiring pipeline: Senior engineer, REQ-014', noun: ['candidate', 'candidates'],
+      columns: [
+        { id: 'applied', title: 'Applied', cards: [c('asha', 'Asha Rao', '7 years · React, Go', 'Referral', 'info', 3), c('vivek', 'Vivek Menon', '5 years · Java', 'Careers page', 'plain', 12), c('sana', 'Sana Qureshi', '9 years · Payments', 'Agency', 'plain', 1), c('arun', 'Arun Pillai', '6 years · Python', 'Careers page', 'plain', 4), c('lata', 'Lata Bose', '4 years · Go', 'Referral', 'info', 2)] },
+        { id: 'screen', title: 'Screening', cards: [c('ravi', 'Ravi Kumar', '8 years · Platform', 'Agency', 'plain', 5), c('nidhi', 'Nidhi Jain', '6 years · Data', 'Careers page', 'plain', 2), c('omar', 'Omar Farooq', '7 years · Mobile', 'Referral', 'info', 6)] },
+        { id: 'interview', title: 'Interview', note: 'Panel of 3', cards: [c('meghna', 'Meghna Iyer', '10 years · Infra', 'Referral', 'info', 4), c('tarun', 'Tarun Gupta', '6 years · Backend', 'Careers page', 'plain', 11), c('zoya', 'Zoya Khan', '8 years · Security', 'Agency', 'plain', 3)] },
+        { id: 'offer', title: 'Offer', cards: [c('neel', 'Neel Joshi', '9 years · Backend', 'Offer sent 20 Nov', 'warning', 3)] },
+        { id: 'hired', title: 'Hired', empty: 'No one hired yet. A candidate moves here once their offer letter is signed.', cards: [] }
+      ],
+      onMove: function (card, from, to) { if (to.id === 'hired' && !card.signed) return card.name + ' can’t move to Hired until the offer letter is signed.'; },
+      onOpen: function (card) { NayaUI.toast('Opening ' + card.name + '’s application'); }
+    });
+
+    /* 9-box */
+    var ppl = [['p1','Pooja Nair','Engineer',3,3,1],['p2','Dev Shah','Engineer',2,2],['p3','Rahul Iyer','Engineering manager',3,2],['p4','Karthik Reddy','Senior engineer',3,3],['p5','Ishita Das','Engineer',2,3],['p6','Kunal Patil','Engineer',2,2],['p7','Riya Ghosh','QA engineer',1,2],['p8','Harsh Joshi','Engineer',2,1],['p9','Tanvi Rao','Senior engineer',3,1],['p10','Aman Sheikh','Engineer',1,1],['p11','Nisha Menon','Engineer',2,2],['p12','Varun Kulkarni','SRE',3,2],['p13','Ananya Iyer','Engineer',1,3],['p14','Siddharth Shah','Engineer',2,2],['p15','Divya Patil','Designer',2,3],['p16','Arjun Das','Engineer',3,3],['p17','Meera Reddy','Engineer',2,1],['p18','Imran Ghosh','Engineer',2,2]]
+      .map(function (x) { return { id: x[0], name: x[1], role: x[2], perf: x[3], pot: x[4], final: !!x[5] }; });
+    NayaNineBox(document.getElementById('pr-ninebox'), {
+      title: 'Engineering calibration, H2 2026', note: '18 people. Starting point: manager ratings. Every move is recorded in the calibration log.', label: 'Engineering calibration',
+      people: ppl, targets: { '3-3': 10, '1-1': 10 },
+      onMove: function (p) { if (p.final) return p.name + '’s rating is final. Reopen the review to change it.'; }
+    });
+
+    /* time grid: week */
+    NayaTimeGrid(document.getElementById('pr-week'), {
+      label: 'Rahul Iyer’s week', date: '2026-11-23', view: 'week', days: 5, start: 8, end: 19, now: '2026-11-23T14:20',
+      events: [
+        { date: '2026-11-23', start: '11:00', end: '12:00', title: '1:1 Pooja Nair', type: 'event', note: 'Goals check-in' },
+        { date: '2026-11-23', start: '15:00', end: '15:45', title: 'Interview: Asha Rao', type: 'task', note: 'System design, panel of 3' },
+        { date: '2026-11-23', start: '15:30', end: '16:30', title: 'Calibration prep', type: 'event' },
+        { date: '2026-11-24', start: '09:30', end: '10:00', title: 'Approve November run', type: 'payroll', note: 'Due 6 pm, you then Rohit Sen' },
+        { date: '2026-11-24', start: '14:00', end: '15:00', title: 'Panel: Ravi Kumar', type: 'task' },
+        { date: '2026-11-25', start: '10:00', end: '11:30', title: 'Engineering calibration', type: 'event', note: '18 people' },
+        { date: '2026-11-26', start: '12:30', end: '13:30', title: 'Team lunch', type: 'event' },
+        { date: '2026-11-27', start: '16:00', end: '16:30', title: 'Offer call: Neel Joshi', type: 'task' },
+        { date: '2026-11-24', until: '2026-11-27', allDay: true, title: 'Meera Das, earned leave', type: 'timeoff' },
+        { date: '2026-11-25', allDay: true, title: 'Payday', type: 'payroll' },
+        { date: '2026-11-26', allDay: true, title: 'Divya Rao’s birthday', type: 'birthday' }
+      ],
+      onSlot: function (s) { NayaUI.toast('New event on ' + s.label); }
+    });
+
+    /* time grid: slot picker */
+    var S = function (d, a, b) { return { date: '2026-11-' + d, start: a, end: b }; };
+    NayaTimeGrid(document.getElementById('pr-slots'), {
+      label: 'Interview slots for Asha Rao', mode: 'pick', multiple: true, date: '2026-11-24', days: 5, start: 9, end: 18, today: '2026-11-23',
+      slots: [S(24, '10:00', '10:45'), S(24, '15:00', '15:45'), S(24, '16:00', '16:45'), S(25, '11:00', '11:45'), S(25, '14:00', '14:45'), S(26, '09:30', '10:15'), S(26, '11:30', '12:15'), S(27, '10:00', '10:45'), S(27, '15:00', '15:45')],
+      busy: [{ date: '2026-11-23', start: '09:00', end: '18:00', label: 'Rahul on leave' }, { date: '2026-11-24', start: '11:00', end: '14:30', label: 'Panel' }, { date: '2026-11-25', start: '10:00', end: '11:00' }, { date: '2026-11-26', start: '13:00', end: '16:00', label: 'Panel' }, { date: '2026-11-27', start: '12:00', end: '13:00' }],
+      sendLabel: function (n) { return n ? 'Send ' + n + (n === 1 ? ' slot' : ' slots') + ' to Asha Rao' : 'Pick a slot to send'; },
+      onSend: function (list) { NayaUI.toast('Sent ' + list.length + (list.length === 1 ? ' slot' : ' slots') + ' to Asha Rao. The panel gets the invite once she picks one.'); }
+    });
+  });
+  </script>
 </main>
 
 <!-- overlays -->
