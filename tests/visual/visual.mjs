@@ -25,7 +25,7 @@ const GOLD = path.join(here, 'golden'), OUT = path.join(here, 'out');
 const ROUTES = ['today', 'tasks', 'task-kavya', 'calendar', 'chat', 'people', 'person-pooja', 'payroll', 'timeoff', 'reports', 'settings'];
 /* the other HR areas (app/modules): one hash per screen in golden/pages.json instead of a PNG each */
 const AREAS = ['performance', 'performance-reviews', 'performance-goals', 'performance-ones', 'performance-calibration', 'performance-review-kavya',
-  'hiring', 'hiring-jobs', 'hiring-interviews', 'hiring-job-j101', 'hiring-candidate-ishaan-verma', 'onboarding', 'onboarding-offboarding', 'documents', 'documents-signatures', 'documents-requests',
+  'hiring', 'hiring-jobs', 'hiring-interviews', 'hiring-job-j101', 'hiring-candidate-ishaan-verma', 'onboarding', 'onboarding-offboarding', 'onboarding-plan-kavya', 'onboarding-exit-gaurav-shah', 'documents', 'documents-signatures', 'documents-requests',
   'documents-templates', 'documents-policies', 'attendance', 'attendance-timesheets', 'attendance-regularisation', 'attendance-shifts',
   'attendance-reports', 'attendance-policy'];
 const COMBOS = [
