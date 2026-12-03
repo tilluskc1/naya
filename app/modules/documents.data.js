@@ -58,9 +58,12 @@
   };
   var UPLOADS = { aadhaar: 1, bank: 1, form124: 1, pan: 1, address: 1, education: 1, medical: 1 };
   var CERT = 'Issued by the company';
+  /* the HR person who signs for the company: the signed-in HR user, or another HR person when the letter is for that user */
+  var HR_ALT = 'meera-das';
+  function hrSignerFor(key) { var name = X.personName(key).replace(' (joining)', ''); return name === ME() && D.person && D.person[HR_ALT] ? D.person[HR_ALT].name : ME(); }
   function signersFor(key, kind, who) { /* who: 'both' | 'hr' | 'employee' */
     var name = X.personName(key).replace(' (joining)', ''), out = [];
-    if (who === 'both' || who === 'hr') out.push({ name: ME(), role: 'HR, for Meridian India', status: 'queued' });
+    if (who === 'both' || who === 'hr') out.push({ name: hrSignerFor(key), role: 'HR, for Meridian India', status: 'queued' });
     if (who === 'both' || who === 'employee') out.push({ name: name, role: 'Employee', status: 'queued' });
     return out;
   }
@@ -93,7 +96,7 @@
     if (kind === 'offer' || kind === 'appointment') it.signers = signersFor(key, kind, 'both');
     else if (kind === 'pf') it.signers = signersFor(key, kind, 'employee');
     if (it.signers.length) {
-      if (base === 'Signed') { signedBoth(it, d.date); hist(it, ME(), 'Issued for signature', addDays(d.date, -1)); if (it.signers.length > 1) hist(it, ME(), 'Signed for the company', d.date); hist(it, emp, 'Signed', d.date); }
+      if (base === 'Signed') { signedBoth(it, d.date); hist(it, ME(), 'Issued for signature', addDays(d.date, -1)); if (it.signers.length > 1) hist(it, it.signers[0].name, 'Signed for the company', d.date); hist(it, emp, 'Signed', d.date); }
       else { hist(it, ME(), 'Issued for signature', d.date); }
       settle(it);
     } else if (base === 'Verified') { hist(it, emp, 'Uploaded', d.date); hist(it, ME(), 'Checked and marked verified', d.date); }
@@ -166,8 +169,11 @@
       var t = typeOf(typeId), doc = docFor(key, t), r = { id: 'r' + (++S.rseq), person: key, type: t.id, typeLabel: t.label, docId: doc.id, due: due, message: msg, status: status, reason: '', createdAt: addDays(D.today, -5), by: ME(), resolvedAt: null };
       S.requests.push(r); if (status === 'Requested') doc.requestId = r.id; return r;
     };
-    mk('kavya', 'bank', '2026-11-27', 'Requested', 'Hi Kavya, the name on your bank account does not match your PAN. Please upload a bank letter or a cancelled cheque with your full name by Fri 27 Nov so your salary is not held.');
-    mk('harsh', 'form124', '2026-11-30', 'Requested', 'Hi Harsh, please submit your Form 124 for FY 2026-27 by Mon 30 Nov. Without it, tax is deducted under the default regime.');
+    /* due dates follow the payroll tasks in app/data.js: 'kavya' is due Tue 24 Nov (payday Wed 25 Nov), 'form12bb' was due Fri 20 Nov */
+    var due = function (taskId, fallback) { var t = D.task && D.task[taskId]; return t && t.dueISO ? t.dueISO.slice(0, 10) : fallback; };
+    var kd = due('kavya', '2026-11-24'), hd = due('form12bb', '2026-11-20');
+    mk('kavya', 'bank', kd, 'Requested', 'Hi Kavya, the name on your bank account does not match your PAN. Please upload a bank letter or a cancelled cheque with your full name by ' + label(kd) + ' so your salary is not held.');
+    mk('harsh', 'form124', hd, 'Requested', 'Hi Harsh, please submit your Form 124 for FY 2026-27 by ' + label(hd) + '. Without it, TDS uses the new regime with no deductions.');
     var r3 = mk('ananya-kulkarni', 'aadhaar', '2026-11-24', 'Received', 'Hi Ananya, please upload your Aadhaar so we can set up your records before you join.');
     r3.resolvedAt = addDays(D.today, -3);
   }
@@ -207,7 +213,7 @@
   /* ---------- wrap D.documentsOf: the profile shows this store ---------- */
   D.documentsOf = function (p) {
     ensure(); ensurePerson(p.id, p);
-    return ofKey(p.id).map(function (it) { var s = it.status === 'Waiting for signature' ? 'Pending signature' : it.status; return { title: it.title, category: it.category, date: it.date, status: s, note: it.note || undefined }; });
+    return ofKey(p.id).map(function (it) { return { title: it.title, category: it.category, date: it.date, status: canon(it.status), note: it.note || undefined }; });
   };
 
   /* ---------- signing ---------- */
@@ -224,10 +230,12 @@
     if (!opts.attested) return { error: 'Confirm that you have read the document first.' };
     var self = signerName === ME();
     if (!self && !opts.demo) return { error: 'Only ' + signerName + ' can sign. In this prototype, use the demo control to record it.' };
+    var prev = { base: it.base, date: it.date, file: it.file, lastReminded: it.lastReminded, entries: [] };
     s.status = 'signed'; s.at = D.today; s.via = self ? 'self' : 'recorded';
-    hist(it, self ? ME() : signerName, self ? 'Signed' + (it.signers.length > 1 && s.name === ME() ? ' for the company' : '') : 'Signature recorded by ' + ME() + ' (demo)');
+    hist(it, self ? ME() : signerName, self ? 'Signed' + (it.signers.length > 1 && s.role !== 'Employee' ? ' for the company' : '') : 'Signature recorded by ' + ME() + ' (demo)'); prev.entries.push(it.history[0]);
     it.lastReminded = null; settle(it);
-    var done = it.base !== 'Waiting for signature'; if (done) { it.base = 'Signed'; it.date = D.today; if (!it.file) it.file = underscored(X.personName(it.person)) + '_' + underscored(it.title) + '.pdf'; hist(it, 'Naya', 'All signatures collected. Signed copy filed.'); it.history[0].actor = 'naya'; }
+    var done = it.base !== 'Waiting for signature'; if (done) { it.base = 'Signed'; it.date = D.today; if (!it.file) it.file = underscored(X.personName(it.person).replace(' (joining)', '')) + '_' + underscored(it.title) + '.pdf'; hist(it, 'Naya', 'All signatures collected. Signed copy filed.'); it.history[0].actor = 'naya'; prev.entries.push(it.history[0]); }
+    if (!self) s.undoPrev = prev;
     derive(it);
     return { ok: true, doc: it, done: done, undo: self ? null : function () { return X.undoRecorded(id, signerName); } };
   };
@@ -236,7 +244,10 @@
     if (!s || s.status !== 'signed' || s.via !== 'recorded') return { error: 'Only a recorded signature can be undone.' };
     var later = it.signers.some(function (x, i) { return it.signers.indexOf(s) < i && x.status === 'signed'; });
     if (later) return { error: 'Someone signed after this. It can’t be undone.' };
-    s.status = 'waiting'; s.at = null; s.via = null; it.history.shift(); if (it.base === 'Signed') { it.base = 'Waiting for signature'; it.history.shift(); } settle(it); derive(it);
+    var prev = s.undoPrev || { base: 'Waiting for signature', date: it.date, file: it.file, lastReminded: null, entries: it.history.slice(0, it.base === 'Signed' ? 2 : 1) };
+    s.status = 'waiting'; s.at = null; s.via = null; delete s.undoPrev;
+    prev.entries.forEach(function (e) { var i = it.history.indexOf(e); if (i > -1) it.history.splice(i, 1); });
+    it.base = prev.base; it.date = prev.date; it.file = prev.file; it.lastReminded = prev.lastReminded; settle(it); derive(it);
     return { ok: true, doc: it };
   };
   /* reminders go to whoever signs next; one a day per document; you can't remind yourself */
@@ -247,15 +258,15 @@
       if (!it || !w) { skipped.push({ id: id, reason: 'Not waiting for a signature.' }); return; }
       if (w.name === (by || ME())) { skipped.push({ id: id, doc: it, reason: 'It is waiting for you to sign.' }); return; }
       if (it.lastReminded === D.today) { skipped.push({ id: id, doc: it, reason: 'Already reminded today.' }); return; }
-      snap.push({ it: it, prev: it.lastReminded }); it.lastReminded = D.today; hist(it, 'Naya', 'Reminder sent to ' + w.name, 'Asked by ' + (by || ME())); it.history[0].what = 'Reminder sent to ' + w.name + ' (asked by ' + (by || ME()) + ')'; it.history[0].actor = 'naya';
+      var x = { it: it, prev: it.lastReminded }; snap.push(x); it.lastReminded = D.today; hist(it, 'Naya', 'Reminder sent to ' + w.name, 'Asked by ' + (by || ME())); it.history[0].what = 'Reminder sent to ' + w.name + ' (asked by ' + (by || ME()) + ')'; it.history[0].actor = 'naya'; x.entry = it.history[0];
       sent.push({ doc: it, to: w.name });
     });
     if (!sent.length) return { error: skipped.length ? skipped[0].reason : 'Nothing to remind.', skipped: skipped };
-    return { ok: true, sent: sent, skipped: skipped, undo: function () { snap.forEach(function (x) { x.it.lastReminded = x.prev; x.it.history.shift(); }); return { ok: true }; } };
+    return { ok: true, sent: sent, skipped: skipped, undo: function () { snap.forEach(function (x) { if (x.it.lastReminded === D.today) x.it.lastReminded = x.prev; var i = x.it.history.indexOf(x.entry); if (i > -1) x.it.history.splice(i, 1); }); return { ok: true }; } };
   };
 
   /* ---------- requests ---------- */
-  X.requests = function () { ensure(); return S.requests; };
+  X.requests = function () { ensure(); return S.requests.slice(); };
   X.requestById = function (id) { ensure(); for (var i = 0; i < S.requests.length; i++) if (S.requests[i].id === id) return S.requests[i]; return null; };
   X.draftMessage = function (typeId, keys, due) {
     var t = typeOf(typeId) || { label: 'the document' }, names = (keys || []).map(function (k) { return first(X.personName(k)); });
@@ -273,16 +284,18 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.due || ''))) err.due = 'Pick a due date.'; else if (o.due < D.today) err.due = 'The due date can’t be in the past.';
     if (!String(o.message || '').trim()) err.message = 'Write a short message.';
     if (Object.keys(err).length) return { error: err };
-    var made = [], skipped = [], newDocs = [];
+    var made = [], skipped = [], newDocs = [], entries = [];
     keys.forEach(function (k) {
       var had = S.items.some(function (it) { return it.person === k && it.title === t.title; }), doc = docFor(k, t); if (!had) newDocs.push(doc);
       if (doc.base === 'Verified' || doc.base === 'Signed') { skipped.push({ person: k, reason: first(X.personName(k)) + ' already gave this.' }); return; }
       if (doc.requestId && X.requestById(doc.requestId) && X.requestById(doc.requestId).status === 'Requested') { skipped.push({ person: k, reason: first(X.personName(k)) + ' already has an open request.' }); return; }
       var r = { id: 'r' + (++S.rseq), person: k, type: t.id, typeLabel: t.label, docId: doc.id, due: o.due, message: String(o.message).trim(), status: 'Requested', reason: '', createdAt: D.today, by: by || ME(), resolvedAt: null };
-      S.requests.unshift(r); doc.requestId = r.id; made.push(r); hist(doc, by || ME(), 'Asked for it, due ' + label(o.due));
+      S.requests.unshift(r); doc.requestId = r.id; made.push(r); hist(doc, by || ME(), 'Asked for it, due ' + label(o.due)); entries.push(doc.history[0]);
     });
     if (!made.length) { newDocs.forEach(function (d) { S.items.splice(S.items.indexOf(d), 1); }); return { error: { people: skipped.map(function (s) { return s.reason; }).join(' ') } }; }
-    return { ok: true, requests: made, skipped: skipped, undo: function () { made.forEach(function (r) { S.requests.splice(S.requests.indexOf(r), 1); var d = X.byId(r.docId); if (d) { d.requestId = null; d.history.shift(); } }); newDocs.forEach(function (d) { if (S.items.indexOf(d) > -1 && !S.requests.some(function (r) { return r.docId === d.id; })) S.items.splice(S.items.indexOf(d), 1); }); return { ok: true }; } };
+    return { ok: true, requests: made, skipped: skipped, undo: function () {
+      if (made.some(function (r) { return S.requests.indexOf(r) < 0 || r.status !== 'Requested'; })) return { error: made.length === 1 ? 'This request was already answered, so it can’t be withdrawn.' : 'Some of these requests were already answered, so they can’t be withdrawn.' };
+      made.forEach(function (r, i) { S.requests.splice(S.requests.indexOf(r), 1); var d = X.byId(r.docId); if (d) { if (d.requestId === r.id) d.requestId = null; var j = d.history.indexOf(entries[i]); if (j > -1) d.history.splice(j, 1); } }); newDocs.forEach(function (d) { if (S.items.indexOf(d) > -1 && !S.requests.some(function (r) { return r.docId === d.id; })) S.items.splice(S.items.indexOf(d), 1); }); return { ok: true }; } };
   };
   /* mark a request received or rejected (with a reason). Both can be undone. */
   X.setRequest = function (id, status, reason, by) {
@@ -292,10 +305,15 @@
     if (status === 'Rejected' && String(reason || '').trim().length < 3) return { error: 'Say why you are rejecting it. The person sees the reason.' };
     var d = X.byId(r.docId), prev = { base: d.base, date: d.date, note: d.note, file: d.file, hlen: d.history.length };
     r.status = status; r.reason = status === 'Rejected' ? String(reason).trim() : ''; r.resolvedAt = D.today;
-    if (status === 'Received') { d.base = 'Verified'; d.date = D.today; d.note = ''; d.file = d.file || underscored(X.personName(r.person)) + '_' + underscored(d.title) + '.pdf'; hist(d, by || ME(), 'Marked received and verified'); d.requestId = null; }
+    if (status === 'Received') { d.base = 'Verified'; d.date = D.today; d.note = ''; d.file = d.file || underscored(X.personName(r.person).replace(' (joining)', '')) + '_' + underscored(d.title) + '.pdf'; hist(d, by || ME(), 'Marked received and verified'); d.requestId = null; }
     else { hist(d, by || ME(), 'Rejected: ' + r.reason); d.note = 'Rejected: ' + r.reason; d.requestId = null; }
-    derive(d);
-    return { ok: true, request: r, undo: function () { r.status = 'Requested'; r.reason = ''; r.resolvedAt = null; d.base = prev.base; d.date = prev.date; d.note = prev.note; d.file = prev.file; d.history.splice(0, d.history.length - prev.hlen); d.requestId = r.id; derive(d); return { ok: true }; } };
+    var entry = d.history[0]; derive(d);
+    return { ok: true, request: r, undo: function () {
+      if (S.requests.indexOf(r) < 0 || S.items.indexOf(d) < 0) return { error: 'This request no longer exists, so there is nothing to undo.' };
+      if (r.status !== status) return { error: 'This request changed since. Nothing was undone.' };
+      if (d.requestId && d.requestId !== r.id) return { error: 'A newer request for this document is open. Nothing was undone.' };
+      r.status = 'Requested'; r.reason = ''; r.resolvedAt = null; d.base = prev.base; d.date = prev.date; d.note = prev.note; d.file = prev.file; var i = d.history.indexOf(entry); if (i > -1) d.history.splice(i, 1); d.requestId = r.id; derive(d); return { ok: true };
+    } };
   };
 
   /* ---------- templates and letters ---------- */
@@ -372,8 +390,8 @@
     if (!p) return { error: 'Policy not found.' };
     if (!p.pending.length) return { error: 'Everyone has acknowledged this policy.' };
     if (p.lastReminded === D.today) return { error: 'Everyone who has not acknowledged was already reminded today.' };
-    S.policyReminded[id] = D.today;
-    return { ok: true, sent: p.pending.length, people: p.pending.slice(), undo: function () { delete S.policyReminded[id]; return { ok: true }; } };
+    var was = S.policyReminded[id]; S.policyReminded[id] = D.today;
+    return { ok: true, sent: p.pending.length, people: p.pending.slice(), undo: function () { if (was === undefined) delete S.policyReminded[id]; else S.policyReminded[id] = was; return { ok: true }; } };
   };
 
   /* the profile can read which documents wait on whom */

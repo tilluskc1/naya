@@ -186,6 +186,8 @@
   var log = [];
   function note(r, what, by, extra) { var e = { at: D.today, when: day(D.today), who: by || D.me.name, what: what, person: r ? r.person : null }; if (extra) Object.keys(extra).forEach(function (k) { e[k] = extra[k]; }); log.unshift(e); if (r) r.log.unshift(e); return e; }
   var stamp = function (o) { return copy(o); };
+  /* remove exactly this entry from the activity log and the review's log */
+  var unnote = function (r, e) { var i = log.indexOf(e); if (i > -1) log.splice(i, 1); if (r) { i = r.log.indexOf(e); if (i > -1) r.log.splice(i, 1); } };
 
   /* ---------- review actions ---------- */
   function errorsOf(data) {
@@ -205,8 +207,12 @@
     var r = reviews[id], g = guard(r); if (g) return { error: g };
     if (r.mgr.state === 'submitted') return { error: 'This review is submitted. Reopen it to change it.' };
     var before = stamp(r.mgr); apply(r, data); if (r.mgr.state === 'notstarted' || r.mgr.state === 'sentback') r.mgr.state = 'draft';
-    r.mgr.history.push({ what: 'Draft saved', by: by || D.me.name, at: day(D.today) });
-    return { ok: true, undo: function () { r.mgr = before; return { ok: true }; } };
+    var hx = { what: 'Draft saved', by: by || D.me.name, at: day(D.today) }; r.mgr.history.push(hx);
+    return { ok: true, undo: function () {
+      if (calClosed(r)) return { error: deptOf(r) + ' calibration is closed. The draft can’t be undone.' };
+      if (r.mgr.state !== 'draft' || r.mgr.history[r.mgr.history.length - 1] !== hx) return { error: 'The review changed after this draft was saved. Nothing was undone.' };
+      r.mgr = before; return { ok: true };
+    } };
   }
   function submit(id, data, by) {
     var r = reviews[id], g = guard(r); if (g) return { error: g };
@@ -216,24 +222,24 @@
     var before = stamp(r.mgr), mgr = person(r.managerId), who = by || D.me.name;
     apply(r, data || {}); r.mgr.state = 'submitted'; r.mgr.at = D.today; r.mgr.by = who === (mgr && mgr.name) ? who : who + ' for ' + mgr.name;
     r.mgr.history.push({ what: 'Submitted', by: r.mgr.by, at: day(D.today) });
-    note(r, 'submitted the manager review for ' + person(id).name, who);
-    return { ok: true, undo: function () { if (r.mgr.state !== 'submitted' || calClosed(r)) return { error: 'changed' }; r.mgr = before; log.shift(); r.log.shift(); return { ok: true }; } };
+    var e = note(r, 'submitted the manager review for ' + person(id).name, who);
+    return { ok: true, undo: function () { if (r.mgr.state !== 'submitted' || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
   function reopen(id, reason, by) {
     var r = reviews[id], g = guard(r); if (g) return { error: g };
     if (r.mgr.state !== 'submitted') return { error: 'Only a submitted review can be reopened.' };
     if (!String(reason || '').trim()) return { errors: { reason: 'Say why you are reopening it. The manager sees this reason.' } };
-    var before = stamp(r.mgr); r.mgr.state = 'draft'; r.mgr.history.push({ what: 'Reopened', by: by || D.me.name, at: day(D.today), note: reason.trim() });
-    note(r, 'reopened the manager review for ' + person(id).name, by, { reason: reason.trim() });
-    return { ok: true, undo: function () { if (r.mgr.state !== 'draft') return { error: 'changed' }; r.mgr = before; return { ok: true }; } };
+    var before = stamp(r.mgr), hx = { what: 'Reopened', by: by || D.me.name, at: day(D.today), note: reason.trim() }; r.mgr.state = 'draft'; r.mgr.history.push(hx);
+    var e = note(r, 'reopened the manager review for ' + person(id).name, by, { reason: reason.trim() });
+    return { ok: true, undo: function () { if (r.mgr.state !== 'draft' || r.mgr.history[r.mgr.history.length - 1] !== hx || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
   function sendBack(id, noteText, by) {
     var r = reviews[id], g = guard(r); if (g) return { error: g };
     if (r.mgr.state !== 'submitted') return { error: 'Only a submitted review can be sent back.' };
     if (!String(noteText || '').trim()) return { errors: { note: 'Write what ' + person(r.managerId).name.split(' ')[0] + ' needs to change. A note is required.' } };
     var before = stamp(r.mgr); r.mgr.state = 'sentback'; r.mgr.backNote = noteText.trim(); r.mgr.history.push({ what: 'Sent back', by: by || D.me.name, at: day(D.today), note: noteText.trim() });
-    note(r, 'sent back the manager review for ' + person(id).name, by, { reason: noteText.trim() });
-    return { ok: true, undo: function () { if (r.mgr.state !== 'sentback') return { error: 'changed' }; r.mgr = before; return { ok: true }; } };
+    var e = note(r, 'sent back the manager review for ' + person(id).name, by, { reason: noteText.trim() });
+    return { ok: true, undo: function () { if (r.mgr.state !== 'sentback' || calClosed(r)) return { error: 'changed' }; r.mgr = before; unnote(r, e); return { ok: true }; } };
   }
 
   /* ---------- Naya's draft summary: read from the written answers, never a rating ---------- */
@@ -253,9 +259,9 @@
   function setSummary(id, text, by) {
     var r = reviews[id], g = guard(r); if (g) return { error: g };
     if (r.mgr.state === 'submitted') return { error: 'This review is submitted. Reopen it to change the summary.' };
-    var was = r.mgr.summary; r.mgr.summary = text; if (r.mgr.state === 'notstarted') r.mgr.state = 'draft';
-    note(r, 'added Naya’s draft summary to the review for ' + person(id).name, by, { naya: true });
-    return { ok: true, undo: function () { if (r.mgr.summary !== text) return { error: 'changed' }; r.mgr.summary = was; return { ok: true }; } };
+    var was = r.mgr.summary, wasState = r.mgr.state; r.mgr.summary = text; if (r.mgr.state === 'notstarted') r.mgr.state = 'draft';
+    var e = note(r, 'added Naya’s draft summary to the review for ' + person(id).name, by, { naya: true });
+    return { ok: true, undo: function () { if (r.mgr.summary !== text || r.mgr.state === 'submitted' || calClosed(r)) return { error: 'changed' }; r.mgr.summary = was; if (wasState === 'notstarted' && r.mgr.state === 'draft') r.mgr.state = wasState; unnote(r, e); return { ok: true }; } };
   }
 
   /* ---------- reminders ---------- */
@@ -292,7 +298,7 @@
     r.box = { perf: perf, pot: pot };
     var entry = { person: id, from: from.perf + '-' + from.pot, to: perf + '-' + pot, fromName: BOX[from.perf + '-' + from.pot], toName: BOX[perf + '-' + pot], reason: reason.trim(), by: by || D.me.name, at: day(D.today), ratingFrom: rating0, ratingTo: finalRating(r) };
     r.calLog.unshift(entry); depts[deptOf(r)].history.unshift(entry);
-    return { ok: true, entry: entry, undo: function () { if (!r.box || r.box.perf !== perf || r.box.pot !== pot || calClosed(r)) return { error: 'changed' }; r.box = was; r.calLog.shift(); var hs = depts[deptOf(r)].history, i = hs.indexOf(entry); if (i > -1) hs.splice(i, 1); return { ok: true }; } };
+    return { ok: true, entry: entry, undo: function () { if (!r.box || r.box.perf !== perf || r.box.pot !== pot || r.calLog[0] !== entry || calClosed(r)) return { error: 'changed' }; r.box = was; r.calLog.shift(); var hs = depts[deptOf(r)].history, i = hs.indexOf(entry); if (i > -1) hs.splice(i, 1); return { ok: true }; } };
   }
   function inDept(dept) { return D.people.filter(function (p) { return p.department === dept; }).map(function (p) { return reviews[p.id]; }).filter(inCycle); }
   function canClose(dept) {
@@ -305,9 +311,14 @@
   }
   function closeCal(dept, by) {
     var c = canClose(dept); if (!c.ok) return { error: c.reason };
-    var d = depts[dept]; d.closed = true; d.closedBy = by || D.me.name; d.closedAt = day(D.today); d.history.unshift({ closed: true, by: d.closedBy, at: d.closedAt });
-    note(null, 'closed ' + dept + ' calibration. Ratings are final and shared on ' + day(cycle.shareOn), by);
-    return { ok: true, count: c.count, undo: function () { if (!d.closed) return { error: 'changed' }; d.closed = false; d.closedBy = d.closedAt = null; d.history.shift(); return { ok: true }; } };
+    var d = depts[dept], prev = { closedBy: d.closedBy, closedAt: d.closedAt }; d.closed = true; d.closedBy = by || D.me.name; d.closedAt = day(D.today);
+    var hx = { closed: true, by: d.closedBy, at: d.closedAt }; d.history.unshift(hx);
+    var e = note(null, 'closed ' + dept + ' calibration. Ratings are final and shared on ' + day(cycle.shareOn), by);
+    return { ok: true, count: c.count, undo: function () {
+      if (!d.closed || d.history[0] !== hx) return { error: 'changed' };
+      if (D.today >= cycle.shareOn) return { error: 'Results were shared on ' + day(cycle.shareOn) + '. Calibration can’t reopen.' };
+      d.closed = false; d.closedBy = prev.closedBy; d.closedAt = prev.closedAt; d.history.shift(); unnote(null, e); return { ok: true };
+    } };
   }
   function reopenCal(dept, reason, by) {
     var d = depts[dept]; if (!d || !d.closed) return { error: dept + ' calibration is open.' };
@@ -390,8 +401,8 @@
   function setGoalStatus(id, status, by) {
     var g = goalById(id); if (!g) return { error: 'No such goal.' };
     if (['on', 'risk', 'off', 'done', 'not'].indexOf(status) < 0) return { error: 'Unknown status.' };
-    var was = g.status; g.status = status; g.statusBy = by || D.me.name; g.statusAt = D.today;
-    return { ok: true, undo: function () { if (g.status !== status) return { error: 'changed' }; g.status = was; return { ok: true }; } };
+    var was = g.status, wasBy = g.statusBy, wasAt = g.statusAt; g.status = status; g.statusBy = by || D.me.name; g.statusAt = D.today;
+    return { ok: true, undo: function () { if (g.status !== status) return { error: 'changed' }; g.status = was; g.statusBy = wasBy; g.statusAt = wasAt; return { ok: true }; } };
   }
   function addGoal(v, by) {
     var e = {}, title = String(v.title || '').trim();
@@ -482,6 +493,6 @@
     oneOnOne: oneOnOne, setNext: setNext, addNote: addNote, managers: managers, reportsOf: reportsOf,
     counts: counts,
     /* the person's own final rating stays hidden from them until results are shared */
-    ratingVisibleTo: function (id, viewerId) { return id !== viewerId || D.today >= cycle.shareOn; }
+    ratingVisibleTo: function (id, viewerId) { if (id !== viewerId) return true; var r = reviews[id]; return D.today >= cycle.shareOn && ready(r) && calClosed(r); }
   };
 })();

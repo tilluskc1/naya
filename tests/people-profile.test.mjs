@@ -7,7 +7,7 @@ const load = () => { const w = {}; vm.runInNewContext(readFileSync(new URL('../a
 const D = load();
 const KEYS = ['grade', 'costCentre', 'probationEnd', 'noticePeriod', 'pfNumber', 'ptState', 'aadhaar', 'maritalStatus', 'bloodGroup'];
 const TYPES = ['casual', 'sick', 'earned', 'compoff'];
-const STATUSES = ['Signed', 'Pending signature', 'Verified', 'Not submitted', 'Needs check'];
+const STATUSES = ['Signed', 'Waiting for signature', 'Verified', 'Not submitted', 'Needs check'];
 
 /* same shape the Add employee form creates */
 const addEmp = (N, start) => {

@@ -656,7 +656,7 @@
     function nEmpty(h, t) { return '<div class="n-empty"><h3>' + esc(h) + '</h3><p>' + esc(t) + '</p></div>'; }
     function psec(id, title, inner) { return '<section class="psec" aria-labelledby="ps-' + id + '-' + uid + '"><h2 class="psec__h" id="ps-' + id + '-' + uid + '">' + esc(title) + '</h2>' + inner + '</section>'; }
     function line(t, sub, end) { return '<li class="n-entry n-entry--static n-entry--2"><span class="n-entry__t">' + t + '<small class="n-entry__s">' + sub + '</small></span>' + (end || '') + '</li>'; }
-    var DOC_TONE = { Signed: 'success', Verified: 'success', 'Pending signature': 'warning', 'Needs check': 'warning', 'Not submitted': 'danger' };
+    var DOC_TONE = { Signed: 'success', Verified: 'success', 'Waiting for signature': 'warning', 'Expiring soon': 'warning', Expired: 'danger', 'Needs check': 'warning', 'Not submitted': 'danger' };
     function notes(p) {
       var list = D.notesOf(p);
       return psec('nt', 'Notes', list.length ? '<ol class="n-timeline">' + list.map(function (x) { return '<li><span class="n-tl-dot" aria-hidden="true"></span><span><b>' + esc(x.text) + '</b><small>' + esc(x.who) + '</small></span><span class="n-r">' + esc(fmtD(x.date)) + '</span></li>'; }).join('') + '</ol>' : nEmpty('No notes yet', 'HR notes about ' + p.first + ' show here.'));

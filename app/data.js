@@ -481,13 +481,13 @@
   D.documentsOf = function (p) {
     var cap = function (d) { return d > D.today ? D.today : d; }, NS = function (title, category) { return { title: title, category: category, date: null, status: 'Not submitted' }; };
     if (p.pan === 'Not added' || !p.start) /* added at runtime: nothing is on file yet */
-      return [{ title: 'Offer letter', category: 'Contract', date: D.today, status: 'Pending signature' }, { title: 'Appointment letter', category: 'Contract', date: D.today, status: 'Pending signature' },
+      return [{ title: 'Offer letter', category: 'Contract', date: D.today, status: 'Waiting for signature' }, { title: 'Appointment letter', category: 'Contract', date: D.today, status: 'Waiting for signature' },
         NS('PF nomination', 'Payroll'), NS('Aadhaar (masked)', 'Identity'), NS('Bank proof', 'Payroll'), NS('Form 124 (earlier 12BB)', 'Tax')];
     var started = p.start <= D.today, pf = addDays(p.start, 7);
     var docs = [
       { title: 'Offer letter', category: 'Contract', date: cap(addDays(p.start, -21)), status: 'Signed' },
-      { title: 'Appointment letter', category: 'Contract', date: cap(p.start), status: started ? 'Signed' : 'Pending signature' },
-      { title: 'PF nomination', category: 'Payroll', date: cap(pf), status: pf <= D.today ? 'Signed' : 'Pending signature' },
+      { title: 'Appointment letter', category: 'Contract', date: cap(p.start), status: started ? 'Signed' : 'Waiting for signature' },
+      { title: 'PF nomination', category: 'Payroll', date: cap(pf), status: pf <= D.today ? 'Signed' : 'Waiting for signature' },
       started ? { title: 'Aadhaar (masked)', category: 'Identity', date: p.start, status: 'Verified' } : NS('Aadhaar (masked)', 'Identity'),
       p.id === 'kavya' ? { title: 'Bank proof', category: 'Payroll', date: '2026-11-17', status: 'Needs check' } : started ? { title: 'Bank proof', category: 'Payroll', date: p.start, status: 'Verified' } : NS('Bank proof', 'Payroll'),
       p.id === 'harsh' || !started ? NS('Form 124 (earlier 12BB)', 'Tax') : { title: 'Form 124 (earlier 12BB)', category: 'Tax', date: p.start > '2026-04-01' ? p.start : '2026-04-01', status: 'Verified' } /* declared for FY 2026-27 */

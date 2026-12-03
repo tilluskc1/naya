@@ -48,9 +48,9 @@ test('signing goes in order, needs the attestation, and the profile follows', ()
   assert.ok(X.sign('nope', 'x', { attested: true }).error);
 });
 
-test('profile says Pending signature while waiting and Signed after', () => {
+test('profile says Waiting for signature while waiting and Signed after', () => {
   const D = load(), X = D.docs, d = find(D, 'pooja', 'Salary revision letter');
-  assert.equal(profile(D, 'pooja', 'Salary revision letter').status, 'Pending signature');
+  assert.equal(profile(D, 'pooja', 'Salary revision letter').status, 'Waiting for signature');
   X.sign(d.id, 'Pooja Nair', { attested: true, demo: true });
   assert.equal(profile(D, 'pooja', 'Salary revision letter').status, 'Signed');
 });
@@ -100,7 +100,7 @@ test('templates fill from the profile; experience letters need an exit; send for
   const s = X.sendForSignature('experience', 'gaurav-shah');
   assert.ok(s.ok); assert.equal(s.doc.status, 'Waiting for signature'); assert.equal(X.waitingOn(s.doc).name, D.me.name);
   assert.match(X.sendForSignature('experience', 'gaurav-shah').error, /already waiting/);
-  assert.equal(profile(D, 'gaurav-shah', 'Experience letter').status, 'Pending signature');
+  assert.equal(profile(D, 'gaurav-shah', 'Experience letter').status, 'Waiting for signature');
   assert.ok(s.undo().ok); assert.ok(!find(D, 'gaurav-shah', 'Experience letter'));
 });
 
@@ -122,4 +122,77 @@ test('joiners from onboarding get their documents in the store', () => {
   const j = D.onboard.startFromCandidate({ name: 'Zoya Khan', position: 'Designer', department: 'Design', location: 'Pune', managerId: 'rahul', joinDate: '2027-01-11', email: 'zoya.khan@example.com' });
   assert.ok(X.ofPerson(j.id).length >= 5);
   assert.ok(X.people().some(p => p.key === j.id));
+});
+
+test('one status label: nothing says Pending signature, in the store or on the profile', () => {
+  const D = load(), X = D.docs;
+  D.people.forEach(p => D.documentsOf(p).forEach(d => assert.notEqual(d.status, 'Pending signature', p.id + ' ' + d.title)));
+  X.all().forEach(d => assert.notEqual(d.status, 'Pending signature'));
+});
+
+test('finding 22: a request cannot be withdrawn once answered; a stale setRequest undo refuses', () => {
+  const D = load(), X = D.docs;
+  const r = X.request({ people: ['ishita'], type: 'pan', due: '2026-12-10', message: 'Please send your PAN' });
+  assert.ok(r.ok);
+  const id = r.requests[0].id, rec = X.setRequest(id, 'Received');
+  assert.equal(find(D, 'ishita', 'PAN card').status, 'Verified');
+  const u = r.undo();
+  assert.ok(typeof u.error === 'string' && u.error.length > 10);
+  assert.ok(X.requestById(id), 'the request stays');
+  assert.equal(find(D, 'ishita', 'PAN card').status, 'Verified', 'the verified document stays');
+  assert.ok(rec.undo().ok, 'undo the receipt first');
+  assert.ok(r.undo().ok, 'then the request can be withdrawn');
+  assert.equal(X.requestById(id), null);
+  assert.ok(rec.undo().error, 'the receipt undo now refuses: the request no longer exists');
+});
+
+test('setRequest undo refuses while a newer request for the same document is open', () => {
+  const D = load(), X = D.docs;
+  const r = X.request({ people: ['ishita'], type: 'pan', due: '2026-12-10', message: 'Please send your PAN' });
+  const rej = X.setRequest(r.requests[0].id, 'Rejected', 'Photo is blurry');
+  const again = X.request({ people: ['ishita'], type: 'pan', due: '2026-12-12', message: 'Please send a clear photo' });
+  assert.ok(again.ok);
+  assert.ok(rej.undo().error);
+  assert.equal(X.requests().filter(q => q.person === 'ishita' && q.type === 'pan' && q.status === 'Requested').length, 1);
+});
+
+test('finding 23: a letter for the signed-in HR user is signed for the company by another HR person', () => {
+  const D = load(), X = D.docs;
+  const s = X.sendForSignature('offer', 'aarav');
+  assert.ok(s.ok);
+  assert.deepEqual([...s.doc.signers.map(x => x.name)], ['Meera Das', 'Aarav Rao']);
+  assert.ok(X.sign(s.doc.id, 'Meera Das', { attested: true, demo: true }).ok);
+  const b = X.sign(s.doc.id, 'Aarav Rao', { attested: true });
+  assert.ok(b.ok); assert.equal(b.done, true);
+  const c = X.sendForSignature('salarycert', 'aarav');
+  assert.deepEqual([...c.doc.signers.map(x => x.name)], ['Meera Das']);
+  X.ofPerson('aarav').forEach(d => { const n = d.signers.map(x => x.name); assert.equal(new Set(n).size, n.length, d.title); });
+});
+
+test('finding 25: undoing a recorded signature restores the date, the file and the history', () => {
+  const D = load(), X = D.docs, d = find(D, 'pooja', 'Salary revision letter');
+  const before = JSON.stringify({ date: d.date, file: d.file, base: d.base, history: d.history, status: d.status });
+  const s = X.sign(d.id, 'Pooja Nair', { attested: true, demo: true });
+  assert.ok(s.done); assert.equal(d.date, D.today);
+  assert.ok(s.undo().ok);
+  assert.equal(JSON.stringify({ date: d.date, file: d.file, base: d.base, history: d.history, status: d.status }), before);
+  const g = X.sendForSignature('experience', 'gaurav-shah');
+  g.doc.file = '';
+  const r = X.sign(g.doc.id, D.me.name, { attested: true });
+  assert.ok(r.done && g.doc.file);
+});
+
+test('finding 28: request due dates agree with the payroll tasks in app/data.js', () => {
+  const D = load(), X = D.docs, rq = X.requests();
+  const harsh = rq.find(r => r.person === 'harsh' && r.type === 'form124'), kavya = rq.find(r => r.person === 'kavya' && r.type === 'bank');
+  assert.equal(harsh.due, D.task.form12bb.dueISO.slice(0, 10));
+  assert.match(harsh.message, /Fri 20 Nov/);
+  assert.equal(kavya.due, D.task.kavya.dueISO.slice(0, 10));
+  assert.match(kavya.message, /Tue 24 Nov/);
+});
+
+test('requests() is a copy: callers cannot change the store', () => {
+  const D = load(), X = D.docs, n = X.requests().length;
+  X.requests().push({ id: 'x' }); X.requests().length = 0;
+  assert.equal(X.requests().length, n);
 });

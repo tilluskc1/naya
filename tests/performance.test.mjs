@@ -58,7 +58,79 @@ test('final rating stays hidden from the person until results are shared', () =>
   assert.equal(P.ratingVisibleTo('pooja', 'aarav'), true);
   assert.equal(P.ratingVisibleTo('aarav', 'aarav'), false);
   D.today = '2026-12-08';
-  assert.equal(P.ratingVisibleTo('pooja', 'pooja'), true);
+  assert.equal(P.ratingVisibleTo('pooja', 'pooja'), false, 'Engineering calibration is not closed, so the rating is not final');
+  const fp = P.inDept('Finance')[0].person;
+  assert.equal(P.ratingVisibleTo(fp, fp), false);
+  assert.ok(P.closeCal('Finance').ok);
+  assert.equal(P.ratingVisibleTo(fp, fp), true, 'shared and closed');
+});
+
+test('finding 14: closing early needs every manager review in the department, and ratings stay hidden until results are shared', () => {
+  const D = load(), P = D.perf;
+  assert.equal(P.cycle.stage(), 'manager');
+  const fin = P.canClose('Finance');
+  assert.equal(fin.ok, true, 'all Finance manager reviews are in, so HR may close early');
+  assert.equal(fin.count, P.inDept('Finance').length);
+  const fp = P.inDept('Finance')[0].person;
+  assert.ok(P.reopen(fp, 'Second look').ok);
+  const blocked = P.canClose('Finance');
+  assert.equal(blocked.ok, false);
+  assert.deepEqual(plain(blocked.missing), [fp]);
+  assert.match(blocked.reason, new RegExp(D.person[fp].name));
+  assert.ok(P.closeCal('Finance').error);
+  P.submit(fp, full(P));
+  assert.ok(P.closeCal('Finance').ok);
+  assert.equal(P.ratingVisibleTo(fp, fp), false, 'closed before Tue 8 Dec: still hidden from the person');
+  assert.equal(P.ratingVisibleTo(fp, 'aarav'), true);
+});
+
+test('finding 11: submit undo removes its own log entry, not the newest one', () => {
+  const P = load().perf;
+  const a = P.submit('riya-bhat', full(P), 'Aarav Rao'), b = P.submit('yash-patil', full(P), 'Aarav Rao');
+  assert.ok(a.ok && b.ok);
+  assert.ok(a.undo().ok);
+  assert.ok(P.log.some((e) => e.person === 'yash-patil' && /submitted/.test(e.what)), 'Yash’s entry stays');
+  assert.ok(!P.log.some((e) => e.person === 'riya-bhat' && /submitted/.test(e.what)), 'Riya’s entry is gone');
+  assert.equal(P.reviewOf('riya-bhat').log.length, 0);
+});
+
+test('finding 12: save-draft undo refuses once the review moved on', () => {
+  const D = load(), P = D.perf, id = 'irfan-das';
+  const d = P.saveDraft(id, full(P));
+  assert.ok(P.submit(id, full(P)).ok);
+  const u = d.undo();
+  assert.ok(u.error, 'refused after submit');
+  assert.equal(P.reviewOf(id).mgr.state, 'submitted');
+  assert.ok(P.log[0].person === id && /submitted/.test(P.log[0].what));
+  const D2 = load(), P2 = D2.perf, fp = P2.inDept('Finance')[0].person;
+  assert.ok(P2.reopen(fp, 'Second look').ok);
+  const d2 = P2.saveDraft(fp, { summary: 'x' });
+  assert.ok(d2.ok);
+  P2.submit(fp, full(P2)); P2.closeCal('Finance');
+  assert.ok(d2.undo().error, 'refused once calibration is closed');
+  const D3 = load(), P3 = D3.perf, d3 = P3.saveDraft('irfan-das', { ratings: { delivery: 2 } });
+  assert.equal(d3.undo().ok, true, 'a draft that is still the latest undoes');
+});
+
+test('finding 15: reopen, send back and close undo each remove their own note', () => {
+  const D = load(), P = D.perf, n = P.log.length;
+  const r1 = P.reopen('pooja', 'Second look', 'Aarav Rao'); assert.equal(P.log.length, n + 1);
+  assert.ok(r1.undo().ok); assert.equal(P.log.length, n); assert.equal(P.reviewOf('pooja').log.length, 0);
+  const r2 = P.sendBack('pooja', 'Add examples', 'Aarav Rao'); assert.ok(r2.undo().ok); assert.equal(P.log.length, n);
+  const c = P.closeCal('Finance', 'Aarav Rao'); assert.equal(P.log.length, n + 1);
+  assert.ok(c.undo().ok); assert.equal(P.log.length, n); assert.equal(P.depts.Finance.history.length, 0);
+  const c1 = P.closeCal('Finance'); P.reopenCal('Finance', 'New evidence'); P.closeCal('Finance');
+  assert.ok(c1.undo().error, 'an old close cannot undo a newer one');
+  assert.equal(P.depts.Finance.closed, true);
+});
+
+test('set summary undo removes its note and the draft state it started', () => {
+  const P = load().perf, id = 'irfan-das', n = P.log.length;
+  const s = P.setSummary(id, 'Draft from Naya', 'Aarav Rao');
+  assert.equal(P.reviewOf(id).mgr.state, 'draft');
+  assert.ok(s.undo().ok);
+  assert.equal(P.reviewOf(id).mgr.state, 'notstarted');
+  assert.equal(P.log.length, n);
 });
 
 test('submit validates, locks, logs who submitted and can be undone', () => {

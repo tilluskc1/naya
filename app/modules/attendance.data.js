@@ -55,14 +55,26 @@
     if (!out.otAfter && !out.hours && n.otAfter < n.hours) out.otAfter = 'Overtime cannot start before the standard hours (' + n.hours + ').';
     return out;
   };
+  var lastPolicy = null; /* the latest setPolicy: { prev, next }, so its undo restores only that change */
   A.setPolicy = function (v, by) {
-    if (A.isLocked()) return { error: 'locked' };
+    if (A.isLocked()) return { error: 'locked', message: A.lockedReason };
     var p = A.policyProblems(v); if (Object.keys(p).length) return { error: 'invalid', problems: p };
-    var prev = {}, k; for (k in A.policy) prev[k] = A.policy[k];
+    var prev = {}, next = {}, k; for (k in A.policy) prev[k] = A.policy[k];
     A.policyFields.forEach(function (f) { A.policy[f.k] = +v[f.k]; });
+    for (k in A.policy) next[k] = A.policy[k];
+    lastPolicy = { prev: prev, next: next }; Object.defineProperty(prev, '__set', { value: true }); /* not enumerable: prev stays a plain copy */
     return { ok: true, prev: prev, by: by || D.me.name };
   };
-  A.restorePolicy = function (prev) { if (A.isLocked()) return { error: 'locked' }; for (var k in prev) A.policy[k] = prev[k]; return { ok: true }; };
+  A.restorePolicy = function (prev) {
+    if (A.isLocked()) return { error: 'locked', message: A.lockedReason };
+    if (!prev || typeof prev !== 'object') return { error: 'changed', message: 'There is no earlier policy to go back to.' };
+    var mine = lastPolicy && lastPolicy.prev === prev, changed = !!prev.__set && !mine;
+    if (mine) for (var c in lastPolicy.next) if (A.policy[c] !== lastPolicy.next[c]) changed = true;
+    if (changed) return { error: 'changed', message: 'The policy was changed again since. Nothing was undone.' };
+    for (var k in prev) if (Object.prototype.hasOwnProperty.call(A.policy, k)) A.policy[k] = prev[k];
+    if (mine) lastPolicy = null;
+    return { ok: true };
+  };
 
   /* ---------- who works where, and when ---------- */
   var OFFICE = { Bengaluru: ['09:30', '18:30'], Pune: ['09:00', '18:00'] };
@@ -116,6 +128,14 @@
     }
     return null;
   };
+  /* a day that feeds loss of pay in the payroll run: an unpaid absence in a month where D.payOf shows loss of pay */
+  var lopDay = function (pid, k) {
+    var s = SCRIPT[pid + '|' + k], p = D.person[pid]; if (!s || s.none !== 'absent' || !p || !D.payOf) return false;
+    var pay = D.payOf(p, String(k).slice(0, 7));
+    return !!(pay && (pay.reasons || []).some(function (x) { return /^Loss of pay/.test(x); }));
+  };
+  var lopMessage = function (pid, k) { var p = D.person[pid]; return (p ? p.name + '’s ' : '') + label(k) + ' counts as loss of pay in the November run. Change it through the payroll task, not here.'; };
+  A.isLopDay = function (pid, k) { return lopDay(pid, k); };
   var expected = function (p, k) {
     var dw = dowOf(k), sh = null;
     if (rosterOf[p.id]) { sh = R.shiftOf(p.id, k); if (sh === 'sun' || sh === 'off') return { kind: 'weekend', label: dw === 6 ? 'Weekend' : 'Weekly off' }; }
@@ -290,11 +310,14 @@
     var d = A.dayOf(pid, k);
     if (!d.editable) return { error: 'day', day: d };
     if (d.task) return { error: 'task', task: d.task };
+    if (lopDay(pid, k)) return { error: 'lop', message: lopMessage(pid, k) };
     var nin = change.in !== undefined ? change.in : d.in, nout = change.out !== undefined ? change.out : d.out;
     if (change.in !== undefined && t2m(change.in) == null) return { error: 'time', field: 'in' };
     if (change.out !== undefined && change.out !== '' && change.out !== null && t2m(change.out) == null) return { error: 'time', field: 'out' };
     if (nout === '') nout = null;
     if (!nin) return { error: 'time', field: 'in' };
+    /* a past day needs a check-out: clearing one, or leaving none, makes a missing check-out that no payroll task tracks */
+    if (k < D.today && !nout) return { error: 'time', field: 'out', message: d.out ? 'A past day keeps its check-out. Enter the right time instead of clearing it.' : 'Add the check-out time. A past day needs both times.' };
     if (nout && t2m(nout) <= t2m(nin)) return { error: 'order' };
     if (k === D.today && ((nout && t2m(nout) > t2m(A.now)) || t2m(nin) > t2m(A.now))) return { error: 'future', field: 'now' };
     if (nin === d.in && (nout || null) === (d.out || null)) return { error: 'nochange' };
@@ -372,8 +395,10 @@
     if (change.in !== undefined && t2m(change.in) == null) return { error: 'time', field: 'in' };
     if (change.out !== undefined && t2m(change.out) == null) return { error: 'time', field: 'out' };
     if (change.in === undefined && change.out === undefined) return { error: 'empty' };
+    if (lopDay(pid, k)) return { error: 'lop', message: lopMessage(pid, k) };
     var nin = change.in !== undefined ? change.in : d.in, nout = change.out !== undefined ? change.out : d.out;
     if (nin && nout && t2m(nout) <= t2m(nin)) return { error: 'order' };
+    if (k < D.today && !TASK_OF[pid + '|' + k] && !nout) return { error: 'time', field: 'out', message: 'Add the check-out time. A past day needs both times.' };
     if (A.requests.some(function (r) { return r.person === pid && r.date === k && A.requestStatus(r).open; })) return { error: 'duplicate' };
     if (String(reason || '').trim().length < 5) return { error: 'reason' };
     var kind = change.mode === 'onsite' ? 'site' : change.in !== undefined && change.out !== undefined ? 'punch' : change.out !== undefined && !d.out ? 'checkout' : 'time';
@@ -394,7 +419,11 @@
     if (action === 'approve') {
       var d = A.dayOf(r.person, r.date);
       if (!d.editable) return { error: 'day' };
-      A.over[snap.key] = { in: r.change.in !== undefined ? r.change.in : d.in, out: r.change.out !== undefined ? r.change.out : d.out, mode: r.change.mode || d.mode || 'office' };
+      if (lopDay(r.person, r.date)) return { error: 'lop', message: lopMessage(r.person, r.date) };
+      var nIn = r.change.in !== undefined ? r.change.in : d.in, nOut = r.change.out !== undefined ? r.change.out : d.out;
+      if (!nIn || (r.date < D.today && !nOut)) return { error: 'day', message: 'Approving this would leave ' + label(r.date) + ' without a ' + (nIn ? 'check-out' : 'check-in') + '. Send it back and ask for both times.' };
+      A.over[snap.key] = { in: nIn, out: nOut, mode: r.change.mode || d.mode || 'office' };
+      snap.set = A.over[snap.key];
       snap.logged = logAdd({ kind: 'request', person: r.person, date: r.date, from: { in: d.in, out: d.out }, to: { in: A.over[snap.key].in, out: A.over[snap.key].out }, reason: r.reason, by: by || D.me.name, at: stampOf(), req: id });
     }
     r.status = action === 'approve' ? 'Approved' : 'Sent back'; r.decidedBy = by || D.me.name; r.decidedAt = stampOf(); r.note = note;
@@ -405,6 +434,10 @@
     var r = A.requestById(snap.id); if (!r) return { error: 'unknown' };
     if (A.isLocked()) return { error: 'locked' };
     if (r.status !== snap.after) return { error: 'changed' };
+    if (snap.action === 'approve') {
+      var later = A.log.indexOf(snap.logged) < 0 || A.log.some(function (x) { return x !== snap.logged && x.person === r.person && x.date === r.date && !x.undone && A.log.indexOf(x) < A.log.indexOf(snap.logged); });
+      if (A.over[snap.key] !== snap.set || later) return { error: 'changed', message: 'The day was changed after the approval. Undo that change first.' };
+    }
     r.status = snap.prev.status; r.decidedBy = snap.prev.decidedBy; r.decidedAt = snap.prev.decidedAt; r.note = snap.prev.note || '';
     if (snap.action === 'approve') { if (snap.prevOver) A.over[snap.key] = snap.prevOver; else delete A.over[snap.key]; var i = A.log.indexOf(snap.logged); if (i > -1) A.log.splice(i, 1); }
     return { ok: true };
@@ -515,11 +548,19 @@
   };
   R.swap = function (o) {
     var c = R.check(o); if (!c.ok) return c;
-    var snap = { moves: [], week: c.week };
-    c.moves.forEach(function (m) { var key = o.iso + '|' + m.person; snap.moves.push({ key: key, prev: R.edits[key] === undefined ? null : R.edits[key] }); R.edits[key] = m.to; });
+    var snap = { moves: [], week: c.week, iso: o.iso, published: R.published[c.week] || null };
+    c.moves.forEach(function (m) { var key = o.iso + '|' + m.person; snap.moves.push({ key: key, prev: R.edits[key] === undefined ? null : R.edits[key], to: m.to }); R.edits[key] = m.to; });
     return { ok: true, snap: snap, moves: c.moves, notify: c.notify, published: !!R.published[c.week] };
   };
-  R.undoSwap = function (snap) { snap.moves.forEach(function (m) { if (m.prev == null) delete R.edits[m.key]; else R.edits[m.key] = m.prev; }); return { ok: true }; };
+  R.undoSwap = function (snap) {
+    if (!snap || !snap.moves) return { error: 'changed', message: 'Nothing to undo.' };
+    /* published after the swap: people already have this roster, so a silent undo would change it behind their backs */
+    if (R.published[snap.week] && !snap.published) return { error: 'published', message: 'The week of ' + label(snap.week) + ' was published after this change. Make a new swap instead, so people are told.' };
+    if (snap.iso && !R.isEditable(snap.iso)) return { error: 'past', message: label(snap.iso) + ' has started or is over. Only days after today can change.' };
+    if (snap.moves.some(function (m) { return m.to !== undefined && R.edits[m.key] !== m.to; })) return { error: 'changed', message: 'The roster changed again since. Nothing was undone.' };
+    snap.moves.forEach(function (m) { if (m.prev == null) delete R.edits[m.key]; else R.edits[m.key] = m.prev; });
+    return { ok: true, notify: snap.published ? snap.moves.map(function (m) { return m.key.split('|')[1]; }) : [] };
+  };
   R.publish = function (monday) {
     if (R.weeks.indexOf(monday) < 0) return { error: 'week' };
     if (R.published[monday]) return { error: 'published' };

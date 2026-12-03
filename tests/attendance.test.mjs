@@ -177,3 +177,93 @@ test('policy validation and edit', () => {
   A.restorePolicy(r.prev);
   assert.equal(A.policy.grace, 15);
 });
+
+test('finding 16: undoing an approval is refused once the day was corrected after it', () => {
+  const D = load(), A = D.att;
+  const a = A.decide('RG-122', 'approve', '');
+  assert.ok(a.ok);
+  const c = A.correct('pallavi-patil', '2026-11-17', { out: '19:00' }, 'Door log says 7 pm');
+  assert.ok(c.ok);
+  const u = A.undoDecide(a.snap);
+  assert.equal(u.error, 'changed'); assert.ok(u.message);
+  const d = A.dayOf('pallavi-patil', '2026-11-17');
+  assert.equal(d.in, '09:28'); assert.equal(d.out, '19:00');
+  assert.equal(A.requestById('RG-122').status, 'Approved');
+  assert.ok(A.undoCorrect(c.entry.id).ok);
+  assert.ok(A.undoDecide(a.snap).ok, 'after the correction is undone, the approval undoes');
+  assert.equal(A.dayOf('pallavi-patil', '2026-11-17').in, '10:41');
+});
+
+test('finding 17: loss-of-pay days cannot be corrected or approved here', () => {
+  const D = load(), A = D.att, n = A.log.length;
+  assert.equal(A.dayOf('tanvi', '2026-11-12').status, 'absent');
+  assert.ok(A.isLopDay('tanvi', '2026-11-12') && A.isLopDay('tanvi', '2026-11-13'));
+  assert.ok(!A.isLopDay('nandini-chopra', '2026-11-19'));
+  const r = A.correct('tanvi', '2026-11-12', { in: '09:00', out: '18:00' }, 'She was in the office');
+  assert.equal(r.error, 'lop'); assert.match(r.message, /loss of pay in the November run/); assert.match(r.message, /payroll task/);
+  assert.equal(A.dayOf('tanvi', '2026-11-12').status, 'absent');
+  assert.equal(A.log.length, n);
+  assert.equal(A.requestFix('tanvi', '2026-11-13', { in: '09:00', out: '18:00' }, 'I was in').error, 'lop');
+  assert.ok(D.payOf(D.person.tanvi).reasons.includes('Loss of pay, 2 days'));
+});
+
+test('finding 18: a past check-out cannot be cleared, and a past day cannot be left without one', () => {
+  const D = load(), A = D.att, before = A.missingCheckouts().length;
+  const r = A.correct('aditi-shah', '2026-11-16', { out: '' }, 'Clear the check-out');
+  assert.equal(r.error, 'time'); assert.equal(r.field, 'out'); assert.ok(r.message);
+  assert.equal(A.correct('aditi-shah', '2026-11-16', { out: null }, 'Clear the check-out').error, 'time');
+  assert.equal(A.correct('nandini-chopra', '2026-11-19', { in: '10:00' }, 'Was at a client').error, 'time', 'no punch: both times needed');
+  assert.equal(A.missingCheckouts().length, before);
+  assert.ok(A.correct('nandini-chopra', '2026-11-19', { in: '10:00', out: '17:30' }, 'Was at a client').ok);
+  assert.equal(A.missingCheckouts().length, before);
+});
+
+test('nobody on approved leave shows as absent, late or missing, except Sneha on Fri 20 Nov (her payroll task)', () => {
+  const D = load(), A = D.att;
+  for (const t of D.timeoff.requests.filter(t => t.status === 'Approved')) {
+    for (const k of A.days) {
+      if (k < t.start || k > t.end || k > D.today) continue;
+      const d = A.dayOf(t.person, k);
+      if (['weekend', 'holiday', 'notjoined'].includes(d.status)) continue;
+      if (t.person === 'sneha' && k === '2026-11-20') { assert.equal(d.status, 'missing'); assert.equal(d.task, 'checkouts-sneha'); assert.equal(d.exp, 0); continue; }
+      assert.equal(d.status, 'leave', t.person + ' ' + k);
+    }
+  }
+  assert.equal(A.dayOf('arjun', '2026-11-20').task, 'checkouts');
+  assert.equal(D.task.checkouts.person, 'arjun'); assert.equal(D.task['checkouts-sneha'].person, 'sneha');
+});
+
+test('finding 19: a swap cannot be undone after its week is published', () => {
+  const D = load(), R = D.att.roster, wk = R.week('2026-11-30');
+  let found = null;
+  for (let d = 0; d < 6 && !found; d++) for (const a of wk.rows) for (const b of wk.rows) {
+    const ca = a.cells[d], cb = b.cells[d];
+    if (found || a === b || ca.kind !== 'shift' || cb.kind !== 'shift' || ca.shift === cb.shift) continue;
+    const o = { person: a.person, iso: wk.days[d], shift: cb.shift, with: b.person };
+    if (R.check(o).ok) found = o;
+  }
+  assert.ok(found);
+  const s = R.swap(found);
+  assert.ok(s.ok); assert.equal(s.published, false);
+  R.published['2026-11-30'] = 'Mon 23 Nov';
+  const u = R.undoSwap(s.snap);
+  assert.equal(u.error, 'published'); assert.ok(u.message);
+  assert.equal(R.shiftOf(found.person, found.iso), found.shift, 'the published roster stays');
+  delete R.published['2026-11-30'];
+  const s2 = R.swap({ person: found.with, iso: found.iso, shift: R.shiftOf(found.person, found.iso), with: found.person });
+  if (s2.ok) assert.equal(R.undoSwap(s.snap).error, 'changed', 'a newer swap on the same cells blocks the old undo');
+});
+
+test('findings 20 and 21: every policy function returns an error once the run is locked', () => {
+  const D = load(), A = D.att, ok = { hours: 8, grace: 10, halfBelow: 5, otAfter: 8.5, otMin: 30, lateMarks: 3 };
+  const r = A.setPolicy(ok);
+  assert.ok(r.ok);
+  D.run.stage = 'locked';
+  const s = A.setPolicy(ok); assert.equal(s.error, 'locked'); assert.equal(s.message, A.lockedReason);
+  const u = A.restorePolicy(r.prev); assert.equal(u.error, 'locked'); assert.equal(u.message, A.lockedReason);
+  assert.equal(A.policy.grace, 10, 'nothing changed');
+  D.run.stage = 'inputs';
+  const r2 = A.setPolicy(Object.assign({}, ok, { grace: 5 }));
+  assert.equal(A.restorePolicy(r.prev).error, 'changed', 'an older undo does not overwrite a newer policy');
+  assert.ok(A.restorePolicy(r2.prev).ok); assert.equal(A.policy.grace, 10);
+});
