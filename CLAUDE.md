@@ -28,15 +28,16 @@ The v8 prototype (`src/`, root `index.html`, `reference/Naya-v8.html`) is archiv
 - Token lock: `tests/tokens.test.mjs` fails when tokens.css differs from `tests/tokens.lock.json`, when a `var()` has no token, when
   foundations.html falls behind, or when a stylesheet holds a colour, font-size, shadow, duration or z-index literal. After the owner
   approves a token change: `npm run tokens:lock`. `npm run tokens` lists unused and undefined tokens.
-- `app/components.css` + `app/components.js` – component library v1.4, RELEASE CANDIDATE 3 Dec 2026, not locked (class prefix `n-`). The screens now use it
+- `app/components.css` + `app/components.js` – component library v1.5, RELEASE CANDIDATE 3 Dec 2026, not locked (class prefix `n-`). The screens now use it
   for buttons, tabs, segmented controls, lists (`n-entries`), plates, field grids, stat tiles, chat, composer, drawer, toasts, timeline,
-  compare and the evidence card. Lock it once the calendar and org chart move onto `NayaCalendar`/`NayaOrg` (`NayaOrg` can open a profile since
-  v1.4 via `cfg.onOpen`; `NayaCalendar` still needs day/week views). Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
+  compare and the evidence card. Since v1.5 the Calendar screen runs on `NayaCalendar` and the People org chart on `NayaOrg`
+  (mounted after render through the `CHARTS` hook); the library is ready for the owner to lock. Until then: add to the library instead of the screens, and run `npm run visual`. `NayaUI.init()` wires menus,
   tabs, dialogs, drawers (bottom sheet on phones), toasts, combobox, command palette (Ctrl/Cmd+K), date presets, sign-off.
   `NayaTable` data table (state/render/handle/mount: views, search, per-column filters, columns, compact rows,
   selection + bulk, totals, masked pay, paging, loading and error states; every app table uses it); `NayaChart.bar|line|hbar|heat(el, cfg)` SVG charts with tooltips and table view.
-  `NayaCalendar(el, cfg)` month + agenda calendar (leave, holidays, payroll dates; arrow-key navigation).
-  `NayaOrg(el, cfg)` org chart as an ARIA tree (fold/unfold, find a person; indented list on phones).
+  `NayaCalendar(el, cfg)` day, week, month and agenda calendar (event chips by type, all-day row, current-time line, marks such as Payday,
+  search and type filters; arrow keys, Page Up/Down; week strip and month dots below 720px; `onSelect/onView/onNavigate/onOpen` and `n-cal-*` events).
+  `NayaOrg(el, cfg)` org chart as an ARIA tree (fold/unfold, find a person, photos, `open`/`focus`/`onToggle`, `onOpen` opens a profile; indented list on phones).
 - `app/library.html` – catalog of every component with HR examples. New components go here first.
 Edges (owner decision 30 Nov 2026): no borders on cards, panels or plates (separation comes from surface + shadow);
 hairline edges only on floating layers (dialogs, drawers, menus, listboxes, palette) and on controls (inputs, buttons, tags).

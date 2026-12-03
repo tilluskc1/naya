@@ -580,15 +580,20 @@
         (list.length ? '<ul class="cards' + (st.dirLayout === 'list' ? ' cards--list' : '') + '">' + shown.map(card).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="quiet" data-act="dirmore">Show all ' + list.length + '</button>' : '')
           : '<p class="n-empty">No one matches. Try another name or filter.</p>');
     }
-    function orgNode(p, level) {
-      var kids = D.people.filter(function (x) { return x.managerId === p.id; });
-      var me = '<button type="button" class="org__p" data-go="person-' + p.id + '">' + avatar(p, 'n-avatar--sm') + '<span><b>' + esc(p.name) + '</b><small>' + esc(p.position) + '</small></span></button>';
-      if (!kids.length) return '<li>' + me + '</li>';
-      return '<li>' + me + '<details' + (level < 1 ? ' open' : '') + '><summary>' + esc(p.first) + '’s team · ' + kids.length + '</summary><ul>' + kids.map(function (k) { return orgNode(k, level + 1); }).join('') + '</ul></details></li>';
-    }
+    /* org chart: the library's NayaOrg (an ARIA tree), mounted after render through CHARTS.org; a person opens their profile */
+    function orgTree(p) { return { id: p.id, name: p.name, title: p.position, photo: p.photo, reports: D.people.filter(function (x) { return x.managerId === p.id; }).map(orgTree) }; }
+    function orgRoot() { return D.people.filter(function (p) { return !p.managerId; })[0]; }
     function orgChart() {
-      var root = D.people.filter(function (p) { return !p.managerId; })[0];
-      return '<section class="n-plate org" aria-label="Org chart"><p class="org__hint">Reporting lines for ' + D.company.people + ' people. Choose a person to open their profile.</p><ul class="org__tree">' + orgNode(root, 0) + '</ul></section>';
+      return '<section class="n-orgwrap" id="org-' + uid + '" aria-labelledby="org-h-' + uid + '" data-chart="org"><div class="n-orgwrap__head"><h2 id="org-h-' + uid + '">Reporting lines</h2>' + badge(D.company.people + ' people', 'plain') +
+        '<label class="n-affix n-affix--icon">' + icon('search', 'ic--sm') + '<span class="sr">Find a person in the org chart</span><input class="n-input" type="search" placeholder="Find a person" autocomplete="off" data-org-find value="' + esc(st.orgQ || '') + '"></label></div>' +
+        '<p class="n-org-hint" data-org-result aria-live="polite"></p><div class="n-org"></div><p class="n-org-hint">Choose a person to open their profile. Arrow keys move through the chart; right opens a team, left closes it, Space folds it.</p></section>';
+    }
+    function mountOrg(el) {
+      var root = orgRoot(), find = el.querySelector('[data-org-find]');
+      if (find) find.addEventListener('input', function () { st.orgQ = find.value; });
+      NayaOrg(el, { label: 'Reporting lines for ' + D.company.people + ' people', root: orgTree(root), open: st.orgOpen || [root.id], focus: st.orgFocus,
+        onToggle: function (ids) { st.orgOpen = ids; },
+        onOpen: function (p, li) { st.orgFocus = p.id; st.ptab = 'job'; st.edit = null; go('person-' + p.id); st.drawerOpener = '.n-org [data-id="' + p.id + '"]'; } });
     }
     S.people = function () {
       var v = st.peopleView || (WEB() ? 'list' : 'directory');
@@ -714,72 +719,45 @@
       return '<div class="n-scrim" data-act="close"></div><section class="n-drawer n-drawer--wide n-drawer--tinted profile-drawer" role="dialog" aria-modal="true" aria-labelledby="sh-' + uid + '">' + profile(p, false) + '</section>';
     }
 
-    /* ---------- Calendar ---------- */
+    /* ---------- Calendar: the library's NayaCalendar (day, week, month), mounted after render through CHARTS.calendar ---------- */
     var EVT = [['anniversary', 'Anniversaries'], ['birthday', 'Birthdays'], ['task', 'Tasks'], ['timeoff', 'Time off'], ['holiday', 'Holidays'], ['payroll', 'Payroll'], ['event', 'Events']];
-    var EVNAME = {}; EVT.forEach(function (e) { EVNAME[e[0]] = e[1]; });
-    function evOn(k) {
-      var q = st.calQ.toLowerCase();
-      return D.events.filter(function (e) { return k >= e.date && k <= (e.end || e.date) && !st.calOff[e.type] && (!q || (e.title + ' ' + e.note).toLowerCase().indexOf(q) > -1); });
+    var CALTYPES = {}; EVT.forEach(function (e) { CALTYPES[e[0]] = { label: e[1] }; });
+    var calAt = function () { return st.calAt || st.calSel; }; /* the day that sets the period on screen; the selected day is st.calSel */
+    /* time off carries its decision: pending or approved (dashed or solid edge, and a badge in the day's list); tasks, payroll dates
+       and added events get their time from the due date or the note, so they sit in time order after the all-day row */
+    function calEvent(e) {
+      var off = e.type === 'timeoff', pend = off && /pending/.test(e.note || '');
+      return { date: e.date, end: e.end, type: e.type, title: e.title, note: e.note, src: e,
+        time: e.time || (e.type === 'task' || e.type === 'payroll' || e.type === 'event' ? NayaCalendar.time(e.note) : null),
+        state: off ? (pend ? 'pending' : 'approved') : null, badge: off ? (pend ? ['Pending', 'warning'] : ['Approved', 'success']) : null,
+        go: e.go || (e.person ? 'person-' + e.person : null) };
     }
-    function range() {
-      var c = toD(st.calSel), days = [];
-      if (st.calView === 'day') days = [c];
-      else if (st.calView === 'week') { var m = new Date(c); m.setDate(c.getDate() - dow(c)); for (var i = 0; i < 7; i++) { var d = new Date(m); d.setDate(m.getDate() + i); days.push(d); } }
-      else { var f = new Date(c.getFullYear(), c.getMonth(), 1), n = new Date(c.getFullYear(), c.getMonth() + 1, 0).getDate(); for (var j = 1; j <= n; j++) days.push(new Date(c.getFullYear(), c.getMonth(), j)); }
-      return days;
+    /* a new period or view changes the page title, so the page renders again with focus kept on the control that moved it */
+    function calRefresh() {
+      var a = document.activeElement, k = a && a.getAttribute && a.getAttribute('data-cal-day'), c = a && a.getAttribute && a.getAttribute('data-cal');
+      rerender(k ? '.n-cal [data-cal-day="' + k + '"]' : c ? '.n-cal [data-cal="' + c + '"]' : null);
     }
-    /* time off carries its decision: dashed edge = pending, solid = approved (the hatching stays the time-off mark);
-       a leave that spans days shows on each of them, with a mark where it continues from or into the next day */
-    function evPending(e) { return e.type === 'timeoff' && /pending/.test(e.note || ''); }
-    function evChip(e, k) {
-      var multi = e.end && e.end > e.date, cls = e.type === 'timeoff' ? (evPending(e) ? ' n-ev--pending' : ' n-ev--approved') : '';
-      return '<span class="n-ev n-ev--' + e.type + cls + '"><span>' + (multi && k > e.date ? '‹ ' : '') + esc(e.title) + (multi && k < e.end ? ' ›' : '') + '</span></span>';
+    function mountCal(el) {
+      var mk = {}; mk[D.run.payday] = 'Payday';
+      var evs = D.events.map(calEvent);
+      NayaCalendar(el, { label: 'Calendar', level: 2, heading: false, today: D.today, now: NOW, date: st.calSel, focus: calAt(), view: st.calView, views: ['day', 'week', 'month'],
+        types: CALTYPES, events: evs, marks: mk, search: true, query: st.calQ, filter: true, hidden: st.calOff, filtersOpen: st.calFilters, compact: !WEB(),
+        canOpen: function (e) { return !!e.go; },
+        onOpen: function (e) {
+          var back = '.n-cal [data-cal-ev="' + evs.indexOf(e) + '"]';
+          if (e.go.indexOf('person-') === 0) { st.ptab = 'job'; st.edit = null; go(e.go); st.drawerOpener = back; } else go(e.go);
+        },
+        onSelect: function (k) { st.calSel = st.calAt = k; },
+        onView: function (v) { st.calView = v; st.calAt = st.calSel; calRefresh(); },
+        onNavigate: function (k) { st.calAt = k; calRefresh(); },
+        onSearch: function (q) { st.calQ = q; },
+        onFilter: function (hidden, open) { st.calOff = hidden; st.calFilters = open; } });
     }
-    function dayBtn(d, cls, inner) {
-      var k = iso(d), evs = evOn(k), isT = k === D.today, isP = k === D.run.payday;
-      var lab = DAYS[dow(d)] + ' ' + d.getDate() + ' ' + MONTH[d.getMonth()] + (isT ? ', today' : '') + (isP ? ', payday' : '') + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + EVNAME[e.type] + (e.type === 'timeoff' ? ', ' + (evPending(e) ? 'pending' : 'approved') : '') + (e.end && e.end > e.date ? (k > e.date ? ', continued' : ', continues') : '') + ')'; }).join('; ') : '');
-      /* the name is real content (visually hidden), so it always holds the visible text */
-      return '<button type="button" class="' + cls + (isT ? ' is-today' : '') + (isP ? ' is-pay' : '') + '" data-day="' + k + '" aria-pressed="' + (k === st.calSel) + '"' + (isT ? ' aria-current="date"' : '') + '>' + inner(d, evs) + '<span class="sr">' + esc(lab) + '</span></button>';
-    }
-    function calBody(days) {
-      var web = WEB();
-      if (st.calView === 'month') {
-        var lead = dow(days[0]), cells = '';
-        for (var i = 0; i < lead; i++) cells += '<li aria-hidden="true"></li>';
-        days.forEach(function (d) { cells += '<li>' + dayBtn(d, 'mday', function (dd, evs) { return '<b aria-hidden="true">' + dd.getDate() + '</b>' + (web ? '<span class="mday__evs" aria-hidden="true">' + evs.slice(0, 2).map(function (e) { return evChip(e, iso(dd)); }).join('') + (evs.length > 2 ? '<span class="more">+' + (evs.length - 2) + ' more</span>' : '') + '</span>' : (evs.length ? '<i aria-hidden="true"></i>' : '')); }) + '</li>'; });
-        return '<div class="month' + (web ? ' month--web' : '') + '"><ol class="month__dow" aria-hidden="true">' + DAYS.map(function (x) { return '<li>' + (web ? x.slice(0, 3) : x[0]) + '</li>'; }).join('') + '</ol><ol class="month__grid" aria-label="' + MONTH[days[0].getMonth()] + ' ' + days[0].getFullYear() + '">' + cells + '</ol></div>';
-      }
-      if (st.calView === 'week') {
-        if (!web) return '<ol class="strip" aria-label="Week">' + days.map(function (d) { return '<li>' + dayBtn(d, 'day', function (dd, evs) { return '<small aria-hidden="true">' + DAYS[dow(dd)][0] + '</small><b aria-hidden="true">' + dd.getDate() + '</b>' + (evs.length ? '<i aria-hidden="true"></i>' : ''); }) + '</li>'; }).join('') + '</ol>';
-        return '<ol class="week" aria-label="Week">' + days.map(function (d) { return '<li>' + dayBtn(d, 'wday', function (dd, evs) { return '<span class="wday__h" aria-hidden="true">' + DAYS[dow(dd)].slice(0, 3) + ' <b>' + dd.getDate() + '</b></span><span class="wday__evs" aria-hidden="true">' + evs.map(function (e) { return evChip(e, iso(dd)); }).join('') + '</span>'; }) + '</li>'; }).join('') + '</ol>';
-      }
-      return '';
-    }
-    function agendaFor(k) {
-      var evs = evOn(k);
-      return '<section class="agenda" aria-live="polite" aria-labelledby="ag-' + uid + '"><h2 class="group__h" id="ag-' + uid + '">' + esc(dayLabel(k)) + (k === D.run.payday ? ' · payday' : '') + '</h2>' +
-        (evs.length ? '<ul class="n-entries">' + evs.map(function (e) {
-          var inner = '<span class="n-ev n-ev--' + e.type + ' n-ev--tag"><span>' + esc(EVNAME[e.type]) + '</span></span><span class="n-entry__t">' + esc(e.title) + '<small class="n-entry__s">' + esc(e.note || '') + '</small></span>' + (e.type === 'timeoff' ? badge(evPending(e) ? 'Pending' : 'Approved', evPending(e) ? 'warning' : 'success') : '');
-          return '<li>' + (e.go ? '<button type="button" class="n-entry n-entry--agenda" data-go="' + e.go + '">' + inner + '</button>' : e.person ? '<button type="button" class="n-entry n-entry--agenda" data-go="person-' + e.person + '">' + inner + '</button>' : '<div class="n-entry n-entry--agenda n-entry--static">' + inner + '</div>') + '</li>';
-        }).join('') + '</ul>' : '<p class="n-empty">Nothing planned.</p>') + '</section>';
-    }
-    function calSearch() { return '<label class="n-tb__q n-tb__q--glass">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-calq value="' + esc(st.calQ) + '" placeholder="Search events" autocomplete="off"></label>'; }
     S.calendar = function () {
-      if (st.calTab === 'absence') return '<section class="screen" aria-label="Calendar">' + head('Calendar', 'Absence tracking') + tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'absence', 'Calendar section') + tabpanel('caltab', 'absence', requestsTable('absence')) + '</section>';
-      var days = range(), c = toD(st.calSel);
-      var title = st.calView === 'month' ? MONTH[c.getMonth()] + ' ' + c.getFullYear() : st.calView === 'week' ? days[0].getDate() + ' ' + MON[days[0].getMonth()] + ' – ' + days[6].getDate() + ' ' + MON[days[6].getMonth()] : dayLabel(st.calSel);
-      var counts = {}; days.forEach(function (d) { evOn(iso(d)).forEach(function (e) { counts[e.type] = (counts[e.type] || 0) + 1; }); });
-      var legend = '<ul class="legend" aria-label="Event types in view">' + EVT.filter(function (e) { return counts[e[0]]; }).map(function (e) { return '<li><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span><span class="legend__n">' + counts[e[0]] + '</span></li>'; }).join('') + '</ul>';
-      return '<section class="screen" aria-label="Calendar">' + head('Calendar', title, { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="event">' + icon('plus', 'ic--sm') + 'Add event</button>' }) +
-        tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], 'calendar', 'Calendar section') + '<div class="tabpanel" ' + panelAttrs('caltab', 'calendar') + '>' +
-        '<div class="cal__bar">' + seg('calview', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']], st.calView, 'Calendar view') +
-          '<span class="cal__nav"><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="-1" aria-label="Previous ' + st.calView + '">' + icon('back') + '</button><button type="button" class="n-btn n-btn--secondary" data-act="calnav" data-v="0">Today</button><button type="button" class="n-btn n-btn--icon n-btn--glass" data-act="calnav" data-v="1" aria-label="Next ' + st.calView + '">' + icon('next') + '</button></span>' +
-          (WEB() ? calSearch() + btn('Advanced filters', 'data-act="calfilters" aria-expanded="' + st.calFilters + '" aria-controls="cf-' + uid + '"', 'glass', 'filter')
-            : btn('Filters' + (st.calQ || Object.keys(st.calOff).some(function (t) { return st.calOff[t]; }) ? ' (on)' : ''), 'data-act="dialog" data-v="calfilt" aria-haspopup="dialog"', 'glass', 'filter')) + '</div>' +
-        (st.calFilters && WEB() ? '<fieldset class="n-plate cal__filters" id="cf-' + uid + '"><legend class="sr">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
-        (WEB() ? legend : '') + ((st.calView === 'week' || st.calView === 'month') && WEB() /* the week and the month need the full width to show readable events; the day's agenda follows below */
-          ? calBody(days) + agendaFor(st.calSel)
-          : '<div class="cols"><div class="col-main">' + calBody(days) + (st.calView === 'day' ? agendaFor(st.calSel) : '') + '</div><div class="col-side">' + (st.calView === 'day' ? '' : agendaFor(st.calSel)) + '</div></div>') + '</div></section>';
+      var tabsH = function (cur) { return tabs('caltab', [['calendar', 'Calendar'], ['absence', 'Absence tracking']], cur, 'Calendar section'); };
+      if (st.calTab === 'absence') return '<section class="screen" aria-label="Calendar">' + head('Calendar', 'Absence tracking') + tabsH('absence') + tabpanel('caltab', 'absence', requestsTable('absence')) + '</section>';
+      return '<section class="screen screen--cal" aria-label="Calendar">' + head('Calendar', NayaCalendar.title(st.calView, calAt()), { end: '<button type="button" class="n-btn n-btn--primary" data-act="dialog" data-v="event">' + icon('plus', 'ic--sm') + 'Add event</button>' }) +
+        tabsH('calendar') + tabpanel('caltab', 'calendar', '<div class="calhost" id="cal-' + uid + '" data-chart="calendar"></div>') + '</section>';
     };
 
     /* ---------- Time off ---------- */
@@ -924,6 +902,7 @@
         NayaChart.hbar(el, { title: 'Leave days by type', xLabel: 'Leave type', categories: cats, series: [{ name: 'Days', values: cats.map(function (c) { return by[c]; }) }], padL: 104, format: function (v) { return v + (v === 1 ? ' day' : ' days'); }, summary: 'Bar chart of approved and pending leave days. ' + (cats.length ? cats[0] + ' has the most, ' + by[cats[0]] + ' days.' : 'No leave booked.') });
       }
     };
+    CHARTS.calendar = mountCal; CHARTS.org = mountOrg; /* library widgets mounted after render, like the charts: the calendar and the org chart */
     function repRows() {
       var m = repMonth(), f = repFigures(m), n = repName(m);
       return [['People paid, ' + n, f.t.people], ['Gross pay, ' + n, f.t.gross], ['Net pay, ' + n, f.t.net], ['New joiners, ' + n, f.joiners], ['Leaving, ' + n, f.leaving], ['Leave requests pending, ' + n, f.pending]];
@@ -1036,7 +1015,6 @@
       var d = st.dialog, e = st.dlgErr || {}; if (!d) return '';
       if (/^(decide-|lock$|unlock$|withdraw$|sendback$)/.test(d)) return runDialog(d, e);
       if (d === 'areas') return dialog('All areas', '<div class="n-dialog__body"><ul class="areas">' + AREAS.slice(0, 2).concat(modNav(), MORE).map(function (x) { return '<li><button type="button" class="areas__go" data-go="' + x[0] + '"' + (x[0] === TAB_OF[st.route.split('-')[0]] ? ' aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[1] + '</span>' + icon('next', 'ic--sm') + '</button></li>'; }).join('') + '</ul></div>', '', 'areas-sheet');
-      if (d === 'calfilt') return dialog('Filters', '<div class="n-dialog__body">' + calSearch() + '<fieldset class="calfilt"><legend class="group__h">Show event types</legend>' + EVT.map(function (e) { return '<label class="n-tb__opt"><input type="checkbox" data-caltype="' + e[0] + '"' + (st.calOff[e[0]] ? '' : ' checked') + '><span class="n-ev n-ev--' + e[0] + ' n-ev--tag"><span>' + e[1] + '</span></span></label>'; }).join('') + '</fieldset></div>', '<div class="n-dialog__foot"><button type="button" class="n-btn n-btn--primary" data-act="dclose">Show events</button></div>', 'areas-sheet');
       if (d === 'company') { var cv = st.dlgVals || { displayName: D.settings.company.displayName, legalName: D.settings.company.legalName }, co = D.settings.company.offices;
         return dialog('Edit company', '<form data-form="company" novalidate><div class="n-dialog__body"><div class="n-form-grid">' + field('displayName', 'Display name', 'text', cv.displayName, { required: true, error: e.displayName }) + field('legalName', 'Legal name', 'text', cv.legalName, { required: true, error: e.legalName }) +
           co.map(function (o) { return field(o.key, o.city + ' office address', 'text', st.dlgVals ? cv[o.key] : o.address, { required: true, error: e[o.key] }); }).join('') + '</div></div>' + formFoot() + '</form>'); }
@@ -1197,7 +1175,6 @@
       if (act === 'skip') { var h1 = root.querySelector('.title'); if (h1) h1.focus(); }
       else if (act === 'back') { var prev = st.back.pop() || 'today'; go(prev, false); }
       else if (act === 'tasktab') { st.taskTab = v; render(); root.querySelector('[data-v="' + v + '"]').focus(); }
-      else if (act === 'calview') { st.calView = v; rerender('[data-act="calview"][data-v="' + v + '"]'); }
       else if (act === 'filter') { st.filter = v; render(); root.querySelector('[data-act="filter"][data-v="' + v + '"]').focus(); }
       else if (act === 'person') { lastFocus = v; st.drawer = v; focusNext = true; render(); }
       else if (act === 'close') { guard(closeDrawer); }
@@ -1227,8 +1204,6 @@
       else if (act === 'orgof') { st.peopleView = 'org'; go('people'); }
       else if (act === 'soon') { toast(v + ' open in a later build.'); }
       else if (act === 'caltab') { st.calTab = v; rerender('[data-act="caltab"][data-v="' + v + '"]'); }
-      else if (act === 'calfilters') { st.calFilters = !st.calFilters; rerender('[data-act="calfilters"]'); }
-      else if (act === 'calnav') { var cd = toD(st.calSel), n = +v; if (!n) cd = toD(D.today); else if (st.calView === 'day') cd.setDate(cd.getDate() + n); else if (st.calView === 'week') cd.setDate(cd.getDate() + 7 * n); else cd = new Date(cd.getFullYear(), cd.getMonth() + n, 1); st.calSel = iso(cd); rerender('[data-act="calnav"][data-v="' + v + '"]'); }
       else if (act === 'totab') { st.toTab = v; rerender('[data-act="totab"][data-v="' + v + '"]'); }
       else if (act === 'tocancel') {
         var crq = D.timeoff.requests.filter(function (x) { return x.id === v; })[0], undo = D.cancelRequest(v); if (st.newReq === v) st.newReq = null; render(); refocus('[data-act="totab"][data-v="requests"]');
@@ -1246,7 +1221,7 @@
       else if (act === 'asknaya') { askNaya(v); }
       else if (act === 'appearance') { st.ap = !st.ap; render(); var p = root.querySelector(st.ap ? '.pop--ap button' : '[data-act="appearance"]'); if (p) p.focus(); }
     });
-    root.addEventListener('click', function (e) { var d = e.target.closest('[data-day]'); if (!d) return; var k = d.getAttribute('data-day'); if (st.route === 'calendar') { st.calSel = k; render(); var b = root.querySelector('[data-day="' + k + '"]'); if (b) b.focus(); } else { st.calSel = k; go('calendar'); } });
+    root.addEventListener('click', function (e) { var d = e.target.closest('[data-day]'); if (!d) return; st.calSel = st.calAt = d.getAttribute('data-day'); go('calendar'); }); /* a day in Today's strip opens it in the calendar */
     root.addEventListener('submit', function (e) {
       e.preventDefault(); if (e.target.hasAttribute('data-mform')) { modEvent('submit', e.target, e); return; }
       var f = e.target, kind = f.getAttribute('data-form'), val = function (n) { var el = f.elements[n]; return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
@@ -1276,7 +1251,7 @@
       else if (kind === 'bio') { p.bio.about = val('about'); p.bio.duties = val('duties'); p.bio.links = val('link') ? [{ label: val('link').replace(/^https?:\/\/(www\.)?/, '').split('/')[0], url: val('link') }] : []; st.edit = null; render(); toast('Bio saved.'); refocus('[data-act="edit"][data-v="bio"]'); }
       else if (kind === 'skill') { if (val('skill')) p.bio.skills.push(val('skill')); st.addSkill = false; render(); refocus('[data-act="addskill"]'); }
       else if (kind === 'contact') { need(['name', 'phone']); if (!err.phone) { var pp = D.phoneProblem(val('phone')); if (pp) err.phone = pp; } if (Object.keys(err).length) { st.dlgVals = { name: val('name'), relation: val('relation'), phone: val('phone') }; return bad(); } p.emergency.push({ name: val('name'), relation: val('relation'), phone: val('phone') }); st.dialog = null; render(); toast('Contact added.'); refocus('[data-act="dialog"][data-v="contact"]'); }
-      else if (kind === 'event') { if (!need(['title'])) return bad(); var sd = val('starts').slice(0, 10) || st.calSel, ed = val('ends').slice(0, 10); D.events.push({ type: 'event', date: sd, end: ed > sd ? ed : undefined, title: val('title'), note: (val('allday') ? 'All day' : val('starts').slice(11) + ' IST') + (val('location') ? ' · ' + val('location') : '') }); st.calSel = sd; st.dialog = null; render(); toast('Event added to ' + dayLabel(sd) + '.'); refocus('[data-act="dialog"][data-v="event"]'); }
+      else if (kind === 'event') { if (!need(['title'])) return bad(); var sd = val('starts').slice(0, 10) || st.calSel, ed = val('ends').slice(0, 10); D.events.push({ type: 'event', date: sd, end: ed > sd ? ed : undefined, time: val('allday') || ed > sd ? undefined : val('starts').slice(11, 16) || undefined, title: val('title'), note: (val('allday') ? 'All day' : 'IST') + (val('location') ? ' · ' + val('location') : '') }); st.calSel = st.calAt = sd; st.dialog = null; render(); toast('Event added to ' + dayLabel(sd) + '.'); refocus('[data-act="dialog"][data-v="event"]'); }
       else if (kind === 'addemp') {
         if (!need(['first', 'last', 'position'])) return bad();
         var id = (val('first') + '-' + val('last')).toLowerCase().replace(/[^a-z-]/g, '') + '-' + D.people.length;
@@ -1313,8 +1288,7 @@
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
       if (t.hasAttribute('data-attest')) { st.attest[+t.getAttribute('data-attest')] = t.checked; var sb = root.querySelector('[data-act="signoff"]'); if (sb) sb.disabled = !(st.attest[0] && st.attest[1]); return; }
-      if ((k = t.getAttribute('data-caltype'))) { st.calOff[k] = !t.checked; rerender('[data-caltype="' + k + '"]'); }
-      else if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
+      if (t.closest('[data-notifs]')) { D.settings.notifications[t.name] = t.checked; toast((t.checked ? 'On: ' : 'Off: ') + t.closest('.n-field').querySelector('label').textContent + '.'); }
       else if (t.getAttribute('data-act') === 'repmonth') { st.repMonth = t.value; rerender('[data-act="repmonth"]'); }
       else if (t.getAttribute('data-act') === 'dirby') { st.dirBy = t.value; rerender('[data-act="dirby"]'); }
     });
@@ -1329,7 +1303,6 @@
       if (t.closest('form[data-form="request"]')) { reqLive(t.closest('form')); return; }
       if (tableEvent(e)) return;
       if (paydraft(t)) return;
-      if (t.hasAttribute('data-calq')) { st.calQ = t.value; rerender('[data-calq]'); return; }
       if (t.hasAttribute('data-chatq')) { st.chatQ = t.value; rerender('[data-chatq]'); return; }
       if (e.target.getAttribute('data-act') === 'q') { st.q = e.target.value; var pos = e.target.selectionStart; render(); var i = root.querySelector('[data-act="q"]'); i.focus(); i.setSelectionRange(pos, pos); } });
     function paydraft(t) { var f = t.closest('form[data-form="paysettings"]'); if (!f) return false; st.setVals = { payday: f.elements.payday.value, cutoff: f.elements.cutoff.value }; return true; }

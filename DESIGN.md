@@ -155,7 +155,7 @@ Where things live:
 |---|---|---|
 | Tokens (primitives + semantic roles) | `app/tokens.css` | v2.0, locked; changes need the owner's approval. Added 3 Dec 2026, additive only and waiting for the owner's sign-off: layer roles `--z-*`, drag and drop `--dnd-*`, `--now-line`, 9-box tints `--nbox-*` |
 | Reset, icons, focus | `app/base.css`, `app/icons.js` | shared |
-| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.4, release candidate 3 Dec 2026, not locked; catalog in `app/library.html` |
+| Components (`n-` prefix) | `app/components.css`, `app/components.js` | v1.5, release candidate 3 Dec 2026, not locked; catalog in `app/library.html` |
 | Screens | `app/screens.js`, `app/app.css` | consume the library; role tokens only |
 | Living token reference | `app/foundations.html` | |
 
@@ -211,7 +211,9 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Charts | `NayaChart.bar/line/hbar/heat/dist/funnel/stack` | every chart has a table view; show an empty state instead of an empty plot |
 | Dialogs | `n-dialog` | focus trapped, Esc closes, focus returns |
 | Search and jump | `n-palette` | Ctrl/Cmd+K or sidebar Search; items `{label, kind, icon, group, keywords}` grouped as Actions, Pages, People, Tasks; 50 rows at most |
-| Calendar events | `n-ev--TYPE` | type colours from `--ev-*`; time off is hatched |
+| Calendar events | `n-ev--TYPE` | type colours from `--ev-*`; time off is hatched, `n-ev--pending` dashed edge, `n-ev--approved` solid |
+| Calendar (day, week, month, agenda) | `NayaCalendar(el, cfg)` | `cfg.view`/`views`, `date`, `today`, `now` (current-time line, `--now-line`), `types`, `events` `{date,end,type,title,note,time,state,badge}`, `marks` (Payday), `search`, `filter`; all-day first, then timed in order; arrow keys, Home/End, Page Up/Down; `onSelect`/`onView`/`onNavigate`/`onOpen`/`onSearch`/`onFilter`, also fired as `n-cal-select`, `n-cal-view`, `n-cal-nav`, `n-cal-open`, `n-cal-search`, `n-cal-filter`; below 720px (or `compact`) a week strip, a month of dots and the selected day's list. Helpers `NayaCalendar.days/shift/title/time/clock/on` |
+| Org chart | `NayaOrg(el, cfg)` in `n-orgwrap` | ARIA tree, one tab stop; node `id` and `photo`; `open` (ids unfolded), `focus` (keeps the tab stop, centred); `onOpen` / `n-org-open` opens a person (the count chip only folds); `onToggle` / `n-org-toggle`; Find; indented list on phones |
 | Status | `n-badge--TONE` | word + colour |
 | Person | `n-drawer n-drawer--wide n-drawer--tinted`: flyout on web, bottom sheet on phone; close button top right |
 | Person picture | `n-avatar` with an `<img>` inside, initials underneath | photos only where the face fits the person |
@@ -247,7 +249,7 @@ Use the library first. If a screen needs something the library lacks, add it to 
 | Filters | `n-filter` (`aria-pressed`) | |
 | Toasts | `NayaUI.toast(msg)` or `NayaUI.toast(msg, 'Undo', onUndo)` | lives in `<body>`, survives re-renders; the action really reverses the change; 3 on screen at most |
 
-Still app-local, by decision (1 Dec 2026): the calendar grids (`.month`, `.week`, `.strip`, `.mini`) because `NayaCalendar` has no day or week view yet, and the org chart (`.org`). `NayaOrg` can open a profile since v1.4 (`cfg.onOpen`, `n-org-open`), so the org chart can move next; the calendar waits for a day and week view in `NayaCalendar`. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
+Moved onto the library (3 Dec 2026, v1.5): the app's Calendar screen uses `NayaCalendar` (day, week and month) and the People org chart uses `NayaOrg`; their app-local grids (`.month`, `.week`, `.org`) are gone. Still app-local: the Today week strip (`.strip`) and the Time off mini month (`.mini`), which are small read-only summaries. Screen compositions (`.tw-*` on Today, `.top` page header, `.dock` navigation, `.psec`/`.phead` profile layout) are layout, not components, and stay in `app.css`. Do not add new local copies of anything in the table.
 
 ## Do's and Don'ts
 

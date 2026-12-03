@@ -1,5 +1,5 @@
 /* =====================================================================
-   NAYA COMPONENT BEHAVIOURS · v1.4 · release candidate · 3 Dec 2026
+   NAYA COMPONENT BEHAVIOURS · v1.5 · release candidate · 3 Dec 2026
    NayaUI.init(root)  wires menus, tabs, segmented controls, dialogs, drawers,
                       toasts, tags, file drop, combobox, command palette,
                       date presets and approval sign-off. NayaUI.tabsCue(el) adds n-tabs--more-start/-end when a tab strip overflows.
@@ -7,6 +7,8 @@
                       column visibility, density, paging, pay masking, totals.
    NayaChart.bar/line/hbar/heat(el, cfg)  SVG charts with tooltips,
                       keyboard focus and a table view.
+   NayaCalendar(el, cfg)  day, week, month and agenda calendar (all-day rows, current-time line,
+                      search, type filters, phone layout); NayaOrg(el, cfg) org chart as an ARIA tree.
    Icons come from app/icons.js (one sprite for every page): <use href="#ni-name">.
    ===================================================================== */
 (function () {
@@ -539,119 +541,312 @@
 
 
   /* ---------- calendar ---------- */
+  /* NayaCalendar(el, cfg) -> { state(), setView(v), setDate(day) }: day, week, month and agenda views of dated events
+     (leave, holidays, birthdays, payroll dates, tasks). Event chips are n-ev--TYPE (roles --ev-*).
+     cfg: label, level (heading level of the period title, 3), heading false (the title is for screen readers only, when the page
+          header already shows the period), today 'YYYY-MM-DD', now 'YYYY-MM-DDTHH:MM' (draws the current-time line on that day),
+          date (selected day, default today; the older year + month (0-11) open that month), focus (day with the roving tab stop, default date),
+          view 'day'|'week'|'month'|'agenda', views (offered, default all four; one hides the switch),
+          types { key: { label, color } } in legend and filter order (color only for keys without an n-ev--KEY role),
+          events [{ date, end, type, title, note, time 'HH:MM', state 'pending'|'approved', badge [word, tone] }]
+            (an event with a time and no end is timed, everything else sits in the all-day row),
+          marks { 'YYYY-MM-DD': 'Payday' }, legend 'counts' (types in view with counts, default) | true (every type) | false,
+          search true + query, filter true + hidden { type: true } + filtersOpen, detail false (no selected-day list),
+          compact true|false (default: under 720px wide; phones get a week strip, a number-only month and day lists),
+          empty ('Nothing scheduled.'), canOpen(ev) -> bool (default: every event once onOpen is set).
+     Callbacks, each also a bubbling event on el: onSelect(day) 'n-cal-select' {date}; onView(view) 'n-cal-view' {view};
+          onNavigate(day, view) 'n-cal-nav' {date, view} when the period changes; onOpen(ev, day) 'n-cal-open' {event, date};
+          onSearch(query) 'n-cal-search' {query}; onFilter(hidden, open) 'n-cal-filter' {hidden, open}.
+     Keyboard on days: arrows move a day (left, right) or a week (up, down), Home and End go to the week's ends,
+          PageUp and PageDown move a period, Enter or Space selects. Mounting again on the same element replaces its handlers. */
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DOWS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  function NayaCalendar(el, cfg) {
-    var st = { y: cfg.year, m: cfg.month, view: 'month', sel: cfg.today, focus: cfg.today };
-    var types = cfg.types;
-    function evOn(day) {
-      return cfg.events.filter(function (e) { var end = e.end || e.date; return day >= e.date && day <= end; });
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var iso = function (d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+  var pday = function (k) { var p = String(k).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  var wdi = function (d) { return (d.getDay() + 6) % 7; };
+  var mon3 = function (d) { return MONTHS[d.getMonth()].slice(0, 3); };
+  function bind(el, type, fn) { var h = el._nH || (el._nH = {}); if (h[type]) el.removeEventListener(type, h[type]); h[type] = fn; el.addEventListener(type, fn); }
+  /* pure helpers, also on NayaCalendar for tests and callers */
+  function calAdd(k, n) { var d = pday(k); d.setDate(d.getDate() + n); return iso(d); }
+  function calDays(view, k) { /* the days a view covers: day -> [k], week -> Monday to Sunday, month and agenda -> every day of the month */
+    if (view === 'day') return [iso(pday(k))];
+    var out = [], i;
+    if (view === 'week') { var m = calAdd(k, -wdi(pday(k))); for (i = 0; i < 7; i++) out.push(calAdd(m, i)); return out; }
+    var d = pday(k), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    for (i = 1; i <= n; i++) out.push(iso(new Date(d.getFullYear(), d.getMonth(), i)));
+    return out;
+  }
+  function calShift(view, k, n) { /* the next or previous period: a day, a week, or the 1st of a month */
+    if (!n) return k;
+    if (view === 'day') return calAdd(k, n);
+    if (view === 'week') return calAdd(k, 7 * n);
+    var d = pday(k); return iso(new Date(d.getFullYear(), d.getMonth() + n, 1));
+  }
+  function calTitle(view, k) {
+    var d = pday(k);
+    if (view === 'day') return DOWS[wdi(d)].slice(0, 3) + ' ' + d.getDate() + ' ' + mon3(d) + ' ' + d.getFullYear();
+    if (view === 'week') {
+      var w = calDays('week', k), a = pday(w[0]), b = pday(w[6]);
+      return a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + mon3(a) : '') + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '') + ' – ' + b.getDate() + ' ' + mon3(b) + ' ' + b.getFullYear();
     }
-    function chip(e) { return '<span class="n-ev" style="--ev:' + types[e.type].color + '"><span>' + esc(e.title) + '</span></span>'; }
-    function label(d, evs) { return DOWS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (evs.length ? ', ' + evs.map(function (e) { return e.title + ' (' + types[e.type].label + ')'; }).join('; ') : ', nothing scheduled'); }
-    function detail(day) {
-      var d = new Date(day + 'T00:00:00'), evs = evOn(day);
-      return '<h4>' + DOWS[(d.getDay() + 6) % 7] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</h4>' + (evs.length ? '<ul class="n-list">' + evs.map(function (e) { return '<li><span class="n-ev" style="--ev:' + types[e.type].color + ';width:auto">' + esc(types[e.type].label) + '</span><span><b>' + esc(e.title) + '</b><small>' + esc(e.note || '') + '</small></span><span></span></li>'; }).join('') + '</ul>' : '<p class="n-muted">Nothing scheduled. Everyone is expected in.</p>');
+    return MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function calTime(s) { /* '6 pm', 'Due Tue 6:30 pm', '18:00 IST' -> 'HH:MM'; null when the text holds no time */
+    if (s == null) return null;
+    var m = /\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)\b/i.exec(String(s));
+    if (m) { var h = +m[1]; if (h < 1 || h > 12) return null; return pad2(h % 12 + (/pm/i.test(m[3]) ? 12 : 0)) + ':' + (m[2] || '00'); }
+    m = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(String(s));
+    return m ? pad2(+m[1]) + ':' + m[2] : null;
+  }
+  function calClock(t) { var h = +t.slice(0, 2), m = t.slice(3, 5); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + ' ' + (h < 12 ? 'am' : 'pm'); }
+  function calTimed(e) { return e.time && !(e.end && e.end > e.date) ? e.time : null; }
+  function calOn(events, k) { /* events on day k: all-day first in the given order, then timed ones by time */
+    var list = events.filter(function (e) { return k >= e.date && k <= (e.end || e.date); });
+    return list.filter(function (e) { return !calTimed(e); }).concat(list.filter(calTimed).sort(function (a, b) { return calTimed(a) < calTimed(b) ? -1 : calTimed(a) > calTimed(b) ? 1 : 0; }));
+  }
+  var CAL_LABELS = { anniversary: 'Anniversaries', birthday: 'Birthdays', task: 'Tasks', timeoff: 'Time off', holiday: 'Holidays', payroll: 'Payroll', event: 'Events' };
+  var CAL_VIEWS = { day: 'Day', week: 'Week', month: 'Month', agenda: 'Agenda' };
+  var calSeq = 0;
+  function NayaCalendar(el, cfg) {
+    cfg = cfg || {};
+    var today = cfg.today || iso(new Date()), events = cfg.events || [], types = cfg.types || {}, H = cfg.level || 3;
+    var views = cfg.views || ['day', 'week', 'month', 'agenda'];
+    var legacy = cfg.year != null ? iso(new Date(cfg.year, cfg.month || 0, 1)) : null;
+    var first = cfg.date || (legacy && legacy.slice(0, 7) !== today.slice(0, 7) ? legacy : today);
+    var st = { view: views.indexOf(cfg.view) > -1 ? cfg.view : views.indexOf('month') > -1 ? 'month' : views[0], sel: first, focus: cfg.focus || first, q: cfg.query || '', off: {}, open: !!cfg.filtersOpen, compact: false };
+    Object.keys(cfg.hidden || {}).forEach(function (t) { if (cfg.hidden[t]) st.off[t] = true; });
+    var uid = el.id || ('ncal' + (++calSeq)), mk = cfg.marks || {};
+    var nowDay = cfg.now ? (cfg.now.length > 5 ? cfg.now.slice(0, 10) : today) : null, nowT = cfg.now ? cfg.now.slice(-5) : null;
+    var order = Object.keys(types).length ? Object.keys(types) : Object.keys(CAL_LABELS);
+    var tName = function (t) { return (types[t] && types[t].label) || CAL_LABELS[t] || t; };
+    var tStyle = function (t) { return types[t] && types[t].color ? ' style="--ev:' + esc(types[t].color) + '"' : ''; };
+    var unit = function () { return st.view === 'agenda' ? 'month' : st.view; };
+    var pkey = function (k) { return calDays(unit(), k)[0]; };
+    function shown(e) { if (st.off[e.type]) return false; var q = st.q.trim().toLowerCase(); return !q || (e.title + ' ' + (e.note || '') + ' ' + tName(e.type)).toLowerCase().indexOf(q) > -1; }
+    function on(k) { return calOn(events.filter(shown), k); }
+    function evClass(e, tag) { return 'n-ev n-ev--' + esc(e.type) + (tag ? ' n-ev--tag' : '') + (e.state ? ' n-ev--' + esc(e.state) : ''); }
+    function chip(k) { return function (e) { var t = calTimed(e), multi = e.end && e.end > e.date;
+      return '<span class="' + evClass(e) + '"' + tStyle(e.type) + '><span>' + (t ? '<b class="n-ev__t">' + calClock(t) + '</b> ' : '') + (multi && k > e.date ? '‹ ' : '') + esc(e.title) + (multi && k < e.end ? ' ›' : '') + '</span></span>'; }; }
+    function evText(k) { return function (e) { var t = calTimed(e), multi = e.end && e.end > e.date;
+      return (t ? calClock(t) + ' ' : '') + e.title + ' (' + tName(e.type) + (e.state ? ', ' + e.state : '') + (multi && k > e.date ? ', continued' : '') + (multi && k < e.end ? ', continues' : '') + ')'; }; }
+    function dayName(k, ev) {
+      var d = pday(k);
+      return DOWS[wdi(d)] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + (k === today ? ', today' : '') + (mk[k] ? ', ' + String(mk[k]).toLowerCase() : '') +
+        (ev.length ? ', ' + ev.length + (ev.length === 1 ? ' event: ' : ' events: ') + ev.map(evText(k)).join('; ') : ', nothing scheduled');
+    }
+    function markTag(k) { return mk[k] ? '<em class="n-day__mark">' + esc(mk[k]) + '</em>' : ''; }
+    function dayBtn(k, cls, inner, ev) {
+      return '<button type="button" class="' + cls + (k === today ? ' is-today' : '') + (mk[k] ? ' is-mark' : '') + '" data-cal-day="' + k + '" tabindex="' + (k === st.focus ? 0 : -1) + '" aria-pressed="' + (k === st.sel) + '"' + (k === today ? ' aria-current="date"' : '') + '>' +
+        inner + '<span class="sr">' + esc(dayName(k, ev)) + '</span></button>';
+    }
+    /* timed things on day k with the current-time line between the past and the future */
+    function withNow(k, list, item, nowItem) {
+      if (k !== nowDay || !nowT) return list.map(item).join('');
+      var out = '', put = false;
+      list.forEach(function (e) { if (!put && calTimed(e) > nowT) { out += nowItem(); put = true; } out += item(e); });
+      return put ? out : out + nowItem();
+    }
+    function search() { return '<label class="n-tb__q n-cal__q">' + icon('search', 'ic--sm') + '<span class="sr">Search events</span><input type="search" data-cal-q value="' + esc(st.q) + '" placeholder="Search events" autocomplete="off"></label>'; }
+    function filterLabel() { var n = Object.keys(st.off).length; return icon('filter', 'ic--sm') + 'Filters' + (n ? ' · ' + n + ' off' : st.compact && st.q ? ' (on)' : ''); }
+    function head() {
+      var u = unit();
+      return (views.length > 1 ? '<div class="n-seg" role="group" aria-label="Calendar view">' + views.map(function (v) { return '<button type="button" data-cal="' + v + '" aria-pressed="' + (st.view === v) + '">' + CAL_VIEWS[v] + '</button>'; }).join('') + '</div>' : '') +
+        '<span class="n-cal__nav"><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cal="prev" aria-label="Previous ' + u + '">' + icon('chev-l') + '</button><button type="button" class="n-btn n-btn--secondary" data-cal="today">Today</button><button type="button" class="n-btn n-btn--ghost n-btn--icon" data-cal="next" aria-label="Next ' + u + '">' + icon('chev-r') + '</button></span>' +
+        '<h' + H + ' class="n-cal__title' + (cfg.heading === false ? ' sr' : '') + '" aria-live="polite">' + esc(calTitle(u, st.focus)) + '</h' + H + '>' +
+        (cfg.search && !(st.compact && cfg.filter) ? search() : '') +
+        (cfg.filter ? '<button type="button" class="n-btn n-btn--secondary n-cal__fbtn" data-cal="filters" aria-expanded="' + st.open + '" aria-controls="' + uid + '-f">' + filterLabel() + '</button>' : '');
+    }
+    function filters() {
+      return '<fieldset class="n-cal__filters" id="' + uid + '-f"' + (st.open ? '' : ' hidden') + '><legend class="sr">Show event types</legend>' + (cfg.search && st.compact ? search() : '') +
+        order.map(function (t) { return '<label class="n-tb__opt"><input type="checkbox" data-cal-type="' + esc(t) + '"' + (st.off[t] ? '' : ' checked') + '><span class="n-ev n-ev--' + esc(t) + ' n-ev--tag"' + tStyle(t) + '><span>' + esc(tName(t)) + '</span></span></label>'; }).join('') + '</fieldset>';
+    }
+    function legend(days) {
+      if (cfg.legend === false) return '';
+      var all = cfg.legend === true, c = {};
+      if (!all) days.forEach(function (k) { on(k).forEach(function (e) { c[e.type] = (c[e.type] || 0) + 1; }); });
+      var keys = all ? order : order.concat(Object.keys(c).filter(function (t) { return order.indexOf(t) < 0; })).filter(function (t) { return c[t]; });
+      return keys.length ? '<ul class="n-cal__legend" aria-label="' + (all ? 'Event types' : 'Event types in view') + '">' + keys.map(function (t) {
+        return '<li><span class="n-ev n-ev--' + esc(t) + ' n-ev--tag"' + tStyle(t) + '><span>' + esc(tName(t)) + '</span></span>' + (all ? '' : '<span class="n-cal__count">' + c[t] + '<span class="sr"> ' + (c[t] === 1 ? 'event' : 'events') + '</span></span>') + '</li>';
+      }).join('') + '</ul>' : '';
+    }
+    /* the events of day k as a list of rows (n-entries): all-day first, then timed with the current-time line */
+    function items(k) {
+      var ev = on(k), all = ev.filter(function (e) { return !calTimed(e); }), tm = ev.filter(calTimed), withLine = k === nowDay && nowT;
+      var item = function (e) {
+        var t = calTimed(e), can = cfg.onOpen && (!cfg.canOpen || cfg.canOpen(e)), c = 'n-entry n-cal__entry' + (t ? ' n-cal__entry--timed' : '') + (can ? '' : ' n-entry--static');
+        var inner = (t ? '<time class="n-entry__time" datetime="' + k + 'T' + t + '">' + calClock(t) + '</time>' : '') + '<span class="' + evClass(e, true) + '"' + tStyle(e.type) + '><span>' + esc(tName(e.type)) + '</span></span>' +
+          '<span class="n-entry__t">' + esc(e.title) + (e.note ? '<small class="n-entry__s">' + esc(e.note) + '</small>' : '') + '</span>' + (e.badge ? '<span class="n-badge n-badge--' + esc(e.badge[1] || 'plain') + '">' + esc(e.badge[0]) + '</span>' : '');
+        return '<li>' + (can ? '<button type="button" class="' + c + '" data-cal-ev="' + events.indexOf(e) + '" data-cal-on="' + k + '">' + inner + '</button>' : '<div class="' + c + '">' + inner + '</div>') + '</li>';
+      };
+      var now = function () { return '<li class="n-cal__nowrow"><span class="n-cal__now" aria-hidden="true"></span><span>Now, ' + calClock(nowT) + '</span></li>'; };
+      var html = '';
+      if (all.length) html += '<ul class="n-entries n-cal__list" aria-label="All day">' + all.map(item).join('') + '</ul>';
+      if (tm.length || (withLine && all.length)) html += '<ul class="n-entries n-cal__list n-cal__list--timed" aria-label="At a set time">' + withNow(k, tm, item, now) + '</ul>';
+      return html || '<p class="n-cal__empty">' + esc(cfg.empty || 'Nothing scheduled.') + '</p>';
+    }
+    function dayHead(k, tag, cls) { var d = pday(k); return '<h' + (H + 1) + ' class="' + cls + '"><time datetime="' + k + '">' + DOWS[wdi(d)] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</time>' + (mk[k] ? ' · ' + esc(mk[k]) : '') + '</h' + (H + 1) + '>'; }
+    function month() {
+      var f = pday(st.focus), m = f.getMonth(), one = new Date(f.getFullYear(), m, 1), start = new Date(f.getFullYear(), m, 1 - wdi(one)), rows = '';
+      for (var w = 0; w < 6; w++) {
+        var cells = '';
+        for (var i = 0; i < 7; i++) {
+          var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i), k = iso(d), ev = on(k), out = d.getMonth() !== m;
+          cells += '<td' + (i > 4 || out ? ' class="' + (i > 4 ? 'is-weekend' : '') + (out ? ' is-out' : '') + '"' : '') + '>' + dayBtn(k, 'n-day', '<span class="n-day__num" aria-hidden="true">' + d.getDate() + '</span>' + markTag(k).replace('<em', '<em aria-hidden="true"') +
+            (ev.length ? '<span class="n-day__evs" aria-hidden="true">' + ev.slice(0, 2).map(chip(k)).join('') + (ev.length > 2 ? '<span class="n-more">+' + (ev.length - 2) + ' more</span>' : '') + '</span>' +
+              '<span class="n-day__dots" aria-hidden="true">' + ev.slice(0, 3).map(function (e) { return '<i class="n-ev--' + esc(e.type) + '"' + tStyle(e.type) + '></i>'; }).join('') + '</span>' : ''), ev) + '</td>';
+        }
+        rows += '<tr>' + cells + '</tr>';
+        if (new Date(start.getFullYear(), start.getMonth(), start.getDate() + (w + 1) * 7).getMonth() !== m) break;
+      }
+      return '<table class="n-cal__month"><caption class="sr">' + esc(calTitle('month', st.focus)) + '</caption><thead><tr>' + DOWS.map(function (x) { return '<th scope="col"><abbr title="' + x + '">' + (st.compact ? x.slice(0, 1) : x.slice(0, 3)) + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+    function week() {
+      var ds = calDays('week', st.focus), n = 0;
+      ds.forEach(function (k) { n = Math.max(n, on(k).filter(function (e) { return !calTimed(e); }).length); });
+      var now = function () { return '<span class="n-cal__now"></span>'; };
+      return '<ol class="n-cal__week" aria-label="' + esc(calTitle('week', st.focus)) + '">' + ds.map(function (k, i) {
+        var d = pday(k), ev = on(k), all = ev.filter(function (e) { return !calTimed(e); }), tm = ev.filter(calTimed);
+        return '<li' + (i > 4 ? ' class="is-weekend"' : '') + '>' + dayBtn(k, 'n-wday', '<span class="n-wday__h" aria-hidden="true">' + DOWS[wdi(d)].slice(0, 3) + ' <b>' + d.getDate() + '</b>' + markTag(k) + '</span>' +
+          (n ? '<span class="n-wday__all" aria-hidden="true" style="--n:' + n + '">' + all.map(chip(k)).join('') + '</span>' : '') +
+          (tm.length || k === nowDay ? '<span class="n-wday__timed" aria-hidden="true">' + withNow(k, tm, chip(k), now) + '</span>' : ''), ev) + '</li>';
+      }).join('') + '</ol>';
+    }
+    function strip() {
+      return '<ol class="n-cal__strip" aria-label="' + esc(calTitle('week', st.focus)) + '">' + calDays('week', st.focus).map(function (k) {
+        var d = pday(k), ev = on(k);
+        return '<li>' + dayBtn(k, 'n-sday', '<small aria-hidden="true">' + DOWS[wdi(d)].slice(0, 1) + '</small><b aria-hidden="true">' + d.getDate() + '</b>' + (ev.length ? '<i aria-hidden="true"></i>' : ''), ev) + '</li>';
+      }).join('') + '</ol>';
+    }
+    function agenda() {
+      var ds = calDays('month', st.focus).filter(function (k) { return on(k).length; });
+      return ds.length ? '<ul class="n-cal__agenda">' + ds.map(function (k) { return '<li>' + dayHead(k, null, 'n-cal__ah') + items(k) + '</li>'; }).join('') + '</ul>'
+        : '<p class="n-cal__empty">' + esc(cfg.empty || 'Nothing scheduled.') + '</p>';
+    }
+    function paint() {
+      var u = unit(), body = st.view === 'day' ? '<div class="n-cal__day">' + dayHead(st.focus, null, 'sr') + items(st.focus) + '</div>' : st.view === 'agenda' ? agenda() : st.view === 'week' ? (st.compact ? strip() : week()) : month();
+      var grid = st.view === 'week' || st.view === 'month';
+      var det = grid && cfg.detail !== false ? '<section class="n-cal__detail" aria-live="polite">' + dayHead(st.sel, null, 'n-cal__dh') + items(st.sel) + '</section>' : '';
+      var part = $('[data-cal-part]', el); if (!part) return;
+      part.innerHTML = legend(calDays(u, st.focus)) + (grid ? '<p class="sr">Arrow keys move between days, Enter shows a day.</p>' : '') + '<div class="n-cal__body">' + body + '</div>' + det;
     }
     function draw(refocus) {
-      var first = new Date(st.y, st.m, 1), lead = (first.getDay() + 6) % 7, start = new Date(st.y, st.m, 1 - lead);
-      var head = '<div class="n-cal__head"><button type="button" class="n-btn n-btn--ghost n-btn--icon n-btn--sm" data-cal="prev" aria-label="Previous month">' + icon('chev-l', 'ic--sm') + '</button><h3 aria-live="polite">' + MONTHS[st.m] + ' ' + st.y + '</h3><button type="button" class="n-btn n-btn--ghost n-btn--icon n-btn--sm" data-cal="next" aria-label="Next month">' + icon('chev-r', 'ic--sm') + '</button><button type="button" class="n-btn n-btn--secondary n-btn--sm" data-cal="today">Today</button>' +
-        '<div class="n-seg" role="group" aria-label="Calendar view"><button type="button" data-cal="month" aria-pressed="' + (st.view === 'month') + '">Month</button><button type="button" data-cal="agenda" aria-pressed="' + (st.view === 'agenda') + '">Agenda</button></div></div>' +
-        '<div class="n-cal__legend">' + Object.keys(types).map(function (k) { return '<span><i style="background:' + types[k].color + '"></i>' + esc(types[k].label) + '</span>'; }).join('') + '</div>';
-      var body;
-      if (st.view === 'agenda') {
-        var days = []; for (var d = new Date(st.y, st.m, 1); d.getMonth() === st.m; d.setDate(d.getDate() + 1)) { var k = iso(d), evs = evOn(k); if (evs.length) days.push([new Date(d), evs]); }
-        body = '<ul class="n-agenda">' + days.map(function (x) { return '<li><time datetime="' + iso(x[0]) + '">' + DOWS[(x[0].getDay() + 6) % 7].slice(0, 3) + ' ' + x[0].getDate() + ' ' + MONTHS[x[0].getMonth()].slice(0, 3) + '</time><div class="n-evs">' + x[1].map(chip).join('') + '</div></li>'; }).join('') + '</ul>';
-      } else {
-        var rows = '';
-        for (var w = 0; w < 6; w++) {
-          var cells = '';
-          for (var i = 0; i < 7; i++) {
-            var day = new Date(start); day.setDate(start.getDate() + w * 7 + i); var k2 = iso(day), ev = evOn(k2), out = day.getMonth() !== st.m;
-            var cls = [i > 4 ? 'is-weekend' : '', out ? 'is-out' : '', k2 === cfg.today ? 'is-today' : ''].join(' ');
-            /* no aria-label: the name is built from the visible text (number, event titles, "+N more") and then a hidden full description, so it starts with what is on screen */
-            cells += '<td class="' + cls + '"><button type="button" class="n-day" data-day="' + k2 + '" tabindex="' + (k2 === st.focus ? 0 : -1) + '" aria-pressed="' + (k2 === st.sel) + '"' + (k2 === cfg.today ? ' aria-current="date"' : '') + '><span class="n-day__num">' + day.getDate() + '</span> ' +
-              ev.slice(0, 2).map(function (e) { return chip(e) + ' '; }).join('') + (ev.length > 2 ? '<span class="n-more">+' + (ev.length - 2) + ' more</span> ' : '') + '<span class="sr">. ' + esc(label(day, ev)) + '</span>' +
-              '<span class="n-day__dots" aria-hidden="true">' + ev.slice(0, 3).map(function (e) { return '<i style="--ev:' + types[e.type].color + '"></i>'; }).join('') + '</span></button></td>';
-          }
-          rows += '<tr>' + cells + '</tr>';
-          var next = new Date(start); next.setDate(start.getDate() + (w + 1) * 7); if (next.getMonth() !== st.m && w >= 3) break;
-        }
-        body = '<table><caption class="sr">' + MONTHS[st.m] + ' ' + st.y + '. Use arrow keys to move between days, Enter to see details.</caption><thead><tr>' + DOWS.map(function (d) { return '<th scope="col"><abbr title="' + d + '">' + d.slice(0, 3) + '</abbr></th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>';
+      st.compact = cfg.compact != null ? !!cfg.compact : (el.clientWidth || 9999) < 720;
+      el.classList.add('n-cal'); el.classList.toggle('n-cal--compact', st.compact); el.setAttribute('data-view', st.view);
+      if (cfg.label && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) el.setAttribute('aria-label', cfg.label);
+      el.innerHTML = '<div class="n-cal__head">' + head() + '</div>' + (cfg.filter ? filters() : '') + '<div data-cal-part></div>';
+      paint();
+      if (refocus) focusIn(refocus);
+    }
+    function focusIn(sel) { var f = $(sel, el); if (f) f.focus(); }
+    function fire(fn, name, args, detail) { if (cfg[fn]) cfg[fn].apply(null, args); el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail })); }
+    /* move the roving stop (and the selection) to day k; a new period redraws the head */
+    function moveTo(k, select) {
+      var before = pkey(st.focus), sel = '[data-cal-day="' + k + '"]', nav = pkey(k) !== before;
+      st.focus = k; if (select) st.sel = k;
+      if (nav) draw(sel); else { paint(); focusIn(sel); }
+      if (select) fire('onSelect', 'n-cal-select', [k], { date: k });
+      if (nav) fire('onNavigate', 'n-cal-nav', [k, st.view], { date: k, view: st.view });
+    }
+    bind(el, 'click', function (e) {
+      var dayB = e.target.closest('[data-cal-day]'), evB = e.target.closest('[data-cal-ev]'), b = e.target.closest('[data-cal]');
+      if (dayB) { moveTo(dayB.getAttribute('data-cal-day'), true); return; }
+      if (evB) { var x = events[+evB.getAttribute('data-cal-ev')], on2 = evB.getAttribute('data-cal-on'); if (x) fire('onOpen', 'n-cal-open', [x, on2], { event: x, date: on2 }); return; }
+      if (!b) return;
+      var a = b.getAttribute('data-cal');
+      if (a === 'prev' || a === 'next' || a === 'today') {
+        var k = a === 'today' ? today : calShift(unit(), st.focus, a === 'prev' ? -1 : 1), nav = pkey(k) !== pkey(st.focus);
+        st.sel = st.focus = k; draw('[data-cal="' + a + '"]');
+        fire('onSelect', 'n-cal-select', [k], { date: k });
+        if (nav) fire('onNavigate', 'n-cal-nav', [k, st.view], { date: k, view: st.view });
+      } else if (a === 'filters') {
+        st.open = !st.open; var p = $('.n-cal__filters', el); if (p) p.hidden = !st.open; b.setAttribute('aria-expanded', String(st.open));
+        if (st.open) { var c = $('.n-cal__filters input', el); if (c) c.focus(); }
+        fire('onFilter', 'n-cal-filter', [JSON.parse(JSON.stringify(st.off)), st.open], { hidden: st.off, open: st.open });
+      } else if (CAL_VIEWS[a] && views.indexOf(a) > -1 && a !== st.view) {
+        st.view = a; if (a === 'day') st.focus = st.sel; draw('[data-cal="' + a + '"]');
+        fire('onView', 'n-cal-view', [a], { view: a });
       }
-      el.innerHTML = head + body + '<div class="n-cal__detail" aria-live="polite">' + detail(st.sel) + '</div>';
-      if (refocus) { var f = el.querySelector('[data-day="' + st.focus + '"]'); if (f) f.focus(); }
-    }
-    function move(days) {
-      var d = new Date(st.focus + 'T00:00:00'); d.setDate(d.getDate() + days); st.focus = iso(d);
-      if (d.getMonth() !== st.m || d.getFullYear() !== st.y) { st.y = d.getFullYear(); st.m = d.getMonth(); }
-      draw(true);
-    }
-    el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cal]'), day = e.target.closest('[data-day]');
-      if (day) { st.sel = st.focus = day.getAttribute('data-day'); draw(true); return; }
-      if (!b) return; var a = b.getAttribute('data-cal');
-      if (a === 'prev' || a === 'next') { var d = new Date(st.y, st.m + (a === 'prev' ? -1 : 1), 1); st.y = d.getFullYear(); st.m = d.getMonth(); st.focus = iso(d); }
-      else if (a === 'today') { var t = new Date(cfg.today + 'T00:00:00'); st.y = t.getFullYear(); st.m = t.getMonth(); st.focus = st.sel = cfg.today; }
-      else st.view = a;
-      draw(); var again = el.querySelector('[data-cal="' + a + '"]'); if (again) again.focus();
     });
-    el.addEventListener('keydown', function (e) {
-      if (!e.target.closest('[data-day]')) return;
-      var k = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
-      if (k) { e.preventDefault(); move(k); }
-      else if (e.key === 'Home') { e.preventDefault(); var d = new Date(st.focus + 'T00:00:00'); move(-((d.getDay() + 6) % 7)); }
-      else if (e.key === 'End') { e.preventDefault(); var d2 = new Date(st.focus + 'T00:00:00'); move(6 - (d2.getDay() + 6) % 7); }
+    bind(el, 'change', function (e) {
+      var t = e.target.closest && e.target.closest('[data-cal-type]'); if (!t) return;
+      var k = t.getAttribute('data-cal-type'); if (t.checked) delete st.off[k]; else st.off[k] = true;
+      paint(); var fb = $('.n-cal__fbtn', el); if (fb) fb.innerHTML = filterLabel();
+      fire('onFilter', 'n-cal-filter', [JSON.parse(JSON.stringify(st.off)), st.open], { hidden: st.off, open: st.open });
     });
+    bind(el, 'input', function (e) {
+      if (!e.target.hasAttribute || !e.target.hasAttribute('data-cal-q')) return;
+      st.q = e.target.value; paint(); var fb = $('.n-cal__fbtn', el); if (fb) fb.innerHTML = filterLabel();
+      fire('onSearch', 'n-cal-search', [st.q], { query: st.q });
+    });
+    bind(el, 'keydown', function (e) {
+      var b = e.target.closest && e.target.closest('[data-cal-day]'); if (!b) return;
+      var k = b.getAttribute('data-cal-day'), d = pday(k), step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key], n = null;
+      if (step) n = calAdd(k, step);
+      else if (e.key === 'Home') n = calAdd(k, -wdi(d));
+      else if (e.key === 'End') n = calAdd(k, 6 - wdi(d));
+      else if (e.key === 'PageUp' || e.key === 'PageDown') {
+        var dir = e.key === 'PageUp' ? -1 : 1;
+        if (unit() === 'month') { var last = new Date(d.getFullYear(), d.getMonth() + dir + 1, 0).getDate(); n = iso(new Date(d.getFullYear(), d.getMonth() + dir, Math.min(d.getDate(), last))); }
+        else n = calAdd(k, 7 * dir);
+      } else return;
+      e.preventDefault(); moveTo(n, false);
+    });
+    if (el._nRO) { el._nRO.disconnect(); el._nRO = null; }
+    if (cfg.compact == null && typeof window !== 'undefined' && window.ResizeObserver) {
+      el._nRO = new window.ResizeObserver(function () { if (((el.clientWidth || 9999) < 720) !== st.compact) draw(); });
+      el._nRO.observe(el);
+    }
     draw();
+    return { state: function () { return { view: st.view, date: st.sel, focus: st.focus, query: st.q, hidden: JSON.parse(JSON.stringify(st.off)), filtersOpen: st.open }; },
+      setView: function (v) { if (views.indexOf(v) > -1) { st.view = v; draw(); } }, setDate: function (k) { st.sel = st.focus = k; draw(); } };
   }
+  NayaCalendar.days = calDays; NayaCalendar.shift = calShift; NayaCalendar.title = calTitle; NayaCalendar.time = calTime; NayaCalendar.clock = calClock; NayaCalendar.on = calOn;
 
   /* ---------- org chart ---------- */
   function NayaOrg(el, cfg) {
-    /* cfg.onOpen(person): called when a node is activated (click or Enter). The same moment fires a bubbling 'n-org-open' event on el, detail { person }.
-       With onOpen set, click and Enter open the person and only the count chip (or ArrowRight/ArrowLeft, Space) folds a team; without it they fold as before. */
-    var tree = el.querySelector('.n-org'), find = el.querySelector('[data-org-find]'), count = 0, byId = {};
+    /* cfg: label, root { id, name, title, photo, status, tone, open (an open role), reports [...] },
+            open [ids of expanded people] (default: the root), focus (id that keeps the tab stop and is centred).
+       cfg.onOpen(person, item): called when a node is activated (click or Enter). The same moment fires a bubbling 'n-org-open' event on el, detail { person }.
+       With onOpen set, click and Enter open the person and only the count chip (or ArrowRight/ArrowLeft, Space) folds a team; without it they fold as before.
+       cfg.onToggle(openIds): a team folded or unfolded (also by Find); the same moment fires 'n-org-toggle', detail { open }.
+       Mounting again on the same element replaces its handlers. */
+    var tree = el.querySelector('.n-org'), find = el.querySelector('[data-org-find]'), count = 0, byId = {}, want = cfg.open || null;
+    if (!el.id) el.id = 'norg' + (++calSeq);
     function size(n) { return (n.reports || []).reduce(function (a, c) { return a + 1 + size(c); }, 0); }
-    function node(n, level, open) {
+    function node(n, level) {
       count++;
-      var kids = n.reports || [], total = size(n), id = el.id + '-n' + count; byId[id] = n;
+      var kids = n.reports || [], total = size(n), id = el.id + '-n' + count, open = want ? want.indexOf(n.id) > -1 : level === 1; byId[id] = n;
       var initials = n.open ? '+' : n.name.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2);
-      /* the name is built from the visible text (aria-labelledby lists the text spans of the node and of its team in screen order, never the avatar initials), so it always contains what is shown inside the item */
-      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '">' +
+      /* the item is named by its content: the name, title, status and team size it shows (and the open team below it, which is hidden from the name when folded); the avatar initials are aria-hidden. No aria-label, so the name always holds the visible text, even when the wide tree scrolls part of it out of view */
+      return '<li role="treeitem" id="' + id + '" tabindex="-1" aria-level="' + level + '"' + (kids.length ? ' aria-expanded="' + open + '"' : '') + ' data-name="' + esc(n.name.toLowerCase()) + '"' + (n.id != null ? ' data-id="' + esc(n.id) + '"' : '') + '>' +
         ' <div class="n-node' + (n.open ? ' n-node--open' : '') + (level === 1 ? ' n-node--root' : '') + '">' +
-          '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + ' data-i="' + esc(initials) + '"></span>' +
-          '<span data-nm><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span> ' +
-          (n.status ? '<span data-nm class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span> ' : '') +
-          (kids.length ? '<span data-nm class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
+          '<span class="n-avatar n-avatar--lg" aria-hidden="true"' + (n.open ? ' data-tint="1"' : level > 2 ? ' data-tint="' + (count % 3 + 1) + '"' : '') + ' data-i="' + esc(initials) + '">' + (n.photo ? '<img src="' + esc(n.photo) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') + '</span>' +
+          '<span><b>' + esc(n.name) + '</b> <small>' + esc(n.title) + '</small>' + (n.open ? '<span class="sr"> Open role</span>' : '') + '</span> ' +
+          (n.status ? '<span class="n-badge n-badge--' + (n.tone || 'info') + '">' + esc(n.status) + '</span> ' : '') +
+          (kids.length ? '<span class="n-node__toggle">' + icon('chev-d') + total + '</span>' : '') +
         '</div>' +
-        (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1, false); }).join('') + '</ul>' : '') + '</li>';
+        (kids.length ? '<ul role="group">' + kids.map(function (c) { return node(c, level + 1); }).join('') + '</ul>' : '') + '</li>';
     }
-    tree.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + node(cfg.root, 1, true) + '</ul>';
-    var nmN = 0; Array.prototype.forEach.call(tree.querySelectorAll('[data-nm]'), function (x) { x.id = el.id + '-m' + (++nmN); });
-    /* each item is named by the text spans it shows (its own and those of any open team below it), so the name always holds what is on screen */
-    function relabel() {
-      Array.prototype.forEach.call(tree.querySelectorAll('[role="treeitem"]'), function (li) {
-        var ids = Array.prototype.filter.call(li.querySelectorAll('[data-nm]'), function (x) {
-          for (var p = x.closest('[role="treeitem"]'); p && p !== li; p = p.parentNode.closest('[role="treeitem"]')) { var q = p.parentNode.closest('[role="treeitem"]'); if (q && q.getAttribute('aria-expanded') === 'false') return false; }
-          return true;
-        }).map(function (x) { return x.id; });
-        li.setAttribute('aria-labelledby', ids.join(' '));
-      });
-    }
-    relabel();
+    tree.innerHTML = '<ul role="tree" aria-label="' + esc(cfg.label) + '">' + node(cfg.root, 1) + '</ul>';
     var items = function () { return Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { var p = li.parentNode.closest('[role="treeitem"]'); while (p) { if (p.getAttribute('aria-expanded') === 'false') return false; p = p.parentNode.closest('[role="treeitem"]'); } return true; }); };
     function focusItem(li) { tree.querySelectorAll('[role="treeitem"]').forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; li.focus(); }
-    var firstItem = tree.querySelector('[role="treeitem"]'); firstItem.tabIndex = 0;
-    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); relabel(); }
+    var firstItem = tree.querySelector('[role="treeitem"]'), stop = (cfg.focus != null && tree.querySelector('[data-id="' + String(cfg.focus).replace(/["\\]/g, '') + '"]')) || null;
+    if (stop && items().indexOf(stop) < 0) stop = null;
+    (stop || firstItem).tabIndex = 0;
+    function openIds() { return Array.prototype.map.call(tree.querySelectorAll('[aria-expanded="true"][data-id]'), function (li) { return li.getAttribute('data-id'); }); }
+    function toggled() { var ids = openIds(); if (cfg.onToggle) cfg.onToggle(ids); el.dispatchEvent(new CustomEvent('n-org-toggle', { bubbles: true, detail: { open: ids } })); }
+    function toggle(li, v) { if (!li.hasAttribute('aria-expanded')) return; li.setAttribute('aria-expanded', v == null ? li.getAttribute('aria-expanded') !== 'true' : v); toggled(); }
     function centre(li) { var n = li.querySelector('.n-node'), r = n.getBoundingClientRect(), t = tree.getBoundingClientRect(); tree.scrollLeft += (r.left + r.width / 2) - (t.left + t.width / 2); }
-    function open(li) { var person = byId[li.id]; if (!person || person.open) return; if (cfg.onOpen) cfg.onOpen(person); el.dispatchEvent(new CustomEvent('n-org-open', { bubbles: true, detail: { person: person } })); }
-    tree.addEventListener('click', function (e) {
-      var n = e.target.closest('.n-node'); if (!n) return; var li = n.parentNode;
-      if (!cfg.onOpen || e.target.closest('.n-node__toggle')) { toggle(li); centre(li); } focusItem(li); open(li);
+    function open(li) { var person = byId[li.id]; if (!person || person.open) return; if (cfg.onOpen) cfg.onOpen(person, li); el.dispatchEvent(new CustomEvent('n-org-open', { bubbles: true, detail: { person: person } })); }
+    bind(tree, 'click', function (e) {
+      var n = e.target.closest('.n-node'); if (!n) return; var li = n.parentNode, fold = !cfg.onOpen || !!e.target.closest('.n-node__toggle');
+      if (fold) { toggle(li); centre(li); } focusItem(li); if (!fold || !cfg.onOpen) open(li);
     });
-    requestAnimationFrame(function () { centre(firstItem); });
-    tree.addEventListener('keydown', function (e) {
+    /* focus that arrives from outside (a closed profile handing focus back) becomes the tab stop */
+    bind(tree, 'focusin', function (e) { var li = e.target.closest && e.target.closest('[role="treeitem"]'); if (li && li.tabIndex !== 0) { tree.querySelectorAll('[role="treeitem"]').forEach(function (x) { x.tabIndex = -1; }); li.tabIndex = 0; } });
+    if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(function () { if (tree.isConnected) centre(stop || firstItem); });
+    bind(tree, 'keydown', function (e) {
       var li = e.target.closest('[role="treeitem"]'); if (!li) return;
       var vis = items(), i = vis.indexOf(li), exp = li.getAttribute('aria-expanded');
       if (e.key === 'ArrowDown' && i < vis.length - 1) { e.preventDefault(); focusItem(vis[i + 1]); }
@@ -663,16 +858,17 @@
       else if (e.key === 'Enter') { e.preventDefault(); if (!cfg.onOpen) { toggle(li); centre(li); } open(li); }
       else if (e.key === ' ') { e.preventDefault(); toggle(li); centre(li); }
     });
-    if (find) find.addEventListener('input', function () {
+    function findNow(announce) {
       var q = find.value.trim().toLowerCase(); tree.querySelectorAll('.n-node.is-hit').forEach(function (n) { n.classList.remove('is-hit'); });
-      var out = el.querySelector('[data-org-result]'); if (!q) { out.textContent = ''; return; }
+      var out = el.querySelector('[data-org-result]'); if (!q) { if (out) out.textContent = ''; return; }
       var hit = Array.prototype.slice.call(tree.querySelectorAll('[role="treeitem"]')).filter(function (li) { return li.getAttribute('data-name').indexOf(q) > -1; })[0];
-      if (!hit) { out.textContent = 'No one matches "' + find.value + '".'; return; }
-      var p = hit.parentNode.closest('[role="treeitem"]'); while (p) { p.setAttribute('aria-expanded', 'true'); p = p.parentNode.closest('[role="treeitem"]'); }
-      relabel();
-      hit.querySelector('.n-node').classList.add('is-hit'); hit.scrollIntoView({ block: 'nearest', inline: 'center' });
-      out.textContent = 'Found ' + hit.querySelector('b').textContent + '.';
-    });
+      if (!hit) { if (out) out.textContent = 'No one matches "' + find.value + '".'; return; }
+      var p = hit.parentNode.closest('[role="treeitem"]'), changed = false; while (p) { if (p.getAttribute('aria-expanded') !== 'true') { p.setAttribute('aria-expanded', 'true'); changed = true; } p = p.parentNode.closest('[role="treeitem"]'); }
+      if (changed) toggled();
+      hit.querySelector('.n-node').classList.add('is-hit'); if (announce) hit.scrollIntoView({ block: 'nearest', inline: 'center' });
+      if (out) out.textContent = 'Found ' + hit.querySelector('b').textContent + '.';
+    }
+    if (find) { bind(find, 'input', function () { findNow(true); }); if (find.value) findNow(false); }
   }
 
   window.NayaUI = { init: init, safeHref: safeHref, tabsCue: tabsCue, toast: toast, open: openOverlay, close: closeOverlay, inr: inr, lakh: lakh };

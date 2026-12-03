@@ -41,7 +41,7 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
 
 <div class="lib-band">
   <header class="lib-hero">
-    <h1>Component library<span>Naya v1.4 · release candidate · 3 Dec 2026</span></h1>
+    <h1>Component library<span>Naya v1.5 · release candidate · 3 Dec 2026</span></h1>
     <p>Every building block for Naya's screens, shown with real HR examples. All of it follows Settings → Appearance: Glass or Flat, light or dark, four themes, three text sizes. Names and numbers are fictional.</p>
     <nav class="lib-toc" aria-label="Sections"><a href="#appearance">Appearance</a><a href="#actions">Actions</a><a href="#forms">Forms</a><a href="#status">Status</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#grid">Data grid</a><a href="#lists">Lists</a><a href="#charts">Charts and reports</a><a href="#surfaces">Naya surfaces</a><a href="#calendar">Calendar</a><a href="#org">Org chart</a><a href="#hris">HR patterns</a><a href="#agent">Naya agent</a><a href="#perfrec">Reviews and hiring</a><a href="#perf">Review and hiring variants</a></nav>
   </header>
@@ -382,8 +382,12 @@ body{background:var(--surface-2);min-height:100vh;padding:0 0 var(--s-16)}
   <!-- ============ CALENDAR ============ -->
   <section class="sec" id="calendar" aria-labelledby="h-cal">
     <h2 id="h-cal">Calendar</h2>
-    <p>Leave, holidays and payroll dates in one month view, with an agenda list for phones and screen readers. Arrow keys move between days; each day says who is away.</p>
+    <p>NayaCalendar: day, week, month and agenda views of leave, holidays, payroll dates and tasks. Event chips are coloured by type and time off carries its decision (dashed edge pending, solid approved). All-day things come first, then timed ones in order with the current-time line. Arrow keys move between days, Page Up and Page Down move a period; each day lists who is away and what is due. Below 720px wide the week becomes a strip of days with the selected day's list, and the month shows dots.</p>
     <div class="n-cal" id="leave-cal"></div>
+    <h3 class="sub">Week</h3>
+    <div class="n-cal" id="week-cal"></div>
+    <h3 class="sub">Day, and the phone layout</h3>
+    <div class="lib-two"><div class="n-cal" id="day-cal"></div><div class="n-cal" id="phone-cal"></div></div>
   </section>
 
   <!-- ============ ORG CHART ============ -->
@@ -1035,6 +1039,25 @@ document.addEventListener('DOMContentLoaded', function () {
       { date: '2026-12-21', type: 'payroll', title: 'December input cutoff', note: 'Attendance and changes freeze' }
     ]
   });
+  /* the same week in the week view, the day view and the phone layout: times come from `time`, payday is a mark, now is 11:30 on Monday */
+  var weekTypes = { timeoff: { label: 'Time off' }, task: { label: 'Tasks' }, payroll: { label: 'Payroll' }, holiday: { label: 'Holidays' }, birthday: { label: 'Birthdays' }, event: { label: 'Events' } };
+  var weekEvents = [
+    { date: '2026-11-23', type: 'birthday', title: 'Kavya Menon', note: 'Birthday' },
+    { date: '2026-11-23', type: 'event', title: 'Payroll stand-up', time: '10:00', note: 'Finance room' },
+    { date: '2026-11-23', type: 'task', title: 'Review 3 attendance changes', time: '15:00', note: 'Before the input lock' },
+    { date: '2026-11-24', end: '2026-11-27', type: 'timeoff', title: 'Meera Das', note: 'Earned leave, 4 days', state: 'approved', badge: ['Approved', 'success'] },
+    { date: '2026-11-24', type: 'timeoff', title: 'Dev Shah', note: 'Sick leave, 1 day', state: 'pending', badge: ['Pending', 'warning'] },
+    { date: '2026-11-24', type: 'payroll', title: 'Approvals due', time: '18:00', note: 'You, then Rohit Sen' },
+    { date: '2026-11-24', type: 'event', title: 'Interview: finance analyst', time: '11:30', note: 'Video call' },
+    { date: '2026-11-25', type: 'payroll', title: 'Bank batch released', time: '10:00', note: 'Finance' },
+    { date: '2026-11-26', type: 'payroll', title: 'Payslips go out', note: 'Self-service and email' },
+    { date: '2026-11-27', type: 'task', title: 'Close Arjun Rao exit checklist', time: '17:00', note: 'Two items left' },
+    { date: '2026-11-28', type: 'holiday', title: 'Guru Nanak Jayanti', note: 'Bengaluru office closed' }
+  ];
+  var weekCfg = function (o) { var c = { today: '2026-11-23', now: '2026-11-23T11:30', date: '2026-11-24', types: weekTypes, events: weekEvents, marks: { '2026-11-25': 'Payday' } }; for (var k in o) c[k] = o[k]; return c; };
+  NayaCalendar(document.getElementById('week-cal'), weekCfg({ label: 'Team week', view: 'week', search: true, filter: true }));
+  NayaCalendar(document.getElementById('day-cal'), weekCfg({ label: 'Team day', level: 4, view: 'day', date: '2026-11-23', views: ['day', 'week'], legend: false }));
+  NayaCalendar(document.getElementById('phone-cal'), weekCfg({ label: 'Team week on a phone', level: 4, view: 'week', views: ['day', 'week', 'month'], compact: true }));
   NayaOrg(document.getElementById('org-chart'), { label: 'Meridian India reporting lines', root:
     { name: 'Leela Kapoor', title: 'Managing Director', reports: [
       { name: 'Rohit Sen', title: 'Head of Finance', reports: [ { name: 'Aarav Rao', title: 'Payroll admin' }, { name: 'Farah Khan', title: 'Accountant' }, { name: 'Finance analyst', title: 'Hiring · posted 2 Nov', open: true } ] },
